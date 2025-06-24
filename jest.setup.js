@@ -11,7 +11,51 @@ jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
   TouchableOpacity: 'TouchableOpacity',
-  Pressable: 'Pressable'
+  Pressable: 'Pressable',
+  FlatList: ({ data, renderItem, ListEmptyComponent, keyExtractor }) => {
+    const React = require('react');
+    const { View: RNView } = require('react-native');
+    return (
+      <RNView>
+        {data && data.length
+          ? data.map((item, index) => {
+              const element = renderItem({ item, index });
+              const key = keyExtractor ? keyExtractor(item, index) : (item && item.id) ? item.id : index;
+              return React.cloneElement(element, { key });
+            })
+          : ListEmptyComponent ? <ListEmptyComponent /> : null}
+      </RNView>
+    );
+  },
+  Animated: {
+    Value: jest.fn(() => ({
+      setValue: jest.fn(),
+      interpolate: jest.fn().mockReturnValue(0),
+    })),
+    timing: jest.fn(() => ({ 
+      start: jest.fn((callback) => {
+        if (callback) callback();
+      }) 
+    })),
+    parallel: jest.fn(() => ({ 
+      start: jest.fn((callback) => {
+        if (callback) callback();
+      }) 
+    })),
+    View: 'AnimatedView',
+  },
+  ScrollView: 'ScrollView',
+  Image: 'Image',
+  TextInput: 'TextInput',
+  Dimensions: {
+    get: jest.fn((dimension) => {
+      if (dimension === 'window') {
+        return { width: 375, height: 812 };
+      }
+      return { width: 0, height: 0 };
+    }),
+  },
+  Alert: { alert: jest.fn() },
 }));
 
 // Mock the Dimensions API
@@ -20,4 +64,9 @@ jest.mock('react-native/Libraries/Utilities/Dimensions', () => ({
 }));
 
 // Set up global test environment
-global.__DEV__ = true; 
+global.__DEV__ = true;
+
+// Mock Alert globally for all tests
+// jest.mock('react-native/Libraries/Alert/Alert', () => ({
+//   alert: jest.fn(),
+// })); 

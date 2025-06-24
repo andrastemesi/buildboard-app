@@ -87,23 +87,19 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   };
 
   const handleDelete = () => {
-    console.log('Delete button pressed, showing confirmation modal');
     setShowDeleteConfirm(true);
   };
 
   const confirmDelete = () => {
-    console.log('User confirmed deletion, removing build and navigating to build log list overview');
     setBuildLogs(buildLogs.filter(b => b.id !== buildId));
     setShowDeleteConfirm(false);
     // Immediately navigate to the build log list overview and pass a param for toast
     if (navigation.canGoBack()) {
-      console.log('Using navigation.popToTop() with params');
       navigation.popToTop();
       setTimeout(() => {
         navigation.navigate('BuildLogList', { deleted: true });
       }, 10);
     } else {
-      console.log('Using navigation.navigate("BuildLogList") with params');
       navigation.navigate('BuildLogList', { deleted: true });
     }
   };
