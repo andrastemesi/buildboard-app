@@ -1,6 +1,7 @@
-import React, { useContext, useState } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useContext, useState, useRef, useEffect } from 'react';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
@@ -12,6 +13,55 @@ export default function BuildLogDetailScreen({ route, navigation }) {
 
   // Modal state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // Success toast state
+  const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const toastAnim = useRef(new Animated.Value(60)).current;
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const [successMessage, setSuccessMessage] = useState('');
+
+  useEffect(() => {
+    if (route?.params?.success) {
+      setSuccessMessage(
+        route.params.success === 'added'
+          ? 'Build added successfully!'
+          : 'Build updated successfully!'
+      );
+      setShowSuccessToast(true);
+      navigation.setParams({ ...route.params, success: undefined });
+    }
+  }, [route?.params?.success]);
+
+  useEffect(() => {
+    if (showSuccessToast) {
+      Animated.parallel([
+        Animated.timing(toastAnim, {
+          toValue: 0,
+          duration: 350,
+          useNativeDriver: true,
+        }),
+        Animated.timing(toastOpacity, {
+          toValue: 1,
+          duration: 350,
+          useNativeDriver: true,
+        }),
+      ]).start();
+      setTimeout(() => {
+        Animated.parallel([
+          Animated.timing(toastAnim, {
+            toValue: 60,
+            duration: 350,
+            useNativeDriver: true,
+          }),
+          Animated.timing(toastOpacity, {
+            toValue: 0,
+            duration: 350,
+            useNativeDriver: true,
+          }),
+        ]).start(() => setShowSuccessToast(false));
+      }, 2200);
+    }
+  }, [showSuccessToast]);
 
   if (!build) {
     return (
@@ -198,13 +248,36 @@ export default function BuildLogDetailScreen({ route, navigation }) {
       <CustomModal
         visible={showDeleteConfirm}
         title="Delete Build"
-        message={`Are you sure you want to delete \"${build.title}\"? This action cannot be undone.`}
+        message={`Are you sure you want to delete "${build?.title}"? This action cannot be undone.`}
         confirmText="Delete"
         cancelText="Cancel"
         destructive
         onConfirm={confirmDelete}
         onCancel={() => setShowDeleteConfirm(false)}
       />
+      {/* Success Toast */}
+      {showSuccessToast && (
+        <Animated.View
+          style={[
+            styles.toastContainer,
+            {
+              transform: [{ translateY: toastAnim }],
+              opacity: toastOpacity,
+            },
+          ]}
+          pointerEvents="none"
+        >
+          <LinearGradient
+            colors={[colors.success, colors.success + 'CC']}
+            style={styles.toast}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Ionicons name="checkmark-circle" size={20} color={colors.textPrimary} style={styles.toastIcon} />
+            <Text style={styles.toastText}>{successMessage}</Text>
+          </LinearGradient>
+        </Animated.View>
+      )}
     </LinearGradient>
   );
 }
@@ -357,5 +430,38 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontWeight: '600',
     color: colors.textPrimary,
+  },
+  toastContainer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 32,
+    alignItems: 'center',
+    zIndex: 100,
+  },
+  toast: {
+    width: '90%',
+    maxWidth: 400,
+    borderRadius: borderRadius.xl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    shadowColor: colors.success,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 10,
+    backgroundColor: 'transparent',
+  },
+  toastIcon: {
+    marginRight: spacing.md,
+  },
+  toastText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    textAlign: 'center',
+    flex: 1,
   },
 }); 

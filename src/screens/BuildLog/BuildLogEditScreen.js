@@ -1,6 +1,7 @@
-import React, { useContext, useState, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import React, { useContext, useState, useRef, useEffect } from 'react';
+import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Image, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { CASES, PCBS, PLATES, SWITCHES, KEYCAPS } from '../../constants/componentsList';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
@@ -125,7 +126,6 @@ export default function BuildLogEditScreen({ route, navigation }) {
 
   // Modal state
   const [showTitleRequired, setShowTitleRequired] = useState(false);
-  const [showSaved, setShowSaved] = useState(false);
 
   const handleSave = () => {
     if (!title.trim()) {
@@ -146,7 +146,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
 
     if (editing) {
       setBuildLogs(buildLogs.map(b => b.id === buildId ? { ...b, ...buildData } : b));
-      setShowSaved(true);
+      navigation.navigate('BuildLogDetail', { buildId, success: 'updated' });
     } else {
       const newBuild = {
         id: Date.now().toString(),
@@ -154,13 +154,8 @@ export default function BuildLogEditScreen({ route, navigation }) {
         createdAt: new Date().toISOString(),
       };
       setBuildLogs([...buildLogs, newBuild]);
-      setShowSaved(true);
+      navigation.replace('BuildLogDetail', { buildId: newBuild.id, success: 'added' });
     }
-  };
-
-  const closeSavedModal = () => {
-    setShowSaved(false);
-    navigation.goBack();
   };
 
   return (
@@ -263,14 +258,6 @@ export default function BuildLogEditScreen({ route, navigation }) {
         confirmText="OK"
         onlyConfirm
         onConfirm={() => setShowTitleRequired(false)}
-      />
-      <CustomModal
-        visible={showSaved}
-        title={editing ? 'Build Updated' : 'Build Added'}
-        message={editing ? 'Build updated successfully!' : 'Build added successfully!'}
-        confirmText="OK"
-        onlyConfirm
-        onConfirm={closeSavedModal}
       />
     </LinearGradient>
   );

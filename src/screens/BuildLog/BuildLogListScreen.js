@@ -1,19 +1,58 @@
-import React, { useContext, useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useContext, useEffect, useState, useRef } from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 export default function BuildLogListScreen({ navigation, route }) {
   const { buildLogs } = useContext(BuildLogContext);
   const [showToast, setShowToast] = useState(false);
+  const toastAnim = useRef(new Animated.Value(60)).current; // Start 60px below
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const flatListRef = useRef(null);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (route?.params?.deleted && flatListRef.current) {
+        flatListRef.current.scrollToOffset({ offset: 0, animated: false });
+      }
+    }, [route?.params?.deleted])
+  );
 
   useEffect(() => {
     if (route?.params?.deleted) {
       setShowToast(true);
-      // Remove the param so it doesn't show again on re-render
       navigation.setParams({ deleted: undefined });
-      setTimeout(() => setShowToast(false), 2200);
+      // Animate in
+      Animated.parallel([
+        Animated.timing(toastAnim, {
+          toValue: 0,
+          duration: 350,
+          useNativeDriver: true,
+        }),
+        Animated.timing(toastOpacity, {
+          toValue: 1,
+          duration: 350,
+          useNativeDriver: true,
+        }),
+      ]).start();
+      // Animate out after delay
+      setTimeout(() => {
+        Animated.parallel([
+          Animated.timing(toastAnim, {
+            toValue: 60,
+            duration: 350,
+            useNativeDriver: true,
+          }),
+          Animated.timing(toastOpacity, {
+            toValue: 0,
+            duration: 350,
+            useNativeDriver: true,
+          }),
+        ]).start(() => setShowToast(false));
+      }, 2800);
     }
   }, [route?.params?.deleted]);
 
@@ -144,6 +183,7 @@ export default function BuildLogListScreen({ navigation, route }) {
           </View>
 
           <FlatList
+            ref={flatListRef}
             data={buildLogs}
             keyExtractor={item => item.id}
             renderItem={renderBuildItem}
@@ -154,16 +194,26 @@ export default function BuildLogListScreen({ navigation, route }) {
         </>
       )}
       {showToast && (
-        <View style={styles.toastContainer} pointerEvents="none">
+        <Animated.View
+          style={[
+            styles.toastContainer,
+            {
+              transform: [{ translateY: toastAnim }],
+              opacity: toastOpacity,
+            },
+          ]}
+          pointerEvents="none"
+        >
           <LinearGradient
-            colors={[colors.primaryLight + 'CC', colors.surfaceSecondary + 'CC']}
+            colors={[colors.error, colors.error + 'CC']}
             style={styles.toast}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
           >
+            <Ionicons name="trash" size={20} color={colors.textPrimary} style={styles.toastIcon} />
             <Text style={styles.toastText}>Build deleted</Text>
           </LinearGradient>
-        </View>
+        </Animated.View>
       )}
     </LinearGradient>
   );
@@ -359,17 +409,23 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.xl,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
+    flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 10,
+    backgroundColor: 'transparent',
+  },
+  toastIcon: {
+    marginRight: spacing.md,
   },
   toastText: {
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
     textAlign: 'center',
+    flex: 1,
   },
 }); 
