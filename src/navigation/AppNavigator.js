@@ -2,6 +2,7 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import BuildLogListScreen from '../screens/BuildLog/BuildLogListScreen';
 import BuildLogDetailScreen from '../screens/BuildLog/BuildLogDetailScreen';
@@ -115,15 +116,21 @@ function GalleryStack() {
   );
 }
 
-function TabIcon({ focused, title }) {
+function TabIcon({ focused, iconName, label }) {
   return (
     <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons 
+        name={iconName} 
+        size={24} 
+        color={focused ? colors.primary : colors.textTertiary} 
+      />
       <Text style={{ 
         ...typography.caption,
         color: focused ? colors.primary : colors.textTertiary,
         fontWeight: focused ? '600' : '400',
+        marginTop: 2,
       }}>
-        {title}
+        {label}
       </Text>
     </View>
   );
@@ -141,7 +148,10 @@ export default function AppNavigator() {
           borderTopColor: colors.border,
           paddingBottom: 8,
           paddingTop: 8,
-          height: 60,
+          height: 70,
+        },
+        tabBarLabelStyle: {
+          display: 'none', // Hide default labels since we're using custom ones
         },
         headerShown: false,
       }}
@@ -151,7 +161,13 @@ export default function AppNavigator() {
         component={BuildLogStack}
         options={{
           title: 'Builds',
-          tabBarIcon: ({ focused }) => <TabIcon focused={focused} title="Builds" />,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon 
+              focused={focused} 
+              iconName={focused ? 'list' : 'list-outline'} 
+              label="Builds" 
+            />
+          ),
         }}
       />
       <Tab.Screen 
@@ -159,7 +175,13 @@ export default function AppNavigator() {
         component={GalleryStack}
         options={{
           title: 'Gallery',
-          tabBarIcon: ({ focused }) => <TabIcon focused={focused} title="Gallery" />,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon 
+              focused={focused} 
+              iconName={focused ? 'grid' : 'grid-outline'} 
+              label="Gallery" 
+            />
+          ),
         }}
       />
     </Tab.Navigator>
