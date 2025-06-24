@@ -154,6 +154,28 @@ export default function BuildLogEditScreen({ route, navigation }) {
     navigation.goBack();
   };
 
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Build',
+      `Are you sure you want to delete "${build.title}"? This action cannot be undone.`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            setBuildLogs(buildLogs.filter(b => b.id !== buildId));
+            Alert.alert('Deleted', 'Build has been deleted successfully.');
+            navigation.goBack();
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <LinearGradient
       colors={colors.gradientBackground}
@@ -226,22 +248,41 @@ export default function BuildLogEditScreen({ route, navigation }) {
             numberOfLines={4}
           />
 
-          <TouchableOpacity 
-            style={styles.saveButton}
-            onPress={handleSave}
-            activeOpacity={0.8}
-          >
-            <LinearGradient
-              colors={colors.gradientPrimary}
-              style={styles.saveButtonGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+          <View style={styles.buttonContainer}>
+            <TouchableOpacity 
+              style={styles.saveButton}
+              onPress={handleSave}
+              activeOpacity={0.8}
             >
-              <Text style={styles.saveButtonText}>
-                {editing ? 'Save Changes' : 'Add Build'}
-              </Text>
-            </LinearGradient>
-          </TouchableOpacity>
+              <LinearGradient
+                colors={colors.gradientPrimary}
+                style={styles.saveButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={styles.saveButtonText}>
+                  {editing ? 'Save Changes' : 'Add Build'}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+
+            {editing && (
+              <TouchableOpacity 
+                style={styles.deleteButton}
+                onPress={handleDelete}
+                activeOpacity={0.8}
+              >
+                <LinearGradient
+                  colors={[colors.error, colors.error + '80']}
+                  style={styles.deleteButtonGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={styles.deleteButtonText}>Delete Build</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
+          </View>
         </LinearGradient>
       </ScrollView>
     </LinearGradient>
@@ -382,16 +423,32 @@ const styles = StyleSheet.create({
     ...typography.h3,
     color: colors.textTertiary,
   },
+  buttonContainer: {
+    marginTop: spacing.lg,
+    gap: spacing.md,
+  },
   saveButton: {
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
-    marginTop: spacing.lg,
   },
   saveButtonGradient: {
     paddingVertical: spacing.lg,
     alignItems: 'center',
   },
   saveButtonText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  deleteButton: {
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+  },
+  deleteButtonGradient: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
+  },
+  deleteButtonText: {
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',

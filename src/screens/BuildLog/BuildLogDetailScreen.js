@@ -1,11 +1,11 @@
 import React, { useContext } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
-  const { buildLogs } = useContext(BuildLogContext);
+  const { buildLogs, setBuildLogs } = useContext(BuildLogContext);
   const { buildId } = route.params;
   const build = buildLogs.find(b => b.id === buildId);
 
@@ -30,6 +30,28 @@ export default function BuildLogDetailScreen({ route, navigation }) {
       month: 'long', 
       day: 'numeric' 
     });
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Build',
+      `Are you sure you want to delete "${build.title}"? This action cannot be undone.`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            setBuildLogs(buildLogs.filter(b => b.id !== buildId));
+            Alert.alert('Deleted', 'Build has been deleted successfully.');
+            navigation.goBack();
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -132,7 +154,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                <Text style={styles.editButtonText}>Edit Build</Text>
+                <Text style={styles.editButtonText}>Edit</Text>
               </LinearGradient>
             </TouchableOpacity>
             
@@ -147,7 +169,22 @@ export default function BuildLogDetailScreen({ route, navigation }) {
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                <Text style={styles.shareButtonText}>Share to Reddit</Text>
+                <Text style={styles.shareButtonText}>Share</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.deleteButton}
+              onPress={handleDelete}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={[colors.error, colors.error + '80']}
+                style={styles.deleteButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={styles.deleteButtonText}>Delete</Text>
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -262,7 +299,7 @@ const styles = StyleSheet.create({
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   editButton: {
     flex: 1,
@@ -282,12 +319,26 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     alignItems: 'center',
   },
+  deleteButton: {
+    flex: 1,
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+  },
+  deleteButtonGradient: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
+  },
   editButtonText: {
     ...typography.body,
     fontWeight: '600',
     color: colors.textPrimary,
   },
   shareButtonText: {
+    ...typography.body,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  deleteButtonText: {
     ...typography.body,
     fontWeight: '600',
     color: colors.textPrimary,
