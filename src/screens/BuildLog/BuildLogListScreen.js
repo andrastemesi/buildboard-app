@@ -1,11 +1,21 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
-export default function BuildLogListScreen({ navigation }) {
+export default function BuildLogListScreen({ navigation, route }) {
   const { buildLogs } = useContext(BuildLogContext);
+  const [showToast, setShowToast] = useState(false);
+
+  useEffect(() => {
+    if (route?.params?.deleted) {
+      setShowToast(true);
+      // Remove the param so it doesn't show again on re-render
+      navigation.setParams({ deleted: undefined });
+      setTimeout(() => setShowToast(false), 2200);
+    }
+  }, [route?.params?.deleted]);
 
   const renderBuildItem = ({ item }) => (
     <TouchableOpacity
@@ -142,6 +152,18 @@ export default function BuildLogListScreen({ navigation }) {
             showsVerticalScrollIndicator={false}
           />
         </>
+      )}
+      {showToast && (
+        <View style={styles.toastContainer} pointerEvents="none">
+          <LinearGradient
+            colors={[colors.primaryLight + 'CC', colors.surfaceSecondary + 'CC']}
+            style={styles.toast}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={styles.toastText}>Build deleted</Text>
+          </LinearGradient>
+        </View>
       )}
     </LinearGradient>
   );
@@ -322,5 +344,32 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
+  },
+  toastContainer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 32,
+    alignItems: 'center',
+    zIndex: 100,
+  },
+  toast: {
+    width: '90%',
+    maxWidth: 400,
+    borderRadius: borderRadius.xl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  toastText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 }); 

@@ -124,8 +124,6 @@ export default function BuildLogEditScreen({ route, navigation }) {
   const [photos, setPhotos] = useState(build?.photos || [require('../../../assets/icon.png')]);
 
   // Modal state
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showDeleted, setShowDeleted] = useState(false);
   const [showTitleRequired, setShowTitleRequired] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
 
@@ -158,21 +156,6 @@ export default function BuildLogEditScreen({ route, navigation }) {
       setBuildLogs([...buildLogs, newBuild]);
       setShowSaved(true);
     }
-  };
-
-  const handleDelete = () => {
-    setShowDeleteConfirm(true);
-  };
-
-  const confirmDelete = () => {
-    setBuildLogs(buildLogs.filter(b => b.id !== buildId));
-    setShowDeleteConfirm(false);
-    setShowDeleted(true);
-  };
-
-  const closeDeletedModal = () => {
-    setShowDeleted(false);
-    navigation.goBack();
   };
 
   const closeSavedModal = () => {
@@ -269,45 +252,10 @@ export default function BuildLogEditScreen({ route, navigation }) {
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
-
-            {editing && (
-              <TouchableOpacity 
-                style={styles.deleteButton}
-                onPress={handleDelete}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={[colors.error, colors.error + '80']}
-                  style={styles.deleteButtonGradient}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <Text style={styles.deleteButtonText}>Delete Build</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            )}
           </View>
         </LinearGradient>
       </ScrollView>
       {/* Custom Modals */}
-      <CustomModal
-        visible={showDeleteConfirm}
-        title="Delete Build"
-        message={`Are you sure you want to delete "${build.title}"? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
-        destructive
-        onConfirm={confirmDelete}
-        onCancel={() => setShowDeleteConfirm(false)}
-      />
-      <CustomModal
-        visible={showDeleted}
-        title="Deleted"
-        message="Build has been deleted successfully."
-        confirmText="OK"
-        onlyConfirm
-        onConfirm={closeDeletedModal}
-      />
       <CustomModal
         visible={showTitleRequired}
         title="Title Required"
@@ -475,19 +423,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   saveButtonText: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontWeight: '600',
-  },
-  deleteButton: {
-    borderRadius: borderRadius.lg,
-    overflow: 'hidden',
-  },
-  deleteButtonGradient: {
-    paddingVertical: spacing.lg,
-    alignItems: 'center',
-  },
-  deleteButtonText: {
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
