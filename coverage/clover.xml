@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1750797396742" clover="3.2.0">
+  <project timestamp="1750797396743" name="All files">
+    <metrics statements="3" coveredstatements="3" conditionals="12" coveredconditionals="12" methods="1" coveredmethods="1" elements="16" coveredelements="16" complexity="0" loc="3" ncloc="3" packages="1" files="1" classes="1"/>
+    <file name="redditFormatter.js" path="/home/andras/buildboard-frontend/src/utils/redditFormatter.js">
+      <metrics statements="3" coveredstatements="3" conditionals="12" coveredconditionals="12" methods="1" coveredmethods="1"/>
+      <line num="2" count="3" type="stmt"/>
+      <line num="4" count="3" type="stmt"/>
+      <line num="16" count="3" type="stmt"/>
+    </file>
+  </project>
+</coverage>

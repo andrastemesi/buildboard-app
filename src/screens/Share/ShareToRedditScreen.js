@@ -81,9 +81,9 @@ export default function ShareToRedditScreen({ route, navigation }) {
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Post Content</Text>
-            <View style={styles.markdownBox}>
-              <Text selectable style={styles.markdown}>{markdown}</Text>
-            </View>
+      <View style={styles.markdownBox}>
+        <Text selectable style={styles.markdown}>{markdown}</Text>
+      </View>
             <TouchableOpacity 
               style={styles.copyButton}
               onPress={handleCopyMarkdown}
@@ -129,7 +129,7 @@ export default function ShareToRedditScreen({ route, navigation }) {
             <Text style={styles.tipText}>• Engage with comments to build community</Text>
           </LinearGradient>
         </LinearGradient>
-      </ScrollView>
+    </ScrollView>
     </LinearGradient>
   );
 }

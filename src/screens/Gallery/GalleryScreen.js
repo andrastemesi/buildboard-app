@@ -12,9 +12,9 @@ export default function GalleryScreen({ navigation }) {
   const { buildLogs } = useContext(BuildLogContext);
 
   const renderBuildItem = ({ item }) => (
-    <TouchableOpacity
-      style={styles.item}
-      onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
+          <TouchableOpacity
+            style={styles.item}
+            onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
       activeOpacity={0.8}
     >
       <LinearGradient
@@ -88,7 +88,7 @@ export default function GalleryScreen({ navigation }) {
           >
             <Text style={styles.addFirstBuildText}>Add Your First Build</Text>
           </LinearGradient>
-        </TouchableOpacity>
+          </TouchableOpacity>
       </LinearGradient>
     </View>
   );
