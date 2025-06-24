@@ -1,13 +1,18 @@
-import React, { useContext } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useContext, useState } from 'react';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
+import CustomModal from '../../components/Shared/CustomModal';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
   const { buildLogs, setBuildLogs } = useContext(BuildLogContext);
   const { buildId } = route.params;
   const build = buildLogs.find(b => b.id === buildId);
+
+  // Modal state
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   if (!build) {
     return (
@@ -33,25 +38,18 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   };
 
   const handleDelete = () => {
-    Alert.alert(
-      'Delete Build',
-      `Are you sure you want to delete "${build.title}"? This action cannot be undone.`,
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            setBuildLogs(buildLogs.filter(b => b.id !== buildId));
-            Alert.alert('Deleted', 'Build has been deleted successfully.');
-            navigation.goBack();
-          },
-        },
-      ]
-    );
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDelete = () => {
+    setBuildLogs(buildLogs.filter(b => b.id !== buildId));
+    setShowDeleteConfirm(false);
+    setShowDeleted(true);
+  };
+
+  const closeDeletedModal = () => {
+    setShowDeleted(false);
+    navigation.goBack();
   };
 
   return (
@@ -190,6 +188,25 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           </View>
         </View>
       </ScrollView>
+      {/* Custom Modals */}
+      <CustomModal
+        visible={showDeleteConfirm}
+        title="Delete Build"
+        message={`Are you sure you want to delete \"${build.title}\"? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        destructive
+        onConfirm={confirmDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
+      <CustomModal
+        visible={showDeleted}
+        title="Deleted"
+        message="Build has been deleted successfully."
+        confirmText="OK"
+        onlyConfirm
+        onConfirm={closeDeletedModal}
+      />
     </LinearGradient>
   );
 }
