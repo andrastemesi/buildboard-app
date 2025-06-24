@@ -1,6 +1,8 @@
 import React, { useContext } from 'react';
-import { View, Text, StyleSheet, Button, Image, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BuildLogContext } from '../../context/BuildLogContext';
+import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
   const { buildLogs } = useContext(BuildLogContext);
@@ -9,9 +11,14 @@ export default function BuildLogDetailScreen({ route, navigation }) {
 
   if (!build) {
     return (
-      <View style={styles.center}>
-        <Text>Build not found.</Text>
-      </View>
+      <LinearGradient
+        colors={colors.gradientBackground}
+        style={styles.center}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+      >
+        <Text style={styles.errorText}>Build not found.</Text>
+      </LinearGradient>
     );
   }
 
@@ -26,211 +33,263 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Header Section */}
-      <View style={styles.header}>
-        <Text style={styles.title}>{build.title}</Text>
-        <Text style={styles.date}>{formatDate(build.createdAt)}</Text>
-      </View>
+    <LinearGradient
+      colors={colors.gradientBackground}
+      style={styles.container}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0, y: 1 }}
+    >
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Header Section */}
+        <LinearGradient
+          colors={[colors.surface, colors.surfaceSecondary]}
+          style={styles.header}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={styles.title}>{build.title}</Text>
+          <Text style={styles.date}>{formatDate(build.createdAt)}</Text>
+        </LinearGradient>
 
-      {/* Photo Gallery */}
-      <View style={styles.photoSection}>
-        <Text style={styles.sectionTitle}>Photos</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photoScroll}>
-          {build.photos.map((photo, idx) => (
-            <View key={idx} style={styles.photoContainer}>
-              <Image source={photo} style={styles.photo} />
+        {/* Photo Gallery */}
+        <LinearGradient
+          colors={[colors.surface, colors.surfaceSecondary]}
+          style={styles.photoSection}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={styles.sectionTitle}>Photos</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photoScroll}>
+            {build.photos.map((photo, idx) => (
+              <View key={idx} style={styles.photoContainer}>
+                <Image source={photo} style={styles.photo} />
+              </View>
+            ))}
+          </ScrollView>
+        </LinearGradient>
+
+        {/* Build Specifications */}
+        <LinearGradient
+          colors={[colors.surface, colors.surfaceSecondary]}
+          style={styles.specsSection}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={styles.sectionTitle}>Build Specifications</Text>
+          
+          <View style={styles.specItem}>
+            <Text style={styles.specLabel}>Case</Text>
+            <Text style={styles.specValue}>{build.case}</Text>
+          </View>
+          
+          <View style={styles.specItem}>
+            <Text style={styles.specLabel}>PCB</Text>
+            <Text style={styles.specValue}>{build.pcb}</Text>
+          </View>
+          
+          <View style={styles.specItem}>
+            <Text style={styles.specLabel}>Plate</Text>
+            <Text style={styles.specValue}>{build.plate}</Text>
+          </View>
+          
+          <View style={styles.specItem}>
+            <Text style={styles.specLabel}>Switches</Text>
+            <Text style={styles.specValue}>{build.switches}</Text>
+          </View>
+          
+          <View style={styles.specItem}>
+            <Text style={styles.specLabel}>Keycaps</Text>
+            <Text style={styles.specValue}>{build.keycaps}</Text>
+          </View>
+        </LinearGradient>
+
+        {/* Notes Section */}
+        {build.notes && (
+          <LinearGradient
+            colors={[colors.surface, colors.surfaceSecondary]}
+            style={styles.notesSection}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={styles.sectionTitle}>Notes & Modifications</Text>
+            <View style={styles.notesContainer}>
+              <Text style={styles.notesText}>{build.notes}</Text>
             </View>
-          ))}
-        </ScrollView>
-      </View>
+          </LinearGradient>
+        )}
 
-      {/* Build Specifications */}
-      <View style={styles.specsSection}>
-        <Text style={styles.sectionTitle}>Build Specifications</Text>
-        
-        <View style={styles.specItem}>
-          <Text style={styles.specLabel}>Case</Text>
-          <Text style={styles.specValue}>{build.case}</Text>
-        </View>
-        
-        <View style={styles.specItem}>
-          <Text style={styles.specLabel}>PCB</Text>
-          <Text style={styles.specValue}>{build.pcb}</Text>
-        </View>
-        
-        <View style={styles.specItem}>
-          <Text style={styles.specLabel}>Plate</Text>
-          <Text style={styles.specValue}>{build.plate}</Text>
-        </View>
-        
-        <View style={styles.specItem}>
-          <Text style={styles.specLabel}>Switches</Text>
-          <Text style={styles.specValue}>{build.switches}</Text>
-        </View>
-        
-        <View style={styles.specItem}>
-          <Text style={styles.specLabel}>Keycaps</Text>
-          <Text style={styles.specValue}>{build.keycaps}</Text>
-        </View>
-      </View>
-
-      {/* Notes Section */}
-      {build.notes && (
-        <View style={styles.notesSection}>
-          <Text style={styles.sectionTitle}>Notes & Modifications</Text>
-          <View style={styles.notesContainer}>
-            <Text style={styles.notesText}>{build.notes}</Text>
+        {/* Action Buttons */}
+        <View style={styles.actionSection}>
+          <View style={styles.buttonRow}>
+            <TouchableOpacity 
+              style={styles.editButton}
+              onPress={() => navigation.navigate('BuildLogEdit', { buildId })}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
+                style={styles.editButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={styles.editButtonText}>Edit Build</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.shareButton}
+              onPress={() => navigation.navigate('ShareToReddit', { buildId })}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={colors.gradientPrimary}
+                style={styles.shareButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={styles.shareButtonText}>Share to Reddit</Text>
+              </LinearGradient>
+            </TouchableOpacity>
           </View>
         </View>
-      )}
-
-      {/* Action Buttons */}
-      <View style={styles.actionSection}>
-        <View style={styles.buttonRow}>
-          <TouchableOpacity 
-            style={[styles.actionButton, styles.editButton]}
-            onPress={() => navigation.navigate('BuildLogEdit', { buildId })}
-          >
-            <Text style={styles.editButtonText}>Edit Build</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={[styles.actionButton, styles.shareButton]}
-            onPress={() => navigation.navigate('ShareToReddit', { buildId })}
-          >
-            <Text style={styles.shareButtonText}>Share to Reddit</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+  },
+  scrollView: {
+    flex: 1,
   },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  errorText: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
   header: {
-    backgroundColor: '#fff',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e9ecef',
+    margin: spacing.md,
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#333',
+    ...typography.h1,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
   },
   date: {
-    fontSize: 16,
-    color: '#666',
+    ...typography.bodySmall,
+    color: colors.textSecondary,
   },
   photoSection: {
-    backgroundColor: '#fff',
-    padding: 20,
-    marginTop: 8,
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 16,
-    color: '#333',
+    ...typography.h3,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
   },
   photoScroll: {
-    marginHorizontal: -20,
-    paddingHorizontal: 20,
+    marginHorizontal: -spacing.lg,
+    paddingHorizontal: spacing.lg,
   },
   photoContainer: {
-    marginRight: 16,
+    marginRight: spacing.md,
   },
   photo: {
     width: 200,
     height: 150,
-    borderRadius: 12,
+    borderRadius: borderRadius.md,
   },
   specsSection: {
-    backgroundColor: '#fff',
-    padding: 20,
-    marginTop: 8,
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
   },
   specItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: colors.border,
   },
   specLabel: {
-    fontSize: 16,
+    ...typography.body,
     fontWeight: '600',
-    color: '#333',
+    color: colors.textSecondary,
     flex: 1,
   },
   specValue: {
-    fontSize: 16,
-    color: '#666',
+    ...typography.body,
+    color: colors.textPrimary,
     flex: 2,
     textAlign: 'right',
   },
   notesSection: {
-    backgroundColor: '#fff',
-    padding: 20,
-    marginTop: 8,
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
   },
   notesContainer: {
-    backgroundColor: '#f8f9fa',
-    padding: 16,
-    borderRadius: 8,
+    backgroundColor: colors.surfaceTertiary,
+    padding: spacing.lg,
+    borderRadius: borderRadius.md,
     borderLeftWidth: 4,
-    borderLeftColor: '#007AFF',
+    borderLeftColor: colors.primary,
   },
   notesText: {
-    fontSize: 16,
+    ...typography.body,
     lineHeight: 24,
-    color: '#333',
+    color: colors.textPrimary,
   },
   actionSection: {
-    backgroundColor: '#fff',
-    padding: 20,
-    marginTop: 8,
-    marginBottom: 20,
+    margin: spacing.md,
+    marginTop: 0,
+    marginBottom: spacing.xl,
   },
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
-  },
-  actionButton: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
+    gap: spacing.md,
   },
   editButton: {
-    backgroundColor: '#f8f9fa',
-    borderWidth: 1,
-    borderColor: '#dee2e6',
+    flex: 1,
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+  },
+  editButtonGradient: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
   },
   shareButton: {
-    backgroundColor: '#007AFF',
+    flex: 1,
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+  },
+  shareButtonGradient: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
   },
   editButtonText: {
-    fontSize: 16,
+    ...typography.body,
     fontWeight: '600',
-    color: '#333',
+    color: colors.textPrimary,
   },
   shareButtonText: {
-    fontSize: 16,
+    ...typography.body,
     fontWeight: '600',
-    color: '#fff',
+    color: colors.textPrimary,
   },
 }); 

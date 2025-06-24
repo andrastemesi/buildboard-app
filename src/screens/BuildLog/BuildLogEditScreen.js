@@ -1,7 +1,9 @@
 import React, { useContext, useState, useEffect } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, Alert, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Alert, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { CASES, PCBS, PLATES, SWITCHES, KEYCAPS } from '../../constants/componentsList';
+import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 function SearchableDropdown({ label, value, setValue, options }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -12,14 +14,22 @@ function SearchableDropdown({ label, value, setValue, options }) {
   );
 
   return (
-    <View style={{ marginBottom: 16 }}>
+    <View style={{ marginBottom: spacing.md }}>
       <Text style={styles.label}>{label}</Text>
       <TouchableOpacity 
         style={styles.dropdownButton}
         onPress={() => setIsOpen(!isOpen)}
+        activeOpacity={0.8}
       >
-        <Text style={styles.dropdownButtonText}>{value}</Text>
-        <Text style={styles.dropdownArrow}>{isOpen ? '▲' : '▼'}</Text>
+        <LinearGradient
+          colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
+          style={styles.dropdownButtonGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={styles.dropdownButtonText}>{value}</Text>
+          <Text style={styles.dropdownArrow}>{isOpen ? '▲' : '▼'}</Text>
+        </LinearGradient>
       </TouchableOpacity>
       
       {isOpen && (
@@ -27,6 +37,7 @@ function SearchableDropdown({ label, value, setValue, options }) {
           <TextInput
             style={styles.searchInput}
             placeholder="Search..."
+            placeholderTextColor={colors.textTertiary}
             value={searchText}
             onChangeText={setSearchText}
           />
@@ -40,6 +51,7 @@ function SearchableDropdown({ label, value, setValue, options }) {
                   setIsOpen(false);
                   setSearchText('');
                 }}
+                activeOpacity={0.7}
               >
                 <Text style={styles.dropdownItemText}>{opt}</Text>
               </TouchableOpacity>
@@ -65,7 +77,7 @@ function PhotoSection({ photos, setPhotos }) {
   };
 
   return (
-    <View style={{ marginBottom: 16 }}>
+    <View style={{ marginBottom: spacing.md }}>
       <Text style={styles.label}>Photos</Text>
       <ScrollView horizontal style={styles.photoContainer}>
         {photos.map((photo, index) => (
@@ -74,13 +86,21 @@ function PhotoSection({ photos, setPhotos }) {
             <TouchableOpacity 
               style={styles.removePhotoButton}
               onPress={() => removePhoto(index)}
+              activeOpacity={0.8}
             >
               <Text style={styles.removePhotoText}>×</Text>
             </TouchableOpacity>
           </View>
         ))}
-        <TouchableOpacity style={styles.addPhotoButton} onPress={addPhoto}>
-          <Text style={styles.addPhotoText}>+</Text>
+        <TouchableOpacity style={styles.addPhotoButton} onPress={addPhoto} activeOpacity={0.8}>
+          <LinearGradient
+            colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
+            style={styles.addPhotoGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={styles.addPhotoText}>+</Text>
+          </LinearGradient>
         </TouchableOpacity>
       </ScrollView>
     </View>
@@ -135,188 +155,245 @@ export default function BuildLogEditScreen({ route, navigation }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{editing ? 'Edit Build' : 'Add New Build'}</Text>
-      
-      <TextInput
-        style={styles.input}
-        placeholder="Build Title (e.g., 'Frost65 - Winter Edition')"
-        value={title}
-        onChangeText={setTitle}
-      />
+    <LinearGradient
+      colors={colors.gradientBackground}
+      style={styles.container}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0, y: 1 }}
+    >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <LinearGradient
+          colors={[colors.surface, colors.surfaceSecondary]}
+          style={styles.formContainer}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={styles.title}>{editing ? 'Edit Build' : 'Add New Build'}</Text>
+          
+          <TextInput
+            style={styles.input}
+            placeholder="Build Title (e.g., 'Frost65 - Winter Edition')"
+            placeholderTextColor={colors.textTertiary}
+            value={title}
+            onChangeText={setTitle}
+          />
 
-      <SearchableDropdown 
-        label="Case" 
-        value={caseName} 
-        setValue={setCaseName} 
-        options={CASES} 
-      />
-      
-      <SearchableDropdown 
-        label="PCB" 
-        value={pcb} 
-        setValue={setPcb} 
-        options={PCBS} 
-      />
-      
-      <SearchableDropdown 
-        label="Plate" 
-        value={plate} 
-        setValue={setPlate} 
-        options={PLATES} 
-      />
-      
-      <SearchableDropdown 
-        label="Switches" 
-        value={switches} 
-        setValue={setSwitches} 
-        options={SWITCHES} 
-      />
-      
-      <SearchableDropdown 
-        label="Keycaps" 
-        value={keycaps} 
-        setValue={setKeycaps} 
-        options={KEYCAPS} 
-      />
+          <SearchableDropdown 
+            label="Case" 
+            value={caseName} 
+            setValue={setCaseName} 
+            options={CASES} 
+          />
+          
+          <SearchableDropdown 
+            label="PCB" 
+            value={pcb} 
+            setValue={setPcb} 
+            options={PCBS} 
+          />
+          
+          <SearchableDropdown 
+            label="Plate" 
+            value={plate} 
+            setValue={setPlate} 
+            options={PLATES} 
+          />
+          
+          <SearchableDropdown 
+            label="Switches" 
+            value={switches} 
+            setValue={setSwitches} 
+            options={SWITCHES} 
+          />
+          
+          <SearchableDropdown 
+            label="Keycaps" 
+            value={keycaps} 
+            setValue={setKeycaps} 
+            options={KEYCAPS} 
+          />
 
-      <PhotoSection photos={photos} setPhotos={setPhotos} />
+          <PhotoSection photos={photos} setPhotos={setPhotos} />
 
-      <Text style={styles.label}>Notes & Modifications</Text>
-      <TextInput
-        style={[styles.input, styles.notesInput]}
-        placeholder="Describe any modifications, lubing, filming, etc."
-        value={notes}
-        onChangeText={setNotes}
-        multiline
-        numberOfLines={4}
-      />
+          <Text style={styles.label}>Notes & Modifications</Text>
+          <TextInput
+            style={[styles.input, styles.notesInput]}
+            placeholder="Describe any modifications, lubing, filming, etc."
+            placeholderTextColor={colors.textTertiary}
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            numberOfLines={4}
+          />
 
-      <Button 
-        title={editing ? 'Save Changes' : 'Add Build'} 
-        onPress={handleSave}
-        color="#007AFF"
-      />
-    </ScrollView>
+          <TouchableOpacity 
+            style={styles.saveButton}
+            onPress={handleSave}
+            activeOpacity={0.8}
+          >
+            <LinearGradient
+              colors={colors.gradientPrimary}
+              style={styles.saveButtonGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Text style={styles.saveButtonText}>
+                {editing ? 'Save Changes' : 'Add Build'}
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </LinearGradient>
+      </ScrollView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    padding: 20,
-    alignItems: 'stretch',
+    flex: 1,
+  },
+  scrollContent: {
+    padding: spacing.md,
+  },
+  formContainer: {
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
+    ...typography.h2,
+    color: colors.textPrimary,
+    marginBottom: spacing.lg,
     textAlign: 'center',
   },
   label: {
-    fontWeight: 'bold',
-    marginBottom: 8,
-    fontSize: 16,
+    ...typography.body,
+    fontWeight: '600',
+    marginBottom: spacing.sm,
+    color: colors.textSecondary,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-    fontSize: 16,
-    backgroundColor: '#fff',
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    ...typography.body,
+    backgroundColor: colors.surfaceTertiary,
+    color: colors.textPrimary,
   },
   notesInput: {
     height: 100,
     textAlignVertical: 'top',
   },
   dropdownButton: {
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+  },
+  dropdownButtonGradient: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    backgroundColor: '#fff',
+    padding: spacing.md,
   },
   dropdownButtonText: {
-    fontSize: 16,
+    ...typography.body,
+    color: colors.textPrimary,
   },
   dropdownArrow: {
-    fontSize: 12,
-    color: '#666',
+    ...typography.bodySmall,
+    color: colors.textTertiary,
   },
   dropdownContainer: {
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    backgroundColor: '#fff',
-    marginTop: 4,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.surfaceTertiary,
+    marginTop: spacing.xs,
     maxHeight: 200,
   },
   searchInput: {
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-    padding: 12,
-    fontSize: 16,
+    borderBottomColor: colors.border,
+    padding: spacing.md,
+    ...typography.body,
+    color: colors.textPrimary,
+    backgroundColor: colors.surfaceTertiary,
   },
   dropdownList: {
     maxHeight: 150,
   },
   dropdownItem: {
-    padding: 12,
+    padding: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: colors.border,
   },
   selectedDropdownItem: {
-    backgroundColor: '#e3f2fd',
+    backgroundColor: colors.primary + '20',
   },
   dropdownItemText: {
-    fontSize: 16,
+    ...typography.body,
+    color: colors.textPrimary,
   },
   photoContainer: {
     flexDirection: 'row',
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   photoWrapper: {
-    marginRight: 12,
+    marginRight: spacing.md,
     position: 'relative',
   },
   photo: {
     width: 80,
     height: 80,
-    borderRadius: 8,
+    borderRadius: borderRadius.md,
   },
   removePhotoButton: {
     position: 'absolute',
-    top: -8,
-    right: -8,
-    backgroundColor: '#ff4444',
-    borderRadius: 12,
+    top: -spacing.xs,
+    right: -spacing.xs,
+    backgroundColor: colors.error,
+    borderRadius: borderRadius.full,
     width: 24,
     height: 24,
     justifyContent: 'center',
     alignItems: 'center',
   },
   removePhotoText: {
-    color: '#fff',
-    fontSize: 16,
+    color: colors.textPrimary,
+    ...typography.bodySmall,
     fontWeight: 'bold',
   },
   addPhotoButton: {
     width: 80,
     height: 80,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: '#ddd',
-    borderStyle: 'dashed',
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+  },
+  addPhotoGradient: {
+    width: '100%',
+    height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
   },
   addPhotoText: {
-    fontSize: 24,
-    color: '#666',
+    ...typography.h3,
+    color: colors.textTertiary,
+  },
+  saveButton: {
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+    marginTop: spacing.lg,
+  },
+  saveButtonGradient: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
+  },
+  saveButtonText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
   },
 }); 

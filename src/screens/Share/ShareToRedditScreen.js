@@ -1,7 +1,9 @@
 import React, { useContext } from 'react';
-import { View, Text, StyleSheet, ScrollView, Button, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { formatBuildForReddit } from '../../utils/redditFormatter';
+import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 export default function ShareToRedditScreen({ route, navigation }) {
   const { buildLogs } = useContext(BuildLogContext);
@@ -10,9 +12,14 @@ export default function ShareToRedditScreen({ route, navigation }) {
 
   if (!build) {
     return (
-      <View style={styles.center}>
-        <Text>Build not found.</Text>
-      </View>
+      <LinearGradient
+        colors={colors.gradientBackground}
+        style={styles.center}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+      >
+        <Text style={styles.errorText}>Build not found.</Text>
+      </LinearGradient>
     );
   }
 
@@ -35,95 +42,191 @@ export default function ShareToRedditScreen({ route, navigation }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Share to Reddit</Text>
-      <Text style={styles.subtitle}>Copy the content below and paste it to r/MechanicalKeyboards</Text>
-      
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Post Title</Text>
-        <View style={styles.markdownBox}>
-          <Text selectable style={styles.markdown}>{title}</Text>
-        </View>
-        <Button title="Copy Title" onPress={handleCopyTitle} />
-      </View>
+    <LinearGradient
+      colors={colors.gradientBackground}
+      style={styles.container}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0, y: 1 }}
+    >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <LinearGradient
+          colors={[colors.surface, colors.surfaceSecondary]}
+          style={styles.contentContainer}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={styles.title}>Share to Reddit</Text>
+          <Text style={styles.subtitle}>Copy the content below and paste it to r/MechanicalKeyboards</Text>
+          
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Post Title</Text>
+            <View style={styles.markdownBox}>
+              <Text selectable style={styles.markdown}>{title}</Text>
+            </View>
+            <TouchableOpacity 
+              style={styles.copyButton}
+              onPress={handleCopyTitle}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
+                style={styles.copyButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={styles.copyButtonText}>Copy Title</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Post Content</Text>
-        <View style={styles.markdownBox}>
-          <Text selectable style={styles.markdown}>{markdown}</Text>
-        </View>
-        <Button title="Copy Content" onPress={handleCopyMarkdown} />
-      </View>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Post Content</Text>
+            <View style={styles.markdownBox}>
+              <Text selectable style={styles.markdown}>{markdown}</Text>
+            </View>
+            <TouchableOpacity 
+              style={styles.copyButton}
+              onPress={handleCopyMarkdown}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
+                style={styles.copyButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={styles.copyButtonText}>Copy Content</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
 
-      <View style={styles.section}>
-        <Button title="Copy Full Post (Title + Content)" onPress={handleCopyAll} color="#007AFF" />
-      </View>
+          <View style={styles.section}>
+            <TouchableOpacity 
+              style={styles.copyAllButton}
+              onPress={handleCopyAll}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={colors.gradientPrimary}
+                style={styles.copyAllButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={styles.copyAllButtonText}>Copy Full Post (Title + Content)</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
 
-      <View style={styles.tips}>
-        <Text style={styles.tipsTitle}>💡 Tips for Reddit:</Text>
-        <Text style={styles.tipText}>• Add your photos to the post</Text>
-        <Text style={styles.tipText}>• Include sound tests if you have them</Text>
-        <Text style={styles.tipText}>• Engage with comments to build community</Text>
-      </View>
-    </ScrollView>
+          <LinearGradient
+            colors={[colors.info + '20', colors.secondary + '20']}
+            style={styles.tips}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={styles.tipsTitle}>💡 Tips for Reddit:</Text>
+            <Text style={styles.tipText}>• Add your photos to the post</Text>
+            <Text style={styles.tipText}>• Include sound tests if you have them</Text>
+            <Text style={styles.tipText}>• Engage with comments to build community</Text>
+          </LinearGradient>
+        </LinearGradient>
+      </ScrollView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    padding: 20,
-    alignItems: 'stretch',
+    flex: 1,
+  },
+  scrollContent: {
+    padding: spacing.md,
+  },
+  contentContainer: {
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
   },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  errorText: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 8,
+    ...typography.h2,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+    textAlign: 'center',
   },
   subtitle: {
-    fontSize: 16,
-    color: '#666',
-    marginBottom: 24,
+    ...typography.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.lg,
+    textAlign: 'center',
   },
   section: {
-    marginBottom: 24,
+    marginBottom: spacing.lg,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 8,
+    ...typography.h4,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
   },
   markdownBox: {
-    backgroundColor: '#f8f9fa',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 12,
+    backgroundColor: colors.surfaceTertiary,
+    borderRadius: borderRadius.md,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: '#e9ecef',
+    borderColor: colors.border,
   },
   markdown: {
     fontFamily: 'monospace',
-    fontSize: 14,
+    ...typography.bodySmall,
+    color: colors.textPrimary,
     lineHeight: 20,
   },
+  copyButton: {
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+  },
+  copyButtonGradient: {
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  copyButtonText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  copyAllButton: {
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+  },
+  copyAllButtonGradient: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
+  },
+  copyAllButtonText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
   tips: {
-    backgroundColor: '#e3f2fd',
-    borderRadius: 8,
-    padding: 16,
-    marginTop: 16,
+    borderRadius: borderRadius.lg,
+    padding: spacing.lg,
+    marginTop: spacing.md,
   },
   tipsTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 8,
+    ...typography.h4,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
   },
   tipText: {
-    fontSize: 14,
-    marginBottom: 4,
-    color: '#333',
+    ...typography.bodySmall,
+    marginBottom: spacing.xs,
+    color: colors.textSecondary,
   },
 }); 

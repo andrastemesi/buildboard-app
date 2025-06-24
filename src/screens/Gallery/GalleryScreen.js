@@ -1,6 +1,8 @@
 import React, { useContext } from 'react';
 import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BuildLogContext } from '../../context/BuildLogContext';
+import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 const numColumns = 2;
 const screenWidth = Dimensions.get('window').width;
@@ -13,49 +15,91 @@ export default function GalleryScreen({ navigation }) {
     <TouchableOpacity
       style={styles.item}
       onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
+      activeOpacity={0.8}
     >
-      <View style={styles.imageContainer}>
-        <Image 
-          source={item.photos[0]} 
-          style={styles.image}
-          resizeMode="cover"
-        />
-        <View style={styles.imageOverlay}>
-          <Text style={styles.overlayText}>View Details</Text>
+      <LinearGradient
+        colors={[colors.surface, colors.surfaceSecondary]}
+        style={styles.itemGradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      >
+        <View style={styles.imageContainer}>
+          <Image 
+            source={item.photos[0]} 
+            style={styles.image}
+            resizeMode="cover"
+          />
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.7)']}
+            style={styles.imageOverlay}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+          >
+            <View style={styles.overlayContent}>
+              <Text style={styles.overlayText}>View Details</Text>
+            </View>
+          </LinearGradient>
+          <View style={styles.photoCountBadge}>
+            <Text style={styles.photoCountText}>
+              {item.photos.length} 📸
+            </Text>
+          </View>
         </View>
-      </View>
-      
-      <View style={styles.buildInfo}>
-        <Text style={styles.buildTitle} numberOfLines={1}>
-          {item.title}
-        </Text>
-        <Text style={styles.buildSubtitle} numberOfLines={1}>
-          {item.case}
-        </Text>
-        <Text style={styles.buildSpecs} numberOfLines={1}>
-          {item.switches} • {item.keycaps}
-        </Text>
-      </View>
+        
+        <View style={styles.buildInfo}>
+          <Text style={styles.buildTitle} numberOfLines={1}>
+            {item.title}
+          </Text>
+          <Text style={styles.buildSubtitle} numberOfLines={1}>
+            {item.case}
+          </Text>
+          <View style={styles.specsContainer}>
+            <Text style={styles.buildSpecs} numberOfLines={1}>
+              {item.switches} • {item.keycaps}
+            </Text>
+          </View>
+        </View>
+      </LinearGradient>
     </TouchableOpacity>
   );
 
   const EmptyState = () => (
     <View style={styles.emptyState}>
-      <Text style={styles.emptyTitle}>No Builds Yet</Text>
-      <Text style={styles.emptySubtitle}>
-        Start documenting your mechanical keyboard builds!
-      </Text>
-      <TouchableOpacity 
-        style={styles.addFirstBuildButton}
-        onPress={() => navigation.navigate('BuildLogEdit')}
+      <LinearGradient
+        colors={[colors.surface, colors.surfaceSecondary]}
+        style={styles.emptyGradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
       >
-        <Text style={styles.addFirstBuildText}>Add Your First Build</Text>
-      </TouchableOpacity>
+        <Text style={styles.emptyTitle}>No Builds Yet</Text>
+        <Text style={styles.emptySubtitle}>
+          Start documenting your mechanical keyboard builds!
+        </Text>
+        <TouchableOpacity 
+          style={styles.addFirstBuildButton}
+          onPress={() => navigation.navigate('BuildLogEdit')}
+          activeOpacity={0.8}
+        >
+          <LinearGradient
+            colors={colors.gradientPrimary}
+            style={styles.addButtonGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={styles.addFirstBuildText}>Add Your First Build</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      </LinearGradient>
     </View>
   );
 
   return (
-    <View style={styles.container}>
+    <LinearGradient
+      colors={colors.gradientBackground}
+      style={styles.container}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0, y: 1 }}
+    >
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Keebs Gallery</Text>
         <Text style={styles.headerSubtitle}>
@@ -75,48 +119,39 @@ export default function GalleryScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
         />
       )}
-    </View>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
   },
   header: {
-    padding: 20,
-    paddingBottom: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e9ecef',
+    padding: spacing.lg,
+    paddingBottom: spacing.md,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 4,
+    ...typography.h1,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
   },
   headerSubtitle: {
-    fontSize: 16,
-    color: '#666',
+    ...typography.bodySmall,
+    color: colors.textSecondary,
   },
   listContainer: {
-    padding: 16,
+    padding: spacing.md,
   },
   item: {
     flex: 1,
-    margin: 8,
-    backgroundColor: '#fff',
-    borderRadius: 12,
+    margin: spacing.sm,
+    borderRadius: borderRadius.lg,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+  },
+  itemGradient: {
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
   },
   imageContainer: {
     position: 'relative',
@@ -133,62 +168,92 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    padding: spacing.md,
+  },
+  overlayContent: {
     alignItems: 'center',
-    opacity: 0,
   },
   overlayText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
+    color: colors.textPrimary,
+    ...typography.bodySmall,
+    fontWeight: '600',
+  },
+  photoCountBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.full,
+  },
+  photoCountText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
   buildInfo: {
-    padding: 12,
+    padding: spacing.md,
   },
   buildTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 4,
-    color: '#333',
+    ...typography.h4,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
   },
   buildSubtitle: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 2,
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
+  },
+  specsContainer: {
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.md,
   },
   buildSpecs: {
-    fontSize: 12,
-    color: '#999',
+    ...typography.caption,
+    color: colors.textTertiary,
+    textAlign: 'center',
   },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 40,
+    padding: spacing.xl,
+  },
+  emptyGradient: {
+    padding: spacing.xl,
+    borderRadius: borderRadius.lg,
+    alignItems: 'center',
+    width: '100%',
   },
   emptyTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#333',
+    ...typography.h2,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+    textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 16,
-    color: '#666',
+    ...typography.body,
+    color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: 24,
+    marginBottom: spacing.xl,
     lineHeight: 24,
   },
   addFirstBuildButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+  },
+  addButtonGradient: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
   },
   addFirstBuildText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
   },
 }); 

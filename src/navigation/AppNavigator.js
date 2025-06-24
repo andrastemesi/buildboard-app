@@ -2,18 +2,32 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import BuildLogListScreen from '../screens/BuildLog/BuildLogListScreen';
 import BuildLogDetailScreen from '../screens/BuildLog/BuildLogDetailScreen';
 import BuildLogEditScreen from '../screens/BuildLog/BuildLogEditScreen';
 import GalleryScreen from '../screens/Gallery/GalleryScreen';
 import ShareToRedditScreen from '../screens/Share/ShareToRedditScreen';
+import { colors, typography } from '../constants/theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function BuildLogStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: {
+          backgroundColor: colors.surface,
+        },
+        headerTintColor: colors.textPrimary,
+        headerTitleStyle: {
+          ...typography.h4,
+          color: colors.textPrimary,
+        },
+        headerShadowVisible: false,
+      }}
+    >
       <Stack.Screen 
         name="BuildLogList" 
         component={BuildLogListScreen} 
@@ -52,7 +66,19 @@ function BuildLogStack() {
 
 function GalleryStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: {
+          backgroundColor: colors.surface,
+        },
+        headerTintColor: colors.textPrimary,
+        headerTitleStyle: {
+          ...typography.h4,
+          color: colors.textPrimary,
+        },
+        headerShadowVisible: false,
+      }}
+    >
       <Stack.Screen 
         name="Gallery" 
         component={GalleryScreen} 
@@ -93,8 +119,8 @@ function TabIcon({ focused, title }) {
   return (
     <View style={{ alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ 
-        fontSize: 12, 
-        color: focused ? '#007AFF' : '#666',
+        ...typography.caption,
+        color: focused ? colors.primary : colors.textTertiary,
         fontWeight: focused ? '600' : '400',
       }}>
         {title}
@@ -107,12 +133,12 @@ export default function AppNavigator() {
   return (
     <Tab.Navigator
       screenOptions={{
-        tabBarActiveTintColor: '#007AFF',
-        tabBarInactiveTintColor: '#666',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textTertiary,
         tabBarStyle: {
-          backgroundColor: '#fff',
+          backgroundColor: colors.surface,
           borderTopWidth: 1,
-          borderTopColor: '#e9ecef',
+          borderTopColor: colors.border,
           paddingBottom: 8,
           paddingTop: 8,
           height: 60,
