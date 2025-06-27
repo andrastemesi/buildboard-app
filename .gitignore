@@ -35,3 +35,28 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# Android build artifacts
+android/app/build/
+*.apk
+*.keystore
+
+# Coverage reports
+coverage/
+
+# IDE files
+.idea/
+*.iml
+
+# Logs
+*.log
+
+# Temp files
+*.tmp
+tmp/
+*.swp
+*.swo
+*.bak
+
+# Env files
+.env
