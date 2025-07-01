@@ -16,6 +16,7 @@ export default function GalleryScreen({ navigation }) {
             style={styles.item}
             onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
       activeOpacity={0.8}
+      testID={`gallery-build-item-${item.id}`}
     >
       <LinearGradient
         colors={[colors.surface, colors.surfaceSecondary]}
@@ -79,6 +80,7 @@ export default function GalleryScreen({ navigation }) {
           style={styles.addFirstBuildButton}
           onPress={() => navigation.navigate('BuildLogEdit')}
           activeOpacity={0.8}
+          testID="gallery-add-first-build-button"
         >
           <LinearGradient
             colors={colors.gradientPrimary}

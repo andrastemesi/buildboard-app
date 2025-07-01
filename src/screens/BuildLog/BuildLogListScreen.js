@@ -61,6 +61,7 @@ export default function BuildLogListScreen({ navigation, route }) {
       style={styles.item}
       onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
       activeOpacity={0.8}
+      testID={`build-item-${item.id}`}
     >
       <LinearGradient
         colors={[colors.surface, colors.surfaceSecondary]}
@@ -133,6 +134,7 @@ export default function BuildLogListScreen({ navigation, route }) {
           style={styles.addFirstBuildButton}
           onPress={() => navigation.navigate('BuildLogEdit')}
           activeOpacity={0.8}
+          testID="add-first-build-button"
         >
           <LinearGradient
             colors={colors.gradientPrimary}
@@ -170,6 +172,7 @@ export default function BuildLogListScreen({ navigation, route }) {
               style={styles.addButton}
               onPress={() => navigation.navigate('BuildLogEdit')}
               activeOpacity={0.8}
+              testID="add-new-build-button"
             >
               <LinearGradient
                 colors={colors.gradientPrimary}

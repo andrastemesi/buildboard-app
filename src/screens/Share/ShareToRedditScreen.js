@@ -67,6 +67,7 @@ export default function ShareToRedditScreen({ route, navigation }) {
               style={styles.copyButton}
               onPress={handleCopyTitle}
               activeOpacity={0.8}
+              testID="copy-title-button"
             >
               <LinearGradient
                 colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
@@ -88,6 +89,7 @@ export default function ShareToRedditScreen({ route, navigation }) {
               style={styles.copyButton}
               onPress={handleCopyMarkdown}
               activeOpacity={0.8}
+              testID="copy-content-button"
             >
               <LinearGradient
                 colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
@@ -105,6 +107,7 @@ export default function ShareToRedditScreen({ route, navigation }) {
               style={styles.copyAllButton}
               onPress={handleCopyAll}
               activeOpacity={0.8}
+              testID="copy-full-post-button"
             >
               <LinearGradient
                 colors={colors.gradientPrimary}

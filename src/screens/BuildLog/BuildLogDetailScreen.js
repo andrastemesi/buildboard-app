@@ -197,6 +197,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
               style={styles.editButton}
               onPress={() => navigation.navigate('BuildLogEdit', { buildId })}
               activeOpacity={0.8}
+              testID="edit-build-button"
             >
               <LinearGradient
                 colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
@@ -212,6 +213,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
               style={styles.shareButton}
               onPress={() => navigation.navigate('ShareToReddit', { buildId })}
               activeOpacity={0.8}
+              testID="share-to-reddit-button"
             >
               <LinearGradient
                 colors={colors.gradientPrimary}
@@ -227,6 +229,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
               style={styles.deleteButton}
               onPress={handleDelete}
               activeOpacity={0.8}
+              testID="delete-build-button"
             >
               <LinearGradient
                 colors={[colors.error, colors.error + '80']}

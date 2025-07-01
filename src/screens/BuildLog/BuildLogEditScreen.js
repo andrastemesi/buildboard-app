@@ -7,7 +7,7 @@ import { CASES, PCBS, PLATES, SWITCHES, KEYCAPS } from '../../constants/componen
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
 
-function SearchableDropdown({ label, value, setValue, options }) {
+function SearchableDropdown({ label, value, setValue, options, testID }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
 
@@ -22,6 +22,7 @@ function SearchableDropdown({ label, value, setValue, options }) {
         style={styles.dropdownButton}
         onPress={() => setIsOpen(!isOpen)}
         activeOpacity={0.8}
+        testID={`${testID}-button`}
       >
         <LinearGradient
           colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
@@ -42,6 +43,7 @@ function SearchableDropdown({ label, value, setValue, options }) {
             placeholderTextColor={colors.textTertiary}
             value={searchText}
             onChangeText={setSearchText}
+            testID={`${testID}-search`}
           />
           <ScrollView style={styles.dropdownList} nestedScrollEnabled>
             {filteredOptions.map(opt => (
@@ -94,7 +96,7 @@ function PhotoSection({ photos, setPhotos }) {
             </TouchableOpacity>
           </View>
         ))}
-        <TouchableOpacity style={styles.addPhotoButton} onPress={addPhoto} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.addPhotoButton} onPress={addPhoto} activeOpacity={0.8} testID="add-photo-button">
           <LinearGradient
             colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
             style={styles.addPhotoGradient}
@@ -180,6 +182,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
             placeholderTextColor={colors.textTertiary}
             value={title}
             onChangeText={setTitle}
+            testID="build-title-input"
           />
 
           <SearchableDropdown 
@@ -187,6 +190,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
             value={caseName} 
             setValue={setCaseName} 
             options={CASES} 
+            testID="case-dropdown"
           />
           
           <SearchableDropdown 
@@ -194,6 +198,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
             value={pcb} 
             setValue={setPcb} 
             options={PCBS} 
+            testID="pcb-dropdown"
           />
           
           <SearchableDropdown 
@@ -201,6 +206,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
             value={plate} 
             setValue={setPlate} 
             options={PLATES} 
+            testID="plate-dropdown"
           />
           
           <SearchableDropdown 
@@ -208,6 +214,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
             value={switches} 
             setValue={setSwitches} 
             options={SWITCHES} 
+            testID="switches-dropdown"
           />
           
           <SearchableDropdown 
@@ -215,6 +222,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
             value={keycaps} 
             setValue={setKeycaps} 
             options={KEYCAPS} 
+            testID="keycaps-dropdown"
           />
 
           <PhotoSection photos={photos} setPhotos={setPhotos} />
@@ -228,6 +236,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
             onChangeText={setNotes}
             multiline
             numberOfLines={4}
+            testID="build-notes-input"
           />
 
           <View style={styles.buttonContainer}>
@@ -235,6 +244,7 @@ export default function BuildLogEditScreen({ route, navigation }) {
               style={styles.saveButton}
               onPress={handleSave}
               activeOpacity={0.8}
+              testID="save-build-button"
             >
               <LinearGradient
                 colors={colors.gradientPrimary}
