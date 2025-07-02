@@ -2,14 +2,15 @@
 
 This document outlines the setup, workflow, and current status of the End-to-End (E2E) testing suite for the BuildBoard application, using [Maestro](https://maestro.mobile.dev/).
 
-## Current Status (August 2024)
+## Current Status (July 2025)
 
 The initial setup for E2E testing is **complete**.
 
 - **Milestone 1 (Setup & Configuration):** Complete. Maestro is configured, `testID`s have been added to key components, and the project is ready for testing.
 - **Milestone 2 (Testable Build):** Complete. A local build workflow using EAS Build has been established. We can successfully build a testable `.apk`, deploy it to an emulator, and run a basic test flow against it.
+- **Milestone 3 (Core User Journeys):** Complete. The core user journey tests (`create`, `edit`, `delete`, `share`) have been implemented and are passing reliably.
 
-The foundational work is done, and we are now ready to write test flows for the critical user journeys.
+The foundational work is done, and the test suite now covers all critical user journeys. The next step is to integrate these tests into a CI pipeline.
 
 ---
 
@@ -116,13 +117,14 @@ Keep this terminal window open.
 
 ### Step 4: Run the Maestro Tests
 
-Finally, in a **third terminal window**, run the Maestro tests:
+Finally, in a **third terminal window**, run the Maestro tests. The test files are now organized into a `.maestro/tests` directory.
+
 ```bash
 # Run a specific test flow
-maestro test .maestro/test-setup.yml
+maestro test .maestro/tests/create-build.yml
 
-# Or run all tests in the .maestro directory
-maestro test .maestro
+# Or run all tests in the .maestro/tests directory
+maestro test .maestro/tests
 ```
 
 ---
@@ -144,31 +146,13 @@ maestro test .maestro
 
 The following milestones outline the next steps for expanding the E2E test suite.
 
-### Milestone 3: Implement Core User Journey Tests
+### Milestone 3: Implement Core User Journey Tests (Complete)
 
-The next priority is to write the actual test flows that cover the application's most critical user journeys. These tests will be modular and reusable.
-
--   **`create-build.yml`:**
-    -   Navigate to the "Add Build" screen.
-    -   Fill in all fields of the build log form (case, PCB, switches, etc.).
-    -   (Optional) Add a photo from the device.
-    -   Save the new build and verify it appears in the build list.
-
--   **`edit-build.yml`:**
-    -   Select an existing build from the list.
-    -   Navigate to the "Edit" screen.
-    -   Change several fields and save.
-    -   Verify the changes are reflected in the build detail view.
-
--   **`delete-build.yml`:**
-    -   Select an existing build.
-    -   Tap the delete button and confirm the action.
-    -   Verify the build is removed from the build list.
-
--   **`share-build.yml`:**
-    -   Select an existing build.
-    -   Navigate to the Reddit sharing screen.
-    -   Verify the copy-to-clipboard functionality works for the title and body.
+The core user journey tests have been successfully implemented and are passing. This includes the following flows:
+- `create-build.yml`
+- `edit-build.yml`
+- `delete-build.yml`
+- `share-build.yml`
 
 ### Milestone 4: CI Integration and Reporting
 

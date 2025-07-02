@@ -45,7 +45,7 @@ function SearchableDropdown({ label, value, setValue, options, testID }) {
             onChangeText={setSearchText}
             testID={`${testID}-search`}
           />
-          <ScrollView style={styles.dropdownList} nestedScrollEnabled>
+          <ScrollView style={styles.dropdownList} nestedScrollEnabled testID={`${testID}-list`}>
             {filteredOptions.map(opt => (
               <TouchableOpacity
                 key={opt}

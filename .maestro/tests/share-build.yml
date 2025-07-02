@@ -1,0 +1,41 @@
+appId: com.buildboard.frontend
+---
+- runFlow: ../helpers/init.yml
+- runFlow:
+    file: ../helpers/setup.yml
+    env:
+      BUILD_TITLE: "Build to Share"
+- tapOn: "Build to Share"
+- scrollUntilVisible:
+    element:
+      id: "share-to-reddit-button"
+    direction: DOWN
+- tapOn:
+    id: "share-to-reddit-button"
+- assertVisible: "Share to Reddit"
+- tapOn:
+    id: "copy-title-button"
+- assertVisible: "Title copied to clipboard."
+- tapOn: "OK"
+- scrollUntilVisible:
+    element:
+      id: "copy-content-button"
+    direction: DOWN
+- tapOn:
+    id: "copy-content-button"
+- assertVisible: "Markdown copied to clipboard."
+- tapOn: "OK"
+- scrollUntilVisible:
+    element:
+      id: "copy-full-post-button"
+    direction: DOWN
+- tapOn:
+    id: "copy-full-post-button"
+- assertVisible: "Full post copied to clipboard."
+- tapOn: "OK"
+- back
+- back
+- runFlow:
+    file: ../helpers/delete_by_title.yml
+    env:
+      BUILD_TITLE: "Build to Share" 

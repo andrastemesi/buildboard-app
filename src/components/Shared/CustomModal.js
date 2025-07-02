@@ -22,7 +22,7 @@ export default function CustomModal({ visible, title, message, confirmText, canc
           <Text style={styles.message}>{message}</Text>
           <View style={styles.buttonRow}>
             {!onlyConfirm && (
-              <TouchableOpacity style={styles.cancelButton} onPress={onCancel} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.cancelButton} onPress={onCancel} activeOpacity={0.8} testID="modal-cancel-button">
                 <LinearGradient
                   colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
                   style={styles.cancelButtonGradient}
@@ -33,7 +33,7 @@ export default function CustomModal({ visible, title, message, confirmText, canc
                 </LinearGradient>
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.confirmButton} onPress={onConfirm} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.confirmButton} onPress={onConfirm} activeOpacity={0.8} testID="modal-confirm-button">
               <LinearGradient
                 colors={destructive ? [colors.error, colors.error + '80'] : colors.gradientPrimary}
                 style={styles.confirmButtonGradient}

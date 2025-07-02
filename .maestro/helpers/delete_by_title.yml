@@ -1,0 +1,17 @@
+appId: com.buildboard.frontend
+---
+- scrollUntilVisible:
+    element: ${BUILD_TITLE}
+    direction: DOWN
+- tapOn: ${BUILD_TITLE}
+- scrollUntilVisible:
+    element:
+      id: "delete-build-button"
+    direction: DOWN
+- tapOn:
+    id: "delete-build-button"
+- assertVisible: "Delete Build"
+- tapOn:
+    id: "modal-confirm-button"
+- assertVisible: "Build deleted"
+- assertNotVisible: ${BUILD_TITLE} 

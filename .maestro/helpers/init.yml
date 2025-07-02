@@ -1,0 +1,14 @@
+appId: com.buildboard.frontend
+---
+  - launchApp
+  - runFlow:
+      when:
+        visible: "buildboard-frontend"
+      commands:
+        - tapOn: "buildboard-frontend"
+  - runFlow:
+      when:
+        visible: "Continue"
+      commands:
+        - tapOn: "Continue"
+  - assertVisible: "My Keebs" 

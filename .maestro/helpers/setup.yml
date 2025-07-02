@@ -1,0 +1,20 @@
+appId: com.buildboard.frontend
+---
+- tapOn:
+    id: "add-first-build-button"
+    optional: true # In case we are on the empty screen
+- tapOn:
+    id: "add-new-build-button"
+    optional: true # In case we are on the list screen
+- assertVisible: "Add New Build"
+- tapOn:
+    id: "build-title-input"
+- inputText: ${BUILD_TITLE}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "save-build-button"
+    direction: DOWN
+- tapOn:
+    id: "save-build-button"
+- assertVisible: ${BUILD_TITLE} 

@@ -1,0 +1,108 @@
+appId: com.buildboard.frontend
+---
+- runFlow: ../helpers/init.yml
+- tapOn:
+    id: "add-first-build-button"
+    optional: true
+- tapOn:
+    id: "add-new-build-button"
+    optional: true
+- assertVisible: "Add New Build"
+- tapOn:
+    id: "build-title-input"
+- inputText: "My New Test Build"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "case-dropdown-button"
+- tapOn:
+    id: "case-dropdown-button"
+- assertVisible:
+    id: "case-dropdown-search"
+- tapOn:
+    id: "case-dropdown-search"
+- inputText: "Tofu60"
+- hideKeyboard
+- tapOn:
+    text: "Tofu60"
+    below:
+      id: "case-dropdown-search"
+- scrollUntilVisible:
+    element:
+      id: "pcb-dropdown-button"
+- tapOn:
+    id: "pcb-dropdown-button"
+- assertVisible:
+    id: "pcb-dropdown-search"
+- tapOn:
+    id: "pcb-dropdown-search"
+- inputText: "DZ60"
+- hideKeyboard
+- tapOn:
+    text: "DZ60"
+    below:
+      id: "pcb-dropdown-search"
+- scrollUntilVisible:
+    element:
+      id: "plate-dropdown-button"
+- tapOn:
+    id: "plate-dropdown-button"
+- assertVisible:
+    id: "plate-dropdown-search"
+- tapOn:
+    id: "plate-dropdown-search"
+- inputText: "Carbon Fiber"
+- hideKeyboard
+- tapOn:
+    text: "Carbon Fiber"
+    below:
+      id: "plate-dropdown-search"
+- scrollUntilVisible:
+    element:
+      id: "switches-dropdown-button"
+- tapOn:
+    id: "switches-dropdown-button"
+- assertVisible:
+    id: "switches-dropdown-search"
+- tapOn:
+    id: "switches-dropdown-search"
+- inputText: "Gateron Ink Black V2"
+- hideKeyboard
+- tapOn:
+    text: "Gateron Ink Black V2"
+    below:
+      id: "switches-dropdown-search"
+- scrollUntilVisible:
+    element:
+      id: "keycaps-dropdown-button"
+- scroll
+- tapOn:
+    id: "keycaps-dropdown-button"
+- assertVisible:
+    id: "keycaps-dropdown-search"
+- tapOn:
+    id: "keycaps-dropdown-search"
+- inputText: "GMK Frost Witch"
+- hideKeyboard
+- tapOn:
+    text: "GMK Frost Witch"
+    below:
+      id: "keycaps-dropdown-search"
+- scrollUntilVisible:
+    element:
+      id: "build-notes-input"
+- tapOn:
+    id: "build-notes-input"
+- inputText: "Lubed with Krytox 205g0"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "save-build-button"
+- tapOn:
+    id: "save-build-button"
+- assertVisible: "My New Test Build"
+- assertVisible: "Tofu60"
+- runFlow:
+    file: ../helpers/delete_by_title.yml
+    env:
+      BUILD_TITLE: "My New Test Build"

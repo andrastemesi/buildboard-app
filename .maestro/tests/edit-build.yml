@@ -1,0 +1,35 @@
+appId: com.buildboard.frontend
+---
+- runFlow: ../helpers/init.yml
+- runFlow:
+    file: ../helpers/setup.yml
+    env:
+      BUILD_TITLE: "Build to Edit"
+- tapOn: "Build to Edit"
+- scrollUntilVisible:
+    element:
+      id: "edit-build-button"
+    direction: DOWN
+- tapOn:
+    id: "edit-build-button"
+- assertVisible: "Edit Build"
+- tapOn:
+    id: "build-title-input"
+- eraseText
+- inputText: "My Edited Test Build"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "save-build-button"
+    direction: DOWN
+- tapOn:
+    id: "save-build-button"
+- scrollUntilVisible:
+    element: "My Edited Test Build"
+    direction: UP
+- assertVisible: "My Edited Test Build"
+- back
+- runFlow:
+    file: ../helpers/delete_by_title.yml
+    env:
+      BUILD_TITLE: "My Edited Test Build" 

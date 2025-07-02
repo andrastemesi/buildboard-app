@@ -1,0 +1,13 @@
+appId: com.buildboard.frontend
+---
+- runFlow: ../helpers/init.yml
+- runFlow:
+    file: ../helpers/setup.yml
+    env:
+      BUILD_TITLE: "Build to Delete"
+- assertVisible: "Build to Delete"
+- runFlow:
+    file: ../helpers/delete_by_title.yml
+    env:
+      BUILD_TITLE: "Build to Delete"
+- assertNotVisible: "Build to Delete" 

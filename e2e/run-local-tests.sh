@@ -151,8 +151,8 @@ adb reverse tcp:8081 tcp:8081
 sleep 5
 
 echo "---"
-echo "🏃‍♂️ Running all Maestro tests in .maestro/ (logging to $MAESTRO_LOG_FILE)..."
-if maestro test .maestro > "$MAESTRO_LOG_FILE" 2>&1; then
+echo "🏃‍♂️ Running all Maestro tests in .maestro/tests/ (logging to $MAESTRO_LOG_FILE)..."
+if maestro test .maestro/tests > "$MAESTRO_LOG_FILE" 2>&1; then
   TEST_SUCCESS=true
 else
   TEST_SUCCESS=false
