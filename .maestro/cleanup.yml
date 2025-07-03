@@ -1,9 +1,0 @@
----
-- tapOn: "Build For Sharing"
-- tapOn:
-    id: "delete-build-button"
-- assertVisible: "Delete Build"
-- tapOn:
-    id: "modal-confirm-button"
-- assertVisible: "Build deleted"
-- assertNotVisible: "Build For Sharing" 
