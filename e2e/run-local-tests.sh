@@ -57,6 +57,21 @@ cleanup() {
 # receives an EXIT signal (i.e., when it finishes or is terminated with Ctrl+C).
 trap cleanup EXIT
 
+launch_emulator() {
+  echo "---"
+  echo "🚀 Starting emulator: $AVD_NAME..."
+  # Start emulator in the background and capture its PID
+  emulator -avd $AVD_NAME -no-snapshot-load > /dev/null 2>&1 &
+  EMULATOR_PID=$!
+
+  echo "Waiting for emulator to boot completely..."
+  # Wait for the boot animation to finish
+  adb wait-for-device shell 'while [[ -z $(getprop init.svc.bootanim) ]]; do sleep 1; done; while [[ $(getprop init.svc.bootanim) != "stopped" ]]; do sleep 1; done'
+  # Extra sleep to ensure the emulator is fully booted
+  sleep 15
+  echo "Emulator is booted."
+}
+
 # --- Step 0: Rebuild and Install (Optional) ---
 if [ "$REBUILD" = true ] ; then
     echo "---"
@@ -67,9 +82,7 @@ if [ "$REBUILD" = true ] ; then
 
     echo "Waiting for emulator to be ready for install..."
     # Ensure emulator is running before trying to install
-    emulator -avd $AVD_NAME -no-snapshot-load > /dev/null 2>&1 &
-    EMULATOR_PID=$!
-    adb wait-for-device
+    launch_emulator
 
     echo "Uninstalling previous version from emulator..."
     # The '|| true' ensures that the script doesn't fail if the app is not already installed.
@@ -79,26 +92,16 @@ if [ "$REBUILD" = true ] ; then
     adb install "$APK_OUTPUT_PATH"
 
     echo "Build and installation complete."
+    sleep 10
     # Stop the emulator so the main script can start it cleanly
     adb emu kill
     # Give a moment for the process to die
-    sleep 2
+    sleep 10
     EMULATOR_PID="" # Unset the PID
 fi
 
 # --- Step 1: Start Emulator ---
-echo "---"
-echo "🚀 Starting emulator: $AVD_NAME..."
-# Start emulator in the background and capture its PID
-emulator -avd $AVD_NAME -no-snapshot-load > /dev/null 2>&1 &
-EMULATOR_PID=$!
-
-echo "Waiting for emulator to boot completely..."
-# Wait for the boot animation to finish
-adb wait-for-device shell 'while [[ -z $(getprop init.svc.bootanim) ]]; do sleep 1; done; while [[ $(getprop init.svc.bootanim) != "stopped" ]]; do sleep 1; done'
-# Extra sleep to ensure the emulator is fully booted
-sleep 15
-echo "Emulator is booted."
+launch_emulator
 
 # --- Step 1.5: Free up Metro Bundler Port ---
 echo "---"

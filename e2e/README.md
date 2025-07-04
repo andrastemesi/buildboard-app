@@ -16,7 +16,7 @@ The foundational work is done, and the test suite now covers all critical user j
 
 ## 1. Prerequisites
 
-Before running tests, ensure the following tools are installed and configured on your system:
+Before running tests, ensure the following tools are installed and configured on your system (you can also go ahead and try running the test and fix errors on the fly):
 
 - **Node.js & npm:** [Installation Guide](https://nodejs.org/)
 - **Android Studio & SDK:** Required for the Android emulator.
@@ -48,11 +48,13 @@ For a simpler experience, an automation script handles the entire local testing 
 
 **Run the Script**
 
-To run all E2E tests, execute the following command from the project root.
+To run all E2E tests, execute the following command from the project root (when running the script you need to be in root directory of the project because package.json is defined there).
 
 **First-Time Run / After Native Code Changes:**
 
-For the very first run, or after any changes to native code (e.g., installing a new library), you **must** use the `--rebuild` flag. This creates and installs a fresh test application on the emulator.
+For the very first run, or after any changes to native code (e.g., installing a new library), you **must** use the `--rebuild` flag. This creates and installs a fresh test application on the emulator. 
+
+(You need to select the host manually when opening the freshly installed apk for the first time. I am not sure how to handle that with automation. Later without the rebuild, it works completely.)
 
 ```bash
 # Make the script executable (only need to do this once)

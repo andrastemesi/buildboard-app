@@ -123,7 +123,7 @@ src/
 └── utils/            # Utility functions
 ```
 
-## 🚀 Future Enhancements
+## 🚀 Future Enhancements Ideas
 
 ### Phase 2 Features
 - **Camera Integration**: Direct photo capture within the app
