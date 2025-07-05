@@ -14,7 +14,7 @@ describe('AppController', () => {
     appController = app.get<AppController>(AppController);
   });
 
-  describe('root', () => {
+  describe('getHealth', () => {
     it('should return { status: "ok" }', () => {
       expect(appController.getHealth()).toEqual({ status: 'ok' });
     });
