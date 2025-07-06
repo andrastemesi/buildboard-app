@@ -3,12 +3,13 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { User } from '@prisma/client';
 
 describe('Builds E2E', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let accessToken: string;
-  let userId: number;
+  let user: User | null;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -26,10 +27,16 @@ describe('Builds E2E', () => {
     await prisma.user.deleteMany({});
 
     // Create a test user and log in
-    const registerResponse = await request(app.getHttpServer())
+    await request(app.getHttpServer())
       .post('/auth/register')
       .send({ email: 'builds-e2e@example.com', password: 'password123' })
       .expect(201);
+      
+    // Get the created user from DB
+    user = await prisma.user.findUnique({ where: { email: 'builds-e2e@example.com' } });
+    if (!user) {
+        throw new Error("Test user could not be created");
+    }
 
     const loginResponse = await request(app.getHttpServer())
       .post('/auth/login')
@@ -37,12 +44,6 @@ describe('Builds E2E', () => {
       .expect(201);
 
     accessToken = loginResponse.body.access_token;
-
-    // Get user id for later checks
-    const user = await prisma.user.findUnique({ where: { email: 'builds-e2e@example.com' } });
-    if (user) {
-        userId = user.id;
-    }
   });
 
   afterAll(async () => {
@@ -50,6 +51,12 @@ describe('Builds E2E', () => {
     await prisma.user.deleteMany({});
     await app.close();
   });
+
+  // Clear builds between test suites
+  afterEach(async () => {
+      await prisma.build.deleteMany({});
+  });
+
 
   describe('/builds (POST)', () => {
     it('should create a new build for the authenticated user', () => {
@@ -63,7 +70,7 @@ describe('Builds E2E', () => {
             id: expect.any(Number),
             name: 'My E2E Build',
             description: 'A build from an E2E test',
-            userId: userId,
+            userId: user ? user.id : -1,
             caseId: null,
             customCase: null,
             pcbId: null,
@@ -99,27 +106,25 @@ describe('Builds E2E', () => {
   });
 
   describe('/builds (GET)', () => {
-    let buildId: number;
-
-    beforeAll(async () => {
-        const res = await request(app.getHttpServer())
-            .post('/builds')
-            .set('Authorization', `Bearer ${accessToken}`)
-            .send({ name: 'Build To Find', description: 'A build to test GET' });
-        buildId = res.body.id;
-    });
-
     it('should return all builds for the authenticated user', async () => {
+      if (!user) throw new Error("Test user not created");
+      // Create a build first
+      await prisma.build.create({
+          data: {
+              name: 'Build to Find',
+              description: 'A build to test GET',
+              userId: user.id,
+          }
+      });
+
       return request(app.getHttpServer())
         .get('/builds')
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200)
         .then(res => {
           expect(Array.isArray(res.body)).toBe(true);
-          expect(res.body.length).toBeGreaterThan(0);
-          const foundBuild = res.body.find(b => b.id === buildId);
-          expect(foundBuild).toBeDefined();
-          expect(foundBuild.name).toBe('Build To Find');
+          expect(res.body.length).toBe(1);
+          expect(res.body[0].name).toBe('Build to Find');
         });
     });
 
@@ -131,23 +136,18 @@ describe('Builds E2E', () => {
   });
 
   describe('/builds/:id (GET)', () => {
-    let buildId: number;
+    it('should return a single build by its ID', async () => {
+        if (!user) throw new Error("Test user not created");
+        const build = await prisma.build.create({
+            data: { name: 'Build To Find By ID', description: 'Details', userId: user.id }
+        });
 
-    beforeAll(async () => {
-        const res = await request(app.getHttpServer())
-            .post('/builds')
-            .set('Authorization', `Bearer ${accessToken}`)
-            .send({ name: 'Build To Find By ID', description: 'Details' });
-        buildId = res.body.id;
-    });
-
-    it('should return a single build by its ID', () => {
       return request(app.getHttpServer())
-        .get(`/builds/${buildId}`)
+        .get(`/builds/${build.id}`)
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200)
         .then(res => {
-          expect(res.body.id).toBe(buildId);
+          expect(res.body.id).toBe(build.id);
           expect(res.body.name).toBe('Build To Find By ID');
         });
     });
@@ -161,47 +161,35 @@ describe('Builds E2E', () => {
 
     it('should return 404 if build belongs to another user', async () => {
         // Create another user and a build for them
-        await request(app.getHttpServer())
-            .post('/auth/register')
-            .send({ email: 'otheruser@example.com', password: 'password123' });
-        
-        const otherLoginRes = await request(app.getHttpServer())
-            .post('/auth/login')
-            .send({ email: 'otheruser@example.com', password: 'password123' });
-        const otherToken = otherLoginRes.body.access_token;
-        
-        const otherBuildRes = await request(app.getHttpServer())
-            .post('/builds')
-            .set('Authorization', `Bearer ${otherToken}`)
-            .send({ name: 'Other User Build' });
-        const otherBuildId = otherBuildRes.body.id;
+        const otherUser = await prisma.user.create({
+            data: { email: 'other@user.com', password: 'password' }
+        });
+        const otherBuild = await prisma.build.create({
+            data: { name: 'Other User Build', userId: otherUser.id }
+        });
 
         // Try to access it with the main test user's token
         return request(app.getHttpServer())
-            .get(`/builds/${otherBuildId}`)
+            .get(`/builds/${otherBuild.id}`)
             .set('Authorization', `Bearer ${accessToken}`)
-            .expect(404); // Service returns null, which controller returns as 404
+            .expect(404);
     });
   });
 
   describe('/builds/:id (PATCH)', () => {
-    let buildId: number;
-    beforeAll(async () => {
-        const res = await request(app.getHttpServer())
-            .post('/builds')
-            .set('Authorization', `Bearer ${accessToken}`)
-            .send({ name: 'Build To Update', description: 'Old Description' });
-        buildId = res.body.id;
-    });
-
-    it('should update a build', () => {
+    it('should update a build', async () => {
+        if (!user) throw new Error("Test user not created");
+        const build = await prisma.build.create({
+            data: { name: 'Build To Update', description: 'Old Description', userId: user.id }
+        });
+        
         return request(app.getHttpServer())
-            .patch(`/builds/${buildId}`)
+            .patch(`/builds/${build.id}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .send({ description: 'New Description' })
             .expect(200)
             .then(res => {
-                expect(res.body.id).toBe(buildId);
+                expect(res.body.id).toBe(build.id);
                 expect(res.body.description).toBe('New Description');
             });
     });
@@ -216,24 +204,20 @@ describe('Builds E2E', () => {
   });
 
   describe('/builds/:id (DELETE)', () => {
-    let buildId: number;
-    beforeAll(async () => {
-        const res = await request(app.getHttpServer())
-            .post('/builds')
-            .set('Authorization', `Bearer ${accessToken}`)
-            .send({ name: 'Build To Delete', description: 'To be deleted' });
-        buildId = res.body.id;
-    });
-
     it('should delete a build', async () => {
+        if (!user) throw new Error("Test user not created");
+        const build = await prisma.build.create({
+            data: { name: 'Build To Delete', description: 'To be deleted', userId: user.id }
+        });
+
         await request(app.getHttpServer())
-            .delete(`/builds/${buildId}`)
+            .delete(`/builds/${build.id}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(200);
 
         // Verify it's gone
         return request(app.getHttpServer())
-            .get(`/builds/${buildId}`)
+            .get(`/builds/${build.id}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(404);
     });

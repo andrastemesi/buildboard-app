@@ -59,15 +59,30 @@ The entire development environment is managed by Docker Compose.
 ### Steps to Run the Backend
 
 1.  **Create the Environment File:**
-    The backend requires a `.env` file for configuration. Create a file named `.env` inside the `backend/` directory.
+    The backend requires a `.env` file for configuration. Copy the example file to create your local development and test environment files. From the `backend/` directory, run:
+    ```sh
+    cp .env.example .env
+    cp .env.example .env.test
+    ```
 
 2.  **Add Environment Variables:**
-    Copy the following content into `backend/.env`. The `DATABASE_URL` is configured to work with Docker Compose networking, and the `JWT_SECRET` is a securely generated key.
-
-    ```bash
-    DATABASE_URL="postgresql://user:password@db:5432/buildboard?schema=public"
-    JWT_SECRET=1233a7d118d767a6af9ece9e7a99f0eba1d5fca9d22d5d7242fc5490eb616f77
+    Open the newly created `.env` file. The `DATABASE_URL` is already configured for Docker, but you must generate a unique `JWT_SECRET`. You can use the following command to generate a secure, random key:
+    ```sh
+    openssl rand -hex 32
     ```
+    Replace `"YOUR_SECRET_HERE"` in your `.env` file with the generated key.
+    
+    Next, open `.env.test` and update its `DATABASE_URL` to point to the test database. Because the tests are run from your host machine (not inside a Docker container), you must use `localhost` as the hostname.
+
+    ```
+    DATABASE_URL="postgresql://user:password@localhost:5432/buildboard_test?schema=public"
+    ```
+    It is safe to use the same `JWT_SECRET` in both files for local development.
+
+#### A Note on Docker Networking: `db` vs. `localhost`
+You'll notice the `DATABASE_URL` uses `db` in the main `.env` file but `localhost` in the `.env.test` file.
+- **`db`**: This is the service name from `docker-compose.yml`. It's used for container-to-container communication. Your running `backend` app uses this to find the database container.
+- **`localhost`**: This is used when running a process on your local machine (the "host") that needs to connect to a service inside a Docker container. Our E2E tests run on the host, so they use `localhost` to connect to the database port that Docker has exposed.
 
 3.  **Start the Services:**
     From the project's root directory (the one containing `docker-compose.yml`), run:
@@ -170,6 +185,51 @@ All commands should be run from the project's root directory.
     This allows you to run a one-off command inside the `backend` container. For example, to open a shell inside the container, you would run:
     ```sh
     docker-compose exec backend sh
+    ```
+
+## 9. Verifying Database Isolation
+
+To build confidence that the E2E tests do not interfere with your local development database, you can perform the following steps. This demonstrates that the `buildboard` and `buildboard_test` databases are completely separate.
+
+All commands are run from the project's root directory.
+
+1.  **Start with a Clean Slate:**
+    Restart your Docker services to ensure no old data persists.
+    ```sh
+    docker-compose down && docker-compose up -d
+    ```
+
+2.  **Check the Development Database:**
+    It should be empty.
+    ```sh
+    docker-compose exec db psql -U user -d buildboard -c 'SELECT id, email FROM "User";'
+    # Expected output: (0 rows)
+    ```
+
+3.  **Create a User in the Development Environment:**
+    Use `curl` to register a new user directly against the running API.
+    ```sh
+    curl -s -i -X POST -H "Content-Type: application/json" -d '{"email": "dev-user@example.com", "password": "password123"}' http://localhost:3000/auth/register
+    ```
+
+4.  **Verify the User Was Created:**
+    Check the development database again. The new user should appear.
+    ```sh
+    docker-compose exec db psql -U user -d buildboard -c 'SELECT id, email FROM "User";'
+    # Expected output: (1 row) containing dev-user@example.com
+    ```
+
+5.  **Run the E2E Test Suite:**
+    This process connects to and wipes the *test* database (`buildboard_test`).
+    ```sh
+    cd backend && npm run test:e2e
+    ```
+
+6.  **Final Confirmation:**
+    Check the development database one last time. The user `dev-user@example.com` should still be present, proving the test suite did not affect it.
+    ```sh
+    docker-compose exec db psql -U user -d buildboard -c 'SELECT id, email FROM "User";'
+    # Expected output: (1 row) containing dev-user@example.com
     ```
 
 ---
