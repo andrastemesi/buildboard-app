@@ -1,0 +1,128 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BuildsController } from './builds.controller';
+import { BuildsService } from './builds.service';
+import { CreateBuildDto } from './dto/create-build.dto';
+import { UpdateBuildDto } from './dto/update-build.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CanActivate } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
+
+const mockBuildsService = {
+  create: jest.fn(),
+  findAll: jest.fn(),
+  findOne: jest.fn(),
+  update: jest.fn(),
+  remove: jest.fn(),
+};
+
+const mockJwtAuthGuard = {
+  canActivate: jest.fn(() => true),
+};
+
+describe('BuildsController', () => {
+  let controller: BuildsController;
+  let service: BuildsService;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [BuildsController],
+      providers: [
+        {
+          provide: BuildsService,
+          useValue: mockBuildsService,
+        },
+      ],
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useValue(mockJwtAuthGuard)
+      .compile();
+
+    controller = module.get<BuildsController>(BuildsController);
+    service = module.get<BuildsService>(BuildsService);
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('create', () => {
+    it('should create a build', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'Test Build', description: 'Test Description' };
+      const req = { user: { userId: 1 } };
+      const result = { id: 1, userId: 1, ...createBuildDto };
+      
+      mockBuildsService.create.mockResolvedValue(result);
+
+      expect(await controller.create(createBuildDto, req)).toBe(result);
+      expect(service.create).toHaveBeenCalledWith(createBuildDto, req.user.userId);
+    });
+  });
+
+  describe('findAll', () => {
+    it('should return an array of builds for a user', async () => {
+      const req = { user: { userId: 1 } };
+      const result = [{ id: 1, name: 'Test Build', description: 'Test Description', userId: 1 }];
+      mockBuildsService.findAll.mockResolvedValue(result);
+
+      expect(await controller.findAll(req)).toBe(result);
+      expect(service.findAll).toHaveBeenCalledWith(req.user.userId);
+    });
+  });
+
+  describe('findOne', () => {
+    it('should return a single build', async () => {
+      const req = { user: { userId: 1 } };
+      const result = { id: 1, name: 'Test Build', description: 'Test Description', userId: 1 };
+      mockBuildsService.findOne.mockResolvedValue(result);
+
+      expect(await controller.findOne('1', req)).toBe(result);
+      expect(service.findOne).toHaveBeenCalledWith(1, req.user.userId);
+    });
+
+    it('should throw a NotFoundException if build is not found', async () => {
+        const req = { user: { userId: 1 } };
+        mockBuildsService.findOne.mockResolvedValue(null);
+  
+        await expect(controller.findOne('1', req)).rejects.toThrow(NotFoundException);
+        expect(service.findOne).toHaveBeenCalledWith(1, req.user.userId);
+    });
+  });
+
+  describe('update', () => {
+    it('should update a build', async () => {
+      const req = { user: { userId: 1 } };
+      const updateBuildDto: UpdateBuildDto = { name: 'Updated Build' };
+      const result = { id: 1, name: 'Updated Build', description: 'Test Description', userId: 1 };
+      mockBuildsService.update.mockResolvedValue(result);
+
+      expect(await controller.update('1', req, updateBuildDto)).toBe(result);
+      expect(service.update).toHaveBeenCalledWith(1, req.user.userId, updateBuildDto);
+    });
+
+     it('should throw NotFoundException if build to update is not found', async () => {
+      const req = { user: { userId: 1 } };
+      const updateBuildDto: UpdateBuildDto = { name: 'Updated Build' };
+      mockBuildsService.update.mockRejectedValue(new NotFoundException());
+
+      await expect(controller.update('1', req, updateBuildDto)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('remove', () => {
+    it('should remove a build', async () => {
+      const req = { user: { userId: 1 } };
+      const result = { id: 1, name: 'Test Build', description: 'Test Description', userId: 1 };
+      mockBuildsService.remove.mockResolvedValue(result);
+
+      expect(await controller.remove('1', req)).toBe(result);
+      expect(service.remove).toHaveBeenCalledWith(1, req.user.userId);
+    });
+
+    it('should throw NotFoundException if build to remove is not found', async () => {
+        const req = { user: { userId: 1 } };
+        mockBuildsService.remove.mockRejectedValue(new NotFoundException());
+  
+        await expect(controller.remove('1', req)).rejects.toThrow(NotFoundException);
+      });
+  });
+}); 

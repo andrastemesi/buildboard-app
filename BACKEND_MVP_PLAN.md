@@ -82,6 +82,7 @@ Here is a step-by-step plan to build and integrate the backend MVP.
 - **Task 3:** Implement the full set of CRUD (Create, Read, Update, Delete) endpoints for builds. All endpoints must be protected by the `AuthGuard`.
   - `POST /builds`: Creates a new build, linking it to the logged-in user.
   - `GET /builds`: Gets all builds for the logged-in user ("My Keebs").
+  - `GET /builds/:id`: Gets details page of the build.
   - `PUT /builds/:id`: Updates a build.
   - `DELETE /builds/:id`: Deletes a build.
 - **Task 4:** Implement a public, unauthenticated endpoint `GET /gallery` that returns all builds from all users.

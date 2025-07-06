@@ -1,0 +1,57 @@
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, NotFoundException } from '@nestjs/common';
+import { BuildsService } from './builds.service';
+import { CreateBuildDto } from './dto/create-build.dto';
+import { UpdateBuildDto } from './dto/update-build.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+@Controller('builds')
+export class BuildsController {
+  constructor(private readonly buildsService: BuildsService) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Post()
+  create(@Body() createBuildDto: CreateBuildDto, @Request() req) {
+    const userId = req.user.userId;
+    return this.buildsService.create(createBuildDto, userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get()
+  findAll(@Request() req) {
+    const userId = req.user.userId;
+    return this.buildsService.findAll(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  async findOne(@Param('id') id: string, @Request() req) {
+    const userId = req.user.userId;
+    const build = await this.buildsService.findOne(+id, userId);
+    if (!build) {
+      throw new NotFoundException('Build not found');
+    }
+    return build;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id')
+  update(@Param('id') id: string, @Request() req, @Body() updateBuildDto: UpdateBuildDto) {
+    const userId = req.user.userId;
+    return this.buildsService.update(+id, userId, updateBuildDto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':id')
+  async remove(@Param('id') id: string, @Request() req) {
+    const userId = req.user.userId;
+    try {
+        const result = await this.buildsService.remove(+id, userId);
+        return result;
+    } catch (error) {
+        if (error instanceof NotFoundException) {
+            throw new NotFoundException('Build not found or you do not have permission to delete it');
+        }
+        throw error;
+    }
+  }
+}

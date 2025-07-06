@@ -118,5 +118,59 @@ Authentication is handled via JWTs.
 -   `GET /users/me`: **(Protected)** Returns the profile of the currently logged-in user.
 -   `GET /health`: A simple, unauthenticated endpoint to check if the service is running.
 
+### Builds API
+
+The `/builds` endpoints provide full CRUD (Create, Read, Update, Delete) functionality for managing a user's keyboard builds. All endpoints are protected and require a valid JWT `access_token`.
+
+-   `POST /builds`: **(Protected)** Creates a new build for the logged-in user.
+    -   **Body:** `{ "name": "My First Build", "description": "Details about the build..." }`
+-   `GET /builds`: **(Protected)** Retrieves a list of all builds created by the logged-in user.
+-   `GET /builds/:id`: **(Protected)** Retrieves a single build by its ID. The API ensures the build belongs to the logged-in user.
+-   `PATCH /builds/:id`: **(Protected)** Updates a build's details. The API ensures the build belongs to the logged-in user.
+-   `DELETE /builds/:id`: **(Protected)** Deletes a build. The API ensures the build belongs to the logged-in user.
+
+## 8. Common Development Commands
+
+All commands should be run from the project's root directory.
+
+-   **Start all services (detached mode):**
+    ```sh
+    docker-compose up -d
+    ```
+    This is the most common command to start the `backend` and `db` services. The `-d` flag runs them in the background.
+
+-   **Start and rebuild all services:**
+    ```sh
+    docker-compose up -d --build
+    ```
+    Use this after you've made changes to the `Dockerfile` or want to ensure you have the latest code built into the image.
+
+-   **Stop all services:**
+    ```sh
+    docker-compose down
+    ```
+    This stops and removes the running containers defined in `docker-compose.yml`.
+
+-   **View logs:**
+    ```sh
+    docker-compose logs -f
+    ```
+    This command streams the logs from all running services. To view logs for a specific service (e.g., the backend), use `docker-compose logs -f backend`.
+
+-   **Rebuild images without starting:**
+    ```sh
+    docker-compose build
+    ```
+    This is useful if you only want to build the Docker images and not start the containers.
+
+-   **Run a command inside a service container:**
+    ```sh
+    docker-compose exec backend <command>
+    ```
+    This allows you to run a one-off command inside the `backend` container. For example, to open a shell inside the container, you would run:
+    ```sh
+    docker-compose exec backend sh
+    ```
+
 ---
 This document will be updated as the project evolves. 
