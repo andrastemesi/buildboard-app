@@ -58,4 +58,8 @@ export class BuildsService {
       where: { id },
     });
   }
+
+  findAllPublic() {
+    return this.prisma.build.findMany();
+  }
 }

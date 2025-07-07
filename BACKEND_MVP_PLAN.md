@@ -85,8 +85,8 @@ Here is a step-by-step plan to build and integrate the backend MVP.
   - `GET /builds/:id`: Gets details page of the build.
   - `PUT /builds/:id`: Updates a build.
   - `DELETE /builds/:id`: Deletes a build.
-- **Task 4:** Implement a public, unauthenticated endpoint `GET /gallery` that returns all builds from all users.
-- **Task 5:** Implement read-only, public endpoints to return the catalog of parts (e.g., `GET /cases`, `GET /pcbs`).
+- **Task 4:** Implement a public, unauthenticated endpoint `GET /gallery` that returns all builds from all users. **(COMPLETED)**
+- **Task 5:** Implement read-only, public endpoints to return the catalog of parts (e.g., `GET /cases`, `GET /pcbs`). Consider that when the app is released, these endpoint will be used to show items in the dropdown menu when the user is typing. Because gathering this data is hard, I would never like to expose these databases completely, meaning a minimum one character string is needed as input, and the number of results returned should not be larger than N.
 
 ---
 

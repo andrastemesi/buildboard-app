@@ -135,6 +135,41 @@ describe('Builds E2E', () => {
     });
   });
 
+  describe('/builds/gallery (GET)', () => {
+    it('should return all builds from all users', async () => {
+      if (!user) throw new Error("Test user not created");
+
+      // Create a build for the main test user
+      await prisma.build.create({
+          data: {
+              name: 'Main User Build',
+              description: 'A build for the gallery test',
+              userId: user.id,
+          }
+      });
+
+      // Create another user and a build for them
+      const otherUser = await prisma.user.create({
+        data: { email: 'gallery-user@example.com', password: 'password' }
+      });
+      await prisma.build.create({
+          data: { name: 'Other User Build', userId: otherUser.id }
+      });
+
+      return request(app.getHttpServer())
+        .get('/builds/gallery')
+        .expect(200)
+        .then(res => {
+          expect(Array.isArray(res.body)).toBe(true);
+          expect(res.body.length).toBe(2);
+          // Check that both build names are present
+          const names = res.body.map(b => b.name);
+          expect(names).toContain('Main User Build');
+          expect(names).toContain('Other User Build');
+        });
+    });
+  });
+
   describe('/builds/:id (GET)', () => {
     it('should return a single build by its ID', async () => {
         if (!user) throw new Error("Test user not created");

@@ -117,6 +117,11 @@ Any change to the data model in `prisma/schema.prisma` requires a new database m
     ```
     Prisma will create a new SQL migration file and apply it to your development database automatically.
 
+    ```sh
+    npx dotenv -e .env.test -- npx --prefix backend prisma migrate dev --name test-init
+    ```
+    For the E2E test db initialization.
+
 ## 6. Authentication Flow
 
 Authentication is handled via JWTs.
@@ -140,6 +145,7 @@ The `/builds` endpoints provide full CRUD (Create, Read, Update, Delete) functio
 -   `POST /builds`: **(Protected)** Creates a new build for the logged-in user.
     -   **Body:** `{ "name": "My First Build", "description": "Details about the build..." }`
 -   `GET /builds`: **(Protected)** Retrieves a list of all builds created by the logged-in user.
+-   `GET /builds/gallery`: **(Public)** Retrieves a list of all builds from all users, for public display.
 -   `GET /builds/:id`: **(Protected)** Retrieves a single build by its ID. The API ensures the build belongs to the logged-in user.
 -   `PATCH /builds/:id`: **(Protected)** Updates a build's details. The API ensures the build belongs to the logged-in user.
 -   `DELETE /builds/:id`: **(Protected)** Deletes a build. The API ensures the build belongs to the logged-in user.

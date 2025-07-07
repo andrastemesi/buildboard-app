@@ -8,6 +8,11 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 export class BuildsController {
   constructor(private readonly buildsService: BuildsService) {}
 
+  @Get('gallery')
+  getGallery() {
+    return this.buildsService.findAllPublic();
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post()
   create(@Body() createBuildDto: CreateBuildDto, @Request() req) {
