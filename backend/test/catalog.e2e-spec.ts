@@ -50,6 +50,13 @@ describe('Catalog (e2e)', () => {
         { name: 'C3 Equalz', manufacturer: 'C3 Equalz', type: 'Screw-in' },
       ],
     });
+    await prisma.switches.createMany({
+      data: [
+        { name: 'Gateron Ink Black', manufacturer: 'Gateron', type: 'Linear' },
+        { name: 'Holy Panda', manufacturer: 'Drop', type: 'Tactile' },
+        { name: 'Kailh Box Jade', manufacturer: 'Kailh', type: 'Clicky' },
+      ],
+    });
   });
 
   afterAll(async () => {
@@ -57,6 +64,7 @@ describe('Catalog (e2e)', () => {
     await prisma.pcb.deleteMany({});
     await prisma.plate.deleteMany({});
     await prisma.stabilizers.deleteMany({});
+    await prisma.switches.deleteMany({});
     await app.close();
   });
 
@@ -295,6 +303,66 @@ describe('Catalog (e2e)', () => {
     it('should return an empty array for a search with no matches', () => {
       return request(app.getHttpServer())
         .get('/stabilizers?search=nonexistent')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(0);
+        });
+    });
+  });
+
+  describe('/switches (GET)', () => {
+    it('should return a list of switches', () => {
+      return request(app.getHttpServer())
+        .get('/switches')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(3);
+          expect(res.body[0].name).toBe('Gateron Ink Black');
+        });
+    });
+
+    it('should filter switches by name', () => {
+      return request(app.getHttpServer())
+        .get('/switches?search=Gateron')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('Gateron Ink Black');
+        });
+    });
+
+    it('should filter multiple switches by prefix', () => {
+      return request(app.getHttpServer())
+        .get('/switches?search=K')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('Kailh Box Jade');
+        });
+    });
+
+    it('should paginate results with limit', () => {
+      return request(app.getHttpServer())
+        .get('/switches?limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+        });
+    });
+
+    it('should paginate results with skip', () => {
+      return request(app.getHttpServer())
+        .get('/switches?skip=1&limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('Holy Panda');
+        });
+    });
+
+    it('should return an empty array for a search with no matches', () => {
+      return request(app.getHttpServer())
+        .get('/switches?search=nonexistent')
         .expect(200)
         .expect((res) => {
           expect(res.body).toHaveLength(0);

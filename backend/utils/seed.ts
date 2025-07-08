@@ -61,6 +61,20 @@ async function main() {
     });
   }
 
+  const switches = [
+    { name: 'Gateron Ink Black', manufacturer: 'Gateron', type: 'Linear' },
+    { name: 'Holy Panda', manufacturer: 'Drop', type: 'Tactile' },
+    { name: 'Kailh Box Jade', manufacturer: 'Kailh', type: 'Clicky' },
+  ];
+
+  for (const s of switches) {
+    await prisma.switches.upsert({
+      where: { name: s.name },
+      update: {},
+      create: s,
+    });
+  }
+
   console.log(`Seeding finished.`);
 }
 

@@ -8,9 +8,10 @@ import { CasesModule } from './cases/cases.module';
 import { PcbsModule } from './pcbs/pcbs.module';
 import { PlatesModule } from './plates/plates.module';
 import { StabilizersModule } from './stabilizers/stabilizers.module';
+import { SwitchesModule } from './switches/switches.module';
 
 @Module({
-  imports: [AuthModule, UsersModule, BuildsModule, CasesModule, PcbsModule, PlatesModule, StabilizersModule],
+  imports: [AuthModule, UsersModule, BuildsModule, CasesModule, PcbsModule, PlatesModule, StabilizersModule, SwitchesModule],
   controllers: [AppController],
   providers: [AppService],
 })
