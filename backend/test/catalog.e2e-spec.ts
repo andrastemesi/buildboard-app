@@ -36,11 +36,27 @@ describe('Catalog (e2e)', () => {
         { name: 'Discipline65', manufacturer: 'CFTKB', size: '65%', hotswap: false },
       ],
     });
+    await prisma.plate.createMany({
+      data: [
+        { name: 'DZ60 Plate', manufacturer: 'KBDFans', material: 'Aluminum' },
+        { name: 'KBD67 Lite Plate', manufacturer: 'KBDFans', material: 'Polycarbonate' },
+        { name: 'Tofu60 Plate', manufacturer: 'KBDFans', material: 'Brass' },
+      ],
+    });
+    await prisma.stabilizers.createMany({
+      data: [
+        { name: 'Durock V2', manufacturer: 'Durock', type: 'Screw-in' },
+        { name: 'GMK', manufacturer: 'GMK', type: 'Screw-in' },
+        { name: 'C3 Equalz', manufacturer: 'C3 Equalz', type: 'Screw-in' },
+      ],
+    });
   });
 
   afterAll(async () => {
     await prisma.case.deleteMany({});
     await prisma.pcb.deleteMany({});
+    await prisma.plate.deleteMany({});
+    await prisma.stabilizers.deleteMany({});
     await app.close();
   });
 
@@ -159,6 +175,126 @@ describe('Catalog (e2e)', () => {
     it('should return an empty array for a search with no matches', () => {
       return request(app.getHttpServer())
         .get('/pcbs?search=nonexistent')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(0);
+        });
+    });
+  });
+
+  describe('/plates (GET)', () => {
+    it('should return a list of plates', () => {
+      return request(app.getHttpServer())
+        .get('/plates')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(3);
+          expect(res.body[0].name).toBe('DZ60 Plate');
+        });
+    });
+
+    it('should filter plates by name', () => {
+      return request(app.getHttpServer())
+        .get('/plates?search=DZ60')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('DZ60 Plate');
+        });
+    });
+
+    it('should filter multiple plates by prefix', () => {
+      return request(app.getHttpServer())
+        .get('/plates?search=KBD')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('KBD67 Lite Plate');
+        });
+    });
+
+    it('should paginate results with limit', () => {
+      return request(app.getHttpServer())
+        .get('/plates?limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+        });
+    });
+
+    it('should paginate results with skip', () => {
+      return request(app.getHttpServer())
+        .get('/plates?skip=1&limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('KBD67 Lite Plate');
+        });
+    });
+
+    it('should return an empty array for a search with no matches', () => {
+      return request(app.getHttpServer())
+        .get('/plates?search=nonexistent')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(0);
+        });
+    });
+  });
+
+  describe('/stabilizers (GET)', () => {
+    it('should return a list of stabilizers', () => {
+      return request(app.getHttpServer())
+        .get('/stabilizers')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(3);
+          expect(res.body[0].name).toBe('Durock V2');
+        });
+    });
+
+    it('should filter stabilizers by name', () => {
+      return request(app.getHttpServer())
+        .get('/stabilizers?search=Durock')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('Durock V2');
+        });
+    });
+
+    it('should filter multiple stabilizers by prefix', () => {
+      return request(app.getHttpServer())
+        .get('/stabilizers?search=G')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('GMK');
+        });
+    });
+
+    it('should paginate results with limit', () => {
+      return request(app.getHttpServer())
+        .get('/stabilizers?limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+        });
+    });
+
+    it('should paginate results with skip', () => {
+      return request(app.getHttpServer())
+        .get('/stabilizers?skip=1&limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('GMK');
+        });
+    });
+
+    it('should return an empty array for a search with no matches', () => {
+      return request(app.getHttpServer())
+        .get('/stabilizers?search=nonexistent')
         .expect(200)
         .expect((res) => {
           expect(res.body).toHaveLength(0);

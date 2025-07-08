@@ -35,6 +35,32 @@ async function main() {
     });
   }
 
+  const plates = [
+    { name: 'DZ60 Plate', manufacturer: 'KBDFans', material: 'Aluminum' },
+    { name: 'KBD67 Lite Plate', manufacturer: 'KBDFans', material: 'Polycarbonate' },
+  ];
+
+  for (const plate of plates) {
+    await prisma.plate.upsert({
+      where: { name: plate.name },
+      update: {},
+      create: plate,
+    });
+  }
+
+  const stabilizers = [
+    { name: 'Durock V2', manufacturer: 'Durock', type: 'Screw-in' },
+    { name: 'GMK', manufacturer: 'GMK', type: 'Screw-in' },
+  ];
+
+  for (const stabilizer of stabilizers) {
+    await prisma.stabilizers.upsert({
+      where: { name: stabilizer.name },
+      update: {},
+      create: stabilizer,
+    });
+  }
+
   console.log(`Seeding finished.`);
 }
 

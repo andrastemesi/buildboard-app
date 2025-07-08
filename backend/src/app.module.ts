@@ -6,9 +6,11 @@ import { UsersModule } from './users/users.module';
 import { BuildsModule } from './builds/builds.module';
 import { CasesModule } from './cases/cases.module';
 import { PcbsModule } from './pcbs/pcbs.module';
+import { PlatesModule } from './plates/plates.module';
+import { StabilizersModule } from './stabilizers/stabilizers.module';
 
 @Module({
-  imports: [AuthModule, UsersModule, BuildsModule, CasesModule, PcbsModule],
+  imports: [AuthModule, UsersModule, BuildsModule, CasesModule, PcbsModule, PlatesModule, StabilizersModule],
   controllers: [AppController],
   providers: [AppService],
 })
