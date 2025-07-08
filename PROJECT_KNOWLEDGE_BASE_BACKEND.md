@@ -122,6 +122,15 @@ Any change to the data model in `prisma/schema.prisma` requires a new database m
     ```
     For the E2E test db initialization.
 
+### Seeding the Database
+
+The project includes a seed script to populate the database with initial catalog data.
+
+-   **Seed Script:** `backend/utils/seed.ts`
+-   **Command:** `npm run db:seed`
+
+To run the seed script locally, ensure your `.env` file's `DATABASE_URL` points to your local or Dockerized database. The seed script is intentionally not part of the Docker build process and should be run manually as needed.
+
 ## 6. Authentication Flow
 
 Authentication is handled via JWTs.
@@ -149,6 +158,20 @@ The `/builds` endpoints provide full CRUD (Create, Read, Update, Delete) functio
 -   `GET /builds/:id`: **(Protected)** Retrieves a single build by its ID. The API ensures the build belongs to the logged-in user.
 -   `PATCH /builds/:id`: **(Protected)** Updates a build's details. The API ensures the build belongs to the logged-in user.
 -   `DELETE /builds/:id`: **(Protected)** Deletes a build. The API ensures the build belongs to the logged-in user.
+
+### Catalog API
+
+The Catalog API provides a set of public, read-only endpoints for browsing the component catalog.
+
+-   `GET /cases`: Retrieves a list of keyboard cases.
+    -   **Query Parameters:**
+        -   `search` (string, optional): Filters cases by name (case-insensitive).
+        -   `skip` (number, optional, default: 0): Skips the specified number of results for pagination.
+        -   `limit` (number, optional, default: 20, max: 100): Limits the number of results returned.
+    -   **Examples:**
+        -   `GET /cases?search=Tofu`
+        -   `GET /cases?limit=10&skip=20`
+        -   `curl "http://localhost:3000/cases?skip=1&limit=1"`
 
 ## 8. Common Development Commands
 
@@ -239,4 +262,4 @@ All commands are run from the project's root directory.
     ```
 
 ---
-This document will be updated as the project evolves. 
+This document will be updated as the project evolves.

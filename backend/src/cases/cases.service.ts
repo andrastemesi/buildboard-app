@@ -1,0 +1,28 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class CasesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findAll({
+    search,
+    skip,
+    limit,
+  }: {
+    search?: string;
+    skip?: number;
+    limit?: number;
+  }) {
+    return this.prisma.case.findMany({
+      where: {
+        name: {
+          contains: search,
+          mode: 'insensitive',
+        },
+      },
+      skip,
+      take: limit,
+    });
+  }
+}
