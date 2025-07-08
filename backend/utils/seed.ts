@@ -21,6 +21,20 @@ async function main() {
     });
   }
 
+  const pcbs = [
+    { name: 'DZ60RGB', manufacturer: 'KBDFans', size: '60%', hotswap: true },
+    { name: 'KBD67 Rev2', manufacturer: 'KBDFans', size: '65%', hotswap: false },
+    { name: 'WT60-D', manufacturer: 'Wilba.tech', size: '60%', hotswap: false },
+  ];
+
+  for (const pcb of pcbs) {
+    await prisma.pcb.upsert({
+      where: { name: pcb.name },
+      update: {},
+      create: pcb,
+    });
+  }
+
   console.log(`Seeding finished.`);
 }
 

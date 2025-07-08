@@ -19,6 +19,7 @@ describe('Catalog (e2e)', () => {
     await app.init();
 
     await prisma.case.deleteMany({});
+    await prisma.pcb.deleteMany({});
     await prisma.case.createMany({
       data: [
         { name: 'Tofu60', manufacturer: 'KBDFans' },
@@ -28,10 +29,18 @@ describe('Catalog (e2e)', () => {
         { name: 'DDDDDD', manufacturer: 'RRRRRR' },
       ],
     });
+    await prisma.pcb.createMany({
+      data: [
+        { name: 'DZ60RGB', manufacturer: 'KBDFans', size: '60%', hotswap: true },
+        { name: 'KBD67 Rev2', manufacturer: 'KBDFans', size: '65%', hotswap: false },
+        { name: 'Discipline65', manufacturer: 'CFTKB', size: '65%', hotswap: false },
+      ],
+    });
   });
 
   afterAll(async () => {
     await prisma.case.deleteMany({});
+    await prisma.pcb.deleteMany({});
     await app.close();
   });
 
@@ -89,6 +98,67 @@ describe('Catalog (e2e)', () => {
     it('should return an empty array for a search with no matches', () => {
       return request(app.getHttpServer())
         .get('/cases?search=nonexistent')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(0);
+        });
+    });
+  });
+
+  describe('/pcbs (GET)', () => {
+    it('should return a list of pcbs', () => {
+      return request(app.getHttpServer())
+        .get('/pcbs')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(3);
+          expect(res.body[0].name).toBe('DZ60RGB');
+        });
+    });
+
+    it('should filter pcbs by name', () => {
+      return request(app.getHttpServer())
+        .get('/pcbs?search=DZ60')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('DZ60RGB');
+        });
+    });
+
+    it('should filter multiple pcbs by prefix', () => {
+      return request(app.getHttpServer())
+        .get('/pcbs?search=D')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(2);
+          expect(res.body[0].name).toBe('DZ60RGB');
+          expect(res.body[1].name).toBe('Discipline65');
+        });
+    });
+
+    it('should paginate results with limit', () => {
+      return request(app.getHttpServer())
+        .get('/pcbs?limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+        });
+    });
+
+    it('should paginate results with skip', () => {
+      return request(app.getHttpServer())
+        .get('/pcbs?skip=1&limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('KBD67 Rev2');
+        });
+    });
+
+    it('should return an empty array for a search with no matches', () => {
+      return request(app.getHttpServer())
+        .get('/pcbs?search=nonexistent')
         .expect(200)
         .expect((res) => {
           expect(res.body).toHaveLength(0);

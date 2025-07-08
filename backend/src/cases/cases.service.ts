@@ -17,7 +17,7 @@ export class CasesService {
     return this.prisma.case.findMany({
       where: {
         name: {
-          contains: search,
+          startsWith: search,
           mode: 'insensitive',
         },
       },

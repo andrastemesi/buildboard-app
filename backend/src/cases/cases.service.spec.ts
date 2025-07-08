@@ -47,7 +47,7 @@ describe('CasesService', () => {
         take: undefined,
         where: {
           name: {
-            contains: undefined,
+            startsWith: undefined,
             mode: 'insensitive',
           },
         },
@@ -72,7 +72,7 @@ describe('CasesService', () => {
         expect.objectContaining({
           where: {
             name: {
-              contains: 'Tofu',
+              startsWith: 'Tofu',
               mode: 'insensitive',
             },
           },
