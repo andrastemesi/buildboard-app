@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Alert } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import AuthScreen from '../../components/Auth/AuthScreen';
 import AuthTextInput from '../../components/Auth/AuthTextInput';
 import AuthButton from '../../components/Auth/AuthButton';
@@ -10,12 +10,13 @@ const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { login } = useAuth();
+  const { showToast } = useToast();
 
   const handleLogin = async () => {
     try {
       await login(email, password);
     } catch (error) {
-      Alert.alert('Login Failed', error.message);
+      showToast(error.message, 'error');
     }
   };
 

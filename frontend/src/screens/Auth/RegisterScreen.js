@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Alert } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import AuthScreen from '../../components/Auth/AuthScreen';
 import AuthTextInput from '../../components/Auth/AuthTextInput';
 import AuthButton from '../../components/Auth/AuthButton';
@@ -10,15 +10,15 @@ const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { register } = useAuth();
+  const { showToast } = useToast();
 
   const handleRegister = async () => {
     try {
       await register(email, password);
-      Alert.alert('Success', 'You can now log in.', [
-        { text: 'OK', onPress: () => navigation.navigate('Login') },
-      ]);
+      showToast('Registration successful!', 'success');
+      navigation.navigate('Login');
     } catch (error) {
-      Alert.alert('Registration Failed', error.message);
+      showToast(error.message, 'error');
     }
   };
 

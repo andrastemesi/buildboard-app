@@ -1,60 +1,25 @@
-import React, { useContext, useEffect, useState, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React, { useContext, useEffect, useRef } from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
 import { BuildLogContext } from '../../context/BuildLogContext';
+import { useToast } from '../../context/ToastContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 export default function BuildLogListScreen({ navigation, route }) {
   const { buildLogs } = useContext(BuildLogContext);
-  const [showToast, setShowToast] = useState(false);
-  const toastAnim = useRef(new Animated.Value(60)).current; // Start 60px below
-  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const { showToast } = useToast();
   const flatListRef = useRef(null);
 
   useFocusEffect(
     React.useCallback(() => {
       if (route?.params?.deleted && flatListRef.current) {
         flatListRef.current.scrollToOffset({ offset: 0, animated: false });
+        showToast('Build deleted', 'error');
+        navigation.setParams({ deleted: undefined });
       }
     }, [route?.params?.deleted])
   );
-
-  useEffect(() => {
-    if (route?.params?.deleted) {
-      setShowToast(true);
-      navigation.setParams({ deleted: undefined });
-      // Animate in
-      Animated.parallel([
-        Animated.timing(toastAnim, {
-          toValue: 0,
-          duration: 350,
-          useNativeDriver: true,
-        }),
-        Animated.timing(toastOpacity, {
-          toValue: 1,
-          duration: 350,
-          useNativeDriver: true,
-        }),
-      ]).start();
-      // Animate out after delay
-      setTimeout(() => {
-        Animated.parallel([
-          Animated.timing(toastAnim, {
-            toValue: 60,
-            duration: 350,
-            useNativeDriver: true,
-          }),
-          Animated.timing(toastOpacity, {
-            toValue: 0,
-            duration: 350,
-            useNativeDriver: true,
-          }),
-        ]).start(() => setShowToast(false));
-      }, 2800);
-    }
-  }, [route?.params?.deleted]);
 
   const renderBuildItem = ({ item }) => (
     <TouchableOpacity
@@ -195,28 +160,6 @@ export default function BuildLogListScreen({ navigation, route }) {
             showsVerticalScrollIndicator={false}
           />
         </>
-      )}
-      {showToast && (
-        <Animated.View
-          style={[
-            styles.toastContainer,
-            {
-              transform: [{ translateY: toastAnim }],
-              opacity: toastOpacity,
-            },
-          ]}
-          pointerEvents="none"
-        >
-          <LinearGradient
-            colors={[colors.error, colors.error + 'CC']}
-            style={styles.toast}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Ionicons name="trash" size={20} color={colors.textPrimary} style={styles.toastIcon} />
-            <Text style={styles.toastText}>Build deleted</Text>
-          </LinearGradient>
-        </Animated.View>
       )}
     </LinearGradient>
   );
@@ -398,37 +341,4 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '600',
   },
-  toastContainer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 32,
-    alignItems: 'center',
-    zIndex: 100,
-  },
-  toast: {
-    width: '90%',
-    maxWidth: 400,
-    borderRadius: borderRadius.xl,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    elevation: 10,
-    backgroundColor: 'transparent',
-  },
-  toastIcon: {
-    marginRight: spacing.md,
-  },
-  toastText: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontWeight: '600',
-    textAlign: 'center',
-    flex: 1,
-  },
-}); 
+});
