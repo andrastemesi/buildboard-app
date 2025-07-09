@@ -18,14 +18,9 @@ describe('Authentication E2E', () => {
     await app.init();
 
     prisma = app.get<PrismaService>(PrismaService);
-    
-    // Clean the database before running tests
-    await prisma.user.deleteMany({});
   });
 
   afterAll(async () => {
-    // Clean up the test user
-    await prisma.user.deleteMany({});
     await app.close();
   });
 
@@ -110,4 +105,4 @@ describe('Authentication E2E', () => {
       });
     });
   });
-}); 
+});

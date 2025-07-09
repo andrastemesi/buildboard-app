@@ -22,10 +22,6 @@ describe('Builds E2E', () => {
 
     prisma = app.get<PrismaService>(PrismaService);
 
-    // Clean the database before running tests
-    await prisma.build.deleteMany({});
-    await prisma.user.deleteMany({});
-
     // Create a test user and log in
     await request(app.getHttpServer())
       .post('/auth/register')
@@ -47,8 +43,6 @@ describe('Builds E2E', () => {
   });
 
   afterAll(async () => {
-    await prisma.build.deleteMany({});
-    await prisma.user.deleteMany({});
     await app.close();
   });
 
@@ -265,4 +259,4 @@ describe('Builds E2E', () => {
     });
   });
 
-}); 
+});
