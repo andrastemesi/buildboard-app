@@ -57,6 +57,12 @@ describe('Catalog (e2e)', () => {
         { name: 'Kailh Box Jade', manufacturer: 'Kailh', type: 'Clicky' },
       ],
     });
+    await prisma.keycaps.createMany({
+      data: [
+        { name: 'GMK Oblivion', manufacturer: 'GMK', profile: 'Cherry', material: 'ABS' },
+        { name: 'ePBT Kuro Shiro', manufacturer: 'ePBT', profile: 'Cherry', material: 'PBT' },
+      ],
+    });
   });
 
   afterAll(async () => {
@@ -65,6 +71,7 @@ describe('Catalog (e2e)', () => {
     await prisma.plate.deleteMany({});
     await prisma.stabilizers.deleteMany({});
     await prisma.switches.deleteMany({});
+    await prisma.keycaps.deleteMany({});
     await app.close();
   });
 
@@ -363,6 +370,66 @@ describe('Catalog (e2e)', () => {
     it('should return an empty array for a search with no matches', () => {
       return request(app.getHttpServer())
         .get('/switches?search=nonexistent')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(0);
+        });
+    });
+  });
+
+  describe('/keycaps (GET)', () => {
+    it('should return a list of keycaps', () => {
+      return request(app.getHttpServer())
+        .get('/keycaps')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(2);
+          expect(res.body[0].name).toBe('GMK Oblivion');
+        });
+    });
+
+    it('should filter keycaps by name', () => {
+      return request(app.getHttpServer())
+        .get('/keycaps?search=GMK')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('GMK Oblivion');
+        });
+    });
+
+    it('should filter multiple keycaps by prefix', () => {
+      return request(app.getHttpServer())
+        .get('/keycaps?search=ePBT')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('ePBT Kuro Shiro');
+        });
+    });
+
+    it('should paginate results with limit', () => {
+      return request(app.getHttpServer())
+        .get('/keycaps?limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+        });
+    });
+
+    it('should paginate results with skip', () => {
+      return request(app.getHttpServer())
+        .get('/keycaps?skip=1&limit=1')
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toHaveLength(1);
+          expect(res.body[0].name).toBe('ePBT Kuro Shiro');
+        });
+    });
+
+    it('should return an empty array for a search with no matches', () => {
+      return request(app.getHttpServer())
+        .get('/keycaps?search=nonexistent')
         .expect(200)
         .expect((res) => {
           expect(res.body).toHaveLength(0);

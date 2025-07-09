@@ -9,9 +9,10 @@ import { PcbsModule } from './pcbs/pcbs.module';
 import { PlatesModule } from './plates/plates.module';
 import { StabilizersModule } from './stabilizers/stabilizers.module';
 import { SwitchesModule } from './switches/switches.module';
+import { KeycapsModule } from './keycaps/keycaps.module';
 
 @Module({
-  imports: [AuthModule, UsersModule, BuildsModule, CasesModule, PcbsModule, PlatesModule, StabilizersModule, SwitchesModule],
+  imports: [AuthModule, UsersModule, BuildsModule, CasesModule, PcbsModule, PlatesModule, StabilizersModule, SwitchesModule, KeycapsModule],
   controllers: [AppController],
   providers: [AppService],
 })

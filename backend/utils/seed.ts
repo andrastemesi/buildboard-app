@@ -75,6 +75,19 @@ async function main() {
     });
   }
 
+  const keycaps = [
+    { name: 'GMK Oblivion', manufacturer: 'GMK', profile: 'Cherry', material: 'ABS' },
+    { name: 'ePBT Kuro Shiro', manufacturer: 'ePBT', profile: 'Cherry', material: 'PBT' },
+  ];
+
+  for (const keycap of keycaps) {
+    await prisma.keycaps.upsert({
+      where: { name: keycap.name },
+      update: {},
+      create: keycap,
+    });
+  }
+
   console.log(`Seeding finished.`);
 }
 

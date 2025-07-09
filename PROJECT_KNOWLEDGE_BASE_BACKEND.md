@@ -161,17 +161,28 @@ The `/builds` endpoints provide full CRUD (Create, Read, Update, Delete) functio
 
 ### Catalog API
 
-The Catalog API provides a set of public, read-only endpoints for browsing the component catalog.
+The Catalog API provides a set of public, read-only endpoints for browsing the component catalog. All endpoints share the same set of query parameters for searching and pagination.
+
+**Common Query Parameters:**
+
+-   `search` (string, optional): Filters items by name (case-insensitive, prefix search).
+-   `skip` (number, optional, default: 0): Skips the specified number of results for pagination.
+-   `limit` (number, optional, default: 20, max: 100): Limits the number of results returned.
+
+**Endpoints:**
 
 -   `GET /cases`: Retrieves a list of keyboard cases.
-    -   **Query Parameters:**
-        -   `search` (string, optional): Filters cases by name (case-insensitive).
-        -   `skip` (number, optional, default: 0): Skips the specified number of results for pagination.
-        -   `limit` (number, optional, default: 20, max: 100): Limits the number of results returned.
-    -   **Examples:**
-        -   `GET /cases?search=Tofu`
-        -   `GET /cases?limit=10&skip=20`
-        -   `curl "http://localhost:3000/cases?skip=1&limit=1"`
+-   `GET /pcbs`: Retrieves a list of keyboard PCBs.
+-   `GET /plates`: Retrieves a list of keyboard plates.
+-   `GET /stabilizers`: Retrieves a list of keyboard stabilizers.
+-   `GET /switches`: Retrieves a list of keyboard switches.
+-   `GET /keycaps`: Retrieves a list of keyboard keycaps.
+
+**Example Usage:**
+
+-   `GET /cases?search=Tofu`
+-   `GET /pcbs?limit=10&skip=20`
+-   `curl "http://localhost:3000/switches?search=Gateron"`
 
 ## 8. Common Development Commands
 
