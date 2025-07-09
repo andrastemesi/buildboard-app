@@ -1,18 +1,22 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text, View } from 'react-native';
+import { Text, View, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useAuth } from '../context/AuthContext';
 import BuildLogListScreen from '../screens/BuildLog/BuildLogListScreen';
 import BuildLogDetailScreen from '../screens/BuildLog/BuildLogDetailScreen';
 import BuildLogEditScreen from '../screens/BuildLog/BuildLogEditScreen';
 import GalleryScreen from '../screens/Gallery/GalleryScreen';
 import ShareToRedditScreen from '../screens/Share/ShareToRedditScreen';
+import LoginScreen from '../screens/Auth/LoginScreen';
+import RegisterScreen from '../screens/Auth/RegisterScreen';
+import SettingsScreen from '../screens/Settings/SettingsScreen';
 import { colors, typography } from '../constants/theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
+const AuthStack = createNativeStackNavigator();
 
 function BuildLogStack() {
   return (
@@ -116,6 +120,15 @@ function GalleryStack() {
   );
 }
 
+function AuthNavigator() {
+    return (
+        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+            <AuthStack.Screen name="Login" component={LoginScreen} />
+            <AuthStack.Screen name="Register" component={RegisterScreen} />
+        </AuthStack.Navigator>
+    )
+}
+
 function TabIcon({ focused, iconName, label }) {
   return (
     <View style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -137,7 +150,17 @@ function TabIcon({ focused, iconName, label }) {
 }
 
 export default function AppNavigator() {
-  return (
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  return isAuthenticated ? (
     <Tab.Navigator
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
@@ -151,7 +174,7 @@ export default function AppNavigator() {
           height: 70,
         },
         tabBarLabelStyle: {
-          display: 'none', // Hide default labels since we're using custom ones
+          display: 'none',
         },
         headerShown: false,
       }}
@@ -184,6 +207,20 @@ export default function AppNavigator() {
           ),
         }}
       />
+      <Tab.Screen 
+        name="Settings" 
+        component={SettingsScreen}
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon 
+              focused={focused} 
+              iconName={focused ? 'settings' : 'settings-outline'} 
+              label="Settings" 
+            />
+          ),
+        }}
+      />
     </Tab.Navigator>
-  );
-} 
+  ) : <AuthNavigator />;
+}

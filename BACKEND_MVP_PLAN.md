@@ -92,16 +92,84 @@ Here is a step-by-step plan to build and integrate the backend MVP.
 
 ### Milestone 4: Frontend Integration
 
-**Goal:** Rewire the React Native application to use the new backend instead of local state.
+**High-Level Goal:** Transition the BuildBoard mobile app from a standalone, local-state-driven application to a fully-featured client for the backend API. This involves implementing user authentication, replacing all local data management with API calls, and updating the UI to handle asynchronous operations.
 
-- **Task 1:** Create a dedicated API client/service in the frontend to handle all HTTP requests to the backend.
-  - **Refined Task 1.1:** This service layer should expose custom hooks (e.g., `useAuth`, `useBuilds`) that encapsulate API calls, loading state, and error handling. This abstracts away the raw `fetch` logic from the UI components and context, and could later incorporate a caching library like React Query or SWR.
-- **Task 2:** Create new `Login` and `Register` screens in the `src/screens/` directory.
-- **Task 3:** Modify `AppNavigator.js` to implement a conditional stack. If the user is not authenticated, show the Login/Register screens. If authenticated, show the main `TabNavigator`.
-- **Task 4:** Replace the logic in `BuildLogContext.js` entirely. All functions (`getBuildLogs`, `addBuildLog`, `deleteBuildLog`, `editBuildLog`) will now make authenticated API calls to the backend via the new service hooks.
-- **Task 5:** Ensure the "My Keebs" tab (`BuildLogListScreen`) correctly fetches and displays data from the `GET /builds` endpoint.
-- **Task 6:** Ensure the `GalleryScreen` correctly fetches and displays data from the `GET /gallery` endpoint.
-- **Task 7:** **Update the E2E Test Suite.** The existing Maestro tests will fail after the auth and data layers are changed. This task involves rewriting the test flows (`.maestro/tests/*.yml`) to handle the new authentication flow (logging in a test user) and to assert against data fetched from the live backend. This is a critical step to ensure regressions are not introduced.
+---
+
+#### **Phase 1: Foundation - API Client & Authentication**
+
+**Objective:** To establish a robust and secure communication channel with the backend and implement the complete user authentication flow.
+
+*   **Step 1.1: API Client Setup**
+    *   **Action:** Introduce `axios` to the frontend project for making HTTP requests.
+    *   **Implementation:** Create a centralized API client module at `frontend/src/api/client.js`. This module will export a pre-configured `axios` instance with the backend's base URL (`http://localhost:3000` for development).
+    *   **Key Feature:** Implement an `axios` request interceptor in this client. This interceptor will automatically retrieve the user's JWT from secure storage and attach it to the `Authorization: Bearer <token>` header for all authenticated requests.
+
+*   **Step 1.2: Secure Token Management**
+    *   **Action:** Add the `expo-secure-store` library to the project.
+    *   **Implementation:** Create a new utility module, `frontend/src/utils/authStorage.js`. This module will provide simple, promise-based functions for `storeToken(token)`, `getToken()`, and `removeToken()`, abstracting the direct use of `expo-secure-store`.
+
+*   **Step 1.3: Authentication State & Logic**
+    *   **Action:** Create a new `AuthContext` to manage global authentication state.
+    *   **Implementation:**
+        *   Create `frontend/src/context/AuthContext.js`. This context will provide the user's authentication status (`isAuthenticated`, `user`, `token`), loading and error states, and core authentication functions.
+        *   The context will expose a `useAuth` hook, which will provide access to:
+            *   `login(email, password)`: Calls the `POST /auth/login` endpoint. On success, it will store the token using `authStorage.js` and update the context's state.
+            *   `register(email, password)`: Calls `POST /auth/register`.
+            *   `logout()`: Clears the token from storage and resets the authentication state.
+            *   `checkAuthState()`: An initialization function that runs on app startup to check for a stored token and automatically log the user in.
+
+*   **Step 1.4: UI for Authentication**
+    *   **Action:** Create the necessary screens for user login and registration.
+    *   **Implementation:**
+        *   Develop two new screen components: `frontend/src/screens/Auth/LoginScreen.js` and `frontend/src/screens/Auth/RegisterScreen.js`.
+        *   These screens will feature simple forms and will use the `useAuth` hook to handle user actions.
+
+*   **Step 1.5: Conditional Navigation**
+    *   **Action:** Rework the app's navigation to be auth-aware.
+    *   **Implementation:** Modify `frontend/src/navigation/AppNavigator.js` to consume the `AuthContext`. It will conditionally render either an `AuthNavigator` stack (for the Login and Register screens) or the main `TabNavigator` based on the `isAuthenticated` state.
+
+---
+
+#### **Phase 2: Data Migration - Builds**
+
+**Objective:** To replace the frontend's local build management with live data from the backend API.
+
+*   **Step 2.1: Builds API Service**
+    *   **Action:** Create a dedicated service for all build-related API interactions.
+    *   **Implementation:** Create `frontend/src/api/builds.js`. This module will use the configured `axios` client to export functions like `getMyBuilds()`, `getGalleryBuilds()`, `createBuild(buildData)`, `updateBuild(id, buildData)`, and `deleteBuild(id)`.
+
+*   **Step 2.2: Refactor the BuildLogContext**
+    *   **Action:** Overhaul the existing `BuildLogContext.js` to be a provider for backend data.
+    *   **Implementation:**
+        *   The context will no longer store the builds array. Its state will now focus on managing `isLoading` and `error` states for build-related operations.
+        *   Each function within the context (`getBuildLogs`, `addBuildLog`, etc.) will be rewritten to call the corresponding function from the `builds.js` API service. This will involve handling promises and updating the loading/error state accordingly.
+
+*   **Step 2.3: Update UI for Asynchronous Operations**
+    *   **Action:** Adapt the UI screens to handle the new asynchronous nature of data fetching.
+    *   **Implementation:** Modify `BuildLogListScreen.js`, `GalleryScreen.js`, and `BuildLogDetailScreen.js` to display loading indicators (e.g., `<ActivityIndicator />`) while data is being fetched and to show user-friendly error messages if an API call fails.
+
+---
+
+#### **Phase 3: E2E Test Suite Overhaul**
+
+**Objective:** To update the Maestro E2E test suite to work with the new authenticated, backend-driven application.
+
+*   **Step 3.1: Implement an Authentication Flow**
+    *   **Action:** Create a reusable login flow for all tests.
+    *   **Implementation:**
+        *   A new helper flow, `helpers/login.yml`, will be created to handle navigating to the login screen and entering credentials for a dedicated test user.
+        *   The main `helpers/init.yml` flow will be updated to call `login.yml` after the app launches, a new test user will be created before the test run, and the test user will be deleted after the test run.
+
+*   **Step 3.2: Adapt Test Data Setup and Teardown**
+    *   **Action:** Shift test data management from UI interactions to direct API calls for speed and reliability.
+    *   **Implementation:**
+        *   The `helpers/setup.yml` flow will be modified to use `curl` or a similar tool to make a `POST` request to the `/builds` endpoint to create test data.
+        *   The `helpers/delete_by_title.yml` flow will be updated to make an API call to `DELETE /builds/:id`.
+
+*   **Step 3.3: Update Assertions**
+    *   **Action:** Modify test assertions to validate against data that is now being fetched from the live backend.
+    *   **Implementation:** Review and update all `assertVisible` and `assertNotVisible` commands in the test flows to match the expected state of the UI when populated with backend data.
 
 ---
 
