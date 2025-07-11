@@ -1,67 +1,39 @@
-import React, { useContext, useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Animated } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { BuildLogContext } from '../../context/BuildLogContext';
+import { useBuildLogs } from '../../context/BuildLogContext';
+import { useToast } from '../../context/ToastContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
-  const { buildLogs, setBuildLogs } = useContext(BuildLogContext);
+  const { buildLogs, loading, deleteBuildLog } = useBuildLogs();
+  const { showToast } = useToast();
   const { buildId } = route.params;
   const build = buildLogs.find(b => b.id === buildId);
 
   // Modal state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  // Success toast state
-  const [showSuccessToast, setShowSuccessToast] = useState(false);
-  const toastAnim = useRef(new Animated.Value(60)).current;
-  const toastOpacity = useRef(new Animated.Value(0)).current;
-  const [successMessage, setSuccessMessage] = useState('');
-
   useEffect(() => {
     if (route?.params?.success) {
-      setSuccessMessage(
+      showToast(
         route.params.success === 'added'
           ? 'Build added successfully!'
-          : 'Build updated successfully!'
+          : 'Build updated successfully!',
+        'success'
       );
-      setShowSuccessToast(true);
       navigation.setParams({ ...route.params, success: undefined });
     }
   }, [route?.params?.success]);
 
-  useEffect(() => {
-    if (showSuccessToast) {
-      Animated.parallel([
-        Animated.timing(toastAnim, {
-          toValue: 0,
-          duration: 350,
-          useNativeDriver: true,
-        }),
-        Animated.timing(toastOpacity, {
-          toValue: 1,
-          duration: 350,
-          useNativeDriver: true,
-        }),
-      ]).start();
-      setTimeout(() => {
-        Animated.parallel([
-          Animated.timing(toastAnim, {
-            toValue: 60,
-            duration: 350,
-            useNativeDriver: true,
-          }),
-          Animated.timing(toastOpacity, {
-            toValue: 0,
-            duration: 350,
-            useNativeDriver: true,
-          }),
-        ]).start(() => setShowSuccessToast(false));
-      }, 2200);
-    }
-  }, [showSuccessToast]);
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   if (!build) {
     return (
@@ -90,17 +62,11 @@ export default function BuildLogDetailScreen({ route, navigation }) {
     setShowDeleteConfirm(true);
   };
 
-  const confirmDelete = () => {
-    setBuildLogs(buildLogs.filter(b => b.id !== buildId));
+  const confirmDelete = async () => {
+    await deleteBuildLog(buildId);
     setShowDeleteConfirm(false);
-    // Immediately navigate to the build log list overview and pass a param for toast
     if (navigation.canGoBack()) {
       navigation.popToTop();
-      setTimeout(() => {
-        navigation.navigate('BuildLogList', { deleted: true });
-      }, 10);
-    } else {
-      navigation.navigate('BuildLogList', { deleted: true });
     }
   };
 
@@ -119,7 +85,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
         >
-          <Text style={styles.title}>{build.title}</Text>
+          <Text style={styles.title}>{build.name}</Text>
           <Text style={styles.date}>{formatDate(build.createdAt)}</Text>
         </LinearGradient>
 
@@ -132,11 +98,11 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         >
           <Text style={styles.sectionTitle}>Photos</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photoScroll}>
-            {build.photos.map((photo, idx) => (
-              <View key={idx} style={styles.photoContainer}>
-                <Image source={photo} style={styles.photo} />
+            
+              <View style={styles.photoContainer}>
+                <Image source={require('../../../assets/icon.png')} style={styles.photo} />
               </View>
-            ))}
+            
           </ScrollView>
         </LinearGradient>
 
@@ -151,32 +117,32 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Case</Text>
-            <Text style={styles.specValue}>{build.case}</Text>
+            <Text style={styles.specValue}>{build.customCase || 'N/A'}</Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>PCB</Text>
-            <Text style={styles.specValue}>{build.pcb}</Text>
+            <Text style={styles.specValue}>{build.customPcb || 'N/A'}</Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Plate</Text>
-            <Text style={styles.specValue}>{build.plate}</Text>
+            <Text style={styles.specValue}>{build.customPlate || 'N/A'}</Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Switches</Text>
-            <Text style={styles.specValue}>{build.switches}</Text>
+            <Text style={styles.specValue}>{build.customSwitches || 'N/A'}</Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Keycaps</Text>
-            <Text style={styles.specValue}>{build.keycaps}</Text>
+            <Text style={styles.specValue}>{build.customKeycaps || 'N/A'}</Text>
           </View>
         </LinearGradient>
 
         {/* Notes Section */}
-        {build.notes && (
+        {build.description && (
           <LinearGradient
             colors={[colors.surface, colors.surfaceSecondary]}
             style={styles.notesSection}
@@ -185,7 +151,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           >
             <Text style={styles.sectionTitle}>Notes & Modifications</Text>
             <View style={styles.notesContainer}>
-              <Text style={styles.notesText}>{build.notes}</Text>
+              <Text style={styles.notesText}>{build.description}</Text>
             </View>
           </LinearGradient>
         )}
@@ -247,36 +213,13 @@ export default function BuildLogDetailScreen({ route, navigation }) {
       <CustomModal
         visible={showDeleteConfirm}
         title="Delete Build"
-        message={`Are you sure you want to delete "${build?.title}"? This action cannot be undone.`}
+        message={`Are you sure you want to delete "${build?.name}"? This action cannot be undone.`}
         confirmText="Delete"
         cancelText="Cancel"
         destructive
         onConfirm={confirmDelete}
         onCancel={() => setShowDeleteConfirm(false)}
       />
-      {/* Success Toast */}
-      {showSuccessToast && (
-        <Animated.View
-          style={[
-            styles.toastContainer,
-            {
-              transform: [{ translateY: toastAnim }],
-              opacity: toastOpacity,
-            },
-          ]}
-          pointerEvents="none"
-        >
-          <LinearGradient
-            colors={[colors.success, colors.success + 'CC']}
-            style={styles.toast}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Ionicons name="checkmark-circle" size={20} color={colors.textPrimary} style={styles.toastIcon} />
-            <Text style={styles.toastText}>{successMessage}</Text>
-          </LinearGradient>
-        </Animated.View>
-      )}
     </LinearGradient>
   );
 }
@@ -463,4 +406,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     flex: 1,
   },
-}); 
+});

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import apiClient from '../api/client';
+import { login as apiLogin, register as apiRegister } from '../api/auth';
 import authStorage from '../utils/authStorage';
 
 const AuthContext = createContext();
@@ -25,14 +25,11 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     try {
-      const response = await apiClient.post('/auth/login', { email, password });
+      const response = await apiLogin(email, password);
       const { access_token } = response.data;
       setToken(access_token);
-      apiClient.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
       await authStorage.storeToken(access_token);
-      // Fetch user data if needed
     } catch (error) {
-      console.error('Login failed', error);
       if (error.response && error.response.status === 401) {
         throw new Error('Invalid email or password.');
       }
@@ -45,9 +42,8 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (email, password) => {
     try {
-      await apiClient.post('/auth/register', { email, password });
+      await apiRegister(email, password);
     } catch (error) {
-      console.error('Registration failed', error);
       if (error.response && error.response.status === 409) {
         throw new Error('An account with this email already exists.');
       }
@@ -61,7 +57,6 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     setToken(null);
     setUser(null);
-    delete apiClient.defaults.headers.common['Authorization'];
     await authStorage.removeToken();
   };
 

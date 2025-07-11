@@ -1,8 +1,7 @@
-import React, { useContext, useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Image, Animated } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { BuildLogContext } from '../../context/BuildLogContext';
+import { useBuildLogs } from '../../context/BuildLogContext';
 import { CASES, PCBS, PLATES, SWITCHES, KEYCAPS } from '../../constants/componentsList';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
@@ -112,53 +111,55 @@ function PhotoSection({ photos, setPhotos }) {
 }
 
 export default function BuildLogEditScreen({ route, navigation }) {
-  const { buildLogs, setBuildLogs } = useContext(BuildLogContext);
+  const { buildLogs, addBuildLog, editBuildLog, loading } = useBuildLogs();
   const buildId = route?.params?.buildId;
   const editing = !!buildId;
   const build = editing ? buildLogs.find(b => b.id === buildId) : {};
 
-  const [title, setTitle] = useState(build?.title || '');
-  const [caseName, setCaseName] = useState(build?.case || CASES[0]);
-  const [pcb, setPcb] = useState(build?.pcb || PCBS[0]);
-  const [plate, setPlate] = useState(build?.plate || PLATES[0]);
-  const [switches, setSwitches] = useState(build?.switches || SWITCHES[0]);
-  const [keycaps, setKeycaps] = useState(build?.keycaps || KEYCAPS[0]);
-  const [notes, setNotes] = useState(build?.notes || '');
-  const [photos, setPhotos] = useState(build?.photos || [require('../../../assets/icon.png')]);
+  const [name, setName] = useState(build?.name || '');
+  const [description, setDescription] = useState(build?.description || '');
+  const [customCase, setCustomCase] = useState(build?.customCase || '');
+  const [customPcb, setCustomPcb] = useState(build?.customPcb || '');
+  const [customPlate, setCustomPlate] = useState(build?.customPlate || '');
+  const [customSwitches, setCustomSwitches] = useState(build?.customSwitches || '');
+  const [customKeycaps, setCustomKeycaps] = useState(build?.customKeycaps || '');
+  const [photos, setPhotos] = useState([]);
 
   // Modal state
   const [showTitleRequired, setShowTitleRequired] = useState(false);
 
-  const handleSave = () => {
-    if (!title.trim()) {
+  const handleSave = async () => {
+    if (!name.trim()) {
       setShowTitleRequired(true);
       return;
     }
 
     const buildData = {
-      title: title.trim(),
-      case: caseName,
-      pcb,
-      plate,
-      switches,
-      keycaps,
-      notes: notes.trim(),
-      photos,
+      name: name.trim(),
+      description: description.trim(),
+      customCase: customCase.trim(),
+      customPcb: customPcb.trim(),
+      customPlate: customPlate.trim(),
+      customSwitches: customSwitches.trim(),
+      customKeycaps: customKeycaps.trim(),
     };
 
     if (editing) {
-      setBuildLogs(buildLogs.map(b => b.id === buildId ? { ...b, ...buildData } : b));
+      await editBuildLog(buildId, buildData);
       navigation.navigate('BuildLogDetail', { buildId, success: 'updated' });
     } else {
-      const newBuild = {
-        id: Date.now().toString(),
-        ...buildData,
-        createdAt: new Date().toISOString(),
-      };
-      setBuildLogs([...buildLogs, newBuild]);
-      navigation.replace('BuildLogDetail', { buildId: newBuild.id, success: 'added' });
+      await addBuildLog(buildData);
+      navigation.navigate('BuildLogList');
     }
   };
+  
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   return (
     <LinearGradient
@@ -180,47 +181,47 @@ export default function BuildLogEditScreen({ route, navigation }) {
             style={styles.input}
             placeholder="Build Title (e.g., 'Frost65 - Winter Edition')"
             placeholderTextColor={colors.textTertiary}
-            value={title}
-            onChangeText={setTitle}
+            value={name}
+            onChangeText={setName}
             testID="build-title-input"
           />
 
           <SearchableDropdown 
             label="Case" 
-            value={caseName} 
-            setValue={setCaseName} 
+            value={customCase} 
+            setValue={setCustomCase} 
             options={CASES} 
             testID="case-dropdown"
           />
           
           <SearchableDropdown 
             label="PCB" 
-            value={pcb} 
-            setValue={setPcb} 
+            value={customPcb} 
+            setValue={setCustomPcb} 
             options={PCBS} 
             testID="pcb-dropdown"
           />
           
           <SearchableDropdown 
             label="Plate" 
-            value={plate} 
-            setValue={setPlate} 
+            value={customPlate} 
+            setValue={setCustomPlate} 
             options={PLATES} 
             testID="plate-dropdown"
           />
           
           <SearchableDropdown 
             label="Switches" 
-            value={switches} 
-            setValue={setSwitches} 
+            value={customSwitches} 
+            setValue={setCustomSwitches} 
             options={SWITCHES} 
             testID="switches-dropdown"
           />
           
           <SearchableDropdown 
             label="Keycaps" 
-            value={keycaps} 
-            setValue={setKeycaps} 
+            value={customKeycaps} 
+            setValue={setCustomKeycaps} 
             options={KEYCAPS} 
             testID="keycaps-dropdown"
           />
@@ -232,8 +233,8 @@ export default function BuildLogEditScreen({ route, navigation }) {
             style={[styles.input, styles.notesInput]}
             placeholder="Describe any modifications, lubing, filming, etc."
             placeholderTextColor={colors.textTertiary}
-            value={notes}
-            onChangeText={setNotes}
+            value={description}
+            onChangeText={setDescription}
             multiline
             numberOfLines={4}
             testID="build-notes-input"
@@ -424,4 +425,4 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '600',
   },
-}); 
+});
