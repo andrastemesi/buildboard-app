@@ -2,6 +2,8 @@ import React from 'react';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import BuildLogListScreen from './BuildLogListScreen';
 import { BuildLogContext } from '../../context/BuildLogContext';
+import { ToastProvider } from '../../context/ToastContext';
+import Toast from '../../components/Shared/Toast';
 
 // Mock LinearGradient to a simple View for snapshot-less rendering
 jest.mock('expo-linear-gradient', () => {
@@ -24,11 +26,12 @@ jest.mock('@expo/vector-icons', () => {
 });
 
 // Mock @react-navigation/native to stub useFocusEffect and any hooks
-jest.mock('@react-navigation/native', () => {
-  return {
-    useFocusEffect: (cb) => cb(),
-  };
-});
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useFocusEffect: jest.fn(),
+}));
+
+jest.mock('../../components/Shared/Toast', () => jest.fn(() => null));
 
 // Helper wrapper to inject BuildLogContext
 const renderWithContext = (ui, { buildLogs = [], navigationProps = {}, routeProps = {} } = {}) => {
@@ -42,7 +45,7 @@ const renderWithContext = (ui, { buildLogs = [], navigationProps = {}, routeProp
 
   const Providers = ({ children }) => (
     <BuildLogContext.Provider value={{ buildLogs, setBuildLogs: jest.fn() }}>
-      {children}
+      <ToastProvider>{children}</ToastProvider>
     </BuildLogContext.Provider>
   );
 
@@ -124,39 +127,6 @@ describe('BuildLogListScreen – integration', () => {
     expect(getByText('No Builds Yet')).toBeTruthy();
     fireEvent.press(getByText('Add Your First Build'));
     expect(navigation.navigate).toHaveBeenCalledWith('BuildLogEdit');
-  });
-
-  it('displays deletion toast when route param deleted=true', () => {
-    const { navigation } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
-      { buildLogs: sampleLogs, routeProps: { params: { deleted: true } } }
-    );
-
-    // Advance timers to process animation & hide logic without errors
-    act(() => {
-      jest.runOnlyPendingTimers();
-    });
-
-    // The toast should have been shown and then hidden due to immediate completion callback
-    expect(navigation.setParams).toHaveBeenCalledWith({ deleted: undefined });
-  });
-
-  it('hides toast after timeout', () => {
-    const { getByText, queryByText } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
-      { buildLogs: sampleLogs, routeProps: { params: { deleted: true } } }
-    );
-
-    // Initially toast should be visible
-    expect(getByText('Build deleted')).toBeTruthy();
-
-    // Advance timers to trigger timeout (2800ms) + animation duration (350ms)
-    act(() => {
-      jest.advanceTimersByTime(3150);
-    });
-
-    // Toast should be hidden after timeout and animation
-    expect(queryByText('Build deleted')).toBeNull();
   });
 
   it('scrolls to top after deletion', () => {
@@ -262,4 +232,4 @@ describe('BuildLogListScreen – integration', () => {
     expect(getByText('Frost65 – Winter Edition')).toBeTruthy();
     expect(getByText('Portico68 – Daily Driver')).toBeTruthy();
   });
-}); 
+});

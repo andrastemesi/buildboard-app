@@ -1,3 +1,17 @@
+jest.mock('expo-modules-core', () => ({
+  ...jest.requireActual('expo-modules-core'),
+  NativeModulesProxy: {},
+  requireNativeViewManager: jest.fn(),
+}));
+
+jest.mock('expo-linear-gradient', () => ({
+  LinearGradient: 'LinearGradient',
+}));
+
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: 'Icon',
+}));
+
 jest.mock('react-native', () => ({
   Platform: {
     select: jest.fn(obj => obj.default)
@@ -12,6 +26,7 @@ jest.mock('react-native', () => ({
   Text: 'Text',
   TouchableOpacity: 'TouchableOpacity',
   Pressable: 'Pressable',
+  Button: 'Button',
   FlatList: ({ data, renderItem, ListEmptyComponent, keyExtractor }) => {
     const React = require('react');
     const { View: RNView } = require('react-native');
@@ -69,4 +84,4 @@ global.__DEV__ = true;
 // Mock Alert globally for all tests
 // jest.mock('react-native/Libraries/Alert/Alert', () => ({
 //   alert: jest.fn(),
-// })); 
+// }));

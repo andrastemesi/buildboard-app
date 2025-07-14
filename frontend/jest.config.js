@@ -206,7 +206,7 @@ const config = {
 
   // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|@react-native|@react-navigation|@expo|expo|@testing-library|@react-native-community|react-native-vector-icons)/)',
+    'node_modules/(?!(react-native|@react-native|@react-navigation|@expo|expo|@testing-library|@react-native-community|react-native-vector-icons|expo-linear-gradient|expo-modules-core|expo-font)/)',
   ],
 
   // An array of regexp pattern strings that are matched against all modules before the module loader will automatically return a mock for them
