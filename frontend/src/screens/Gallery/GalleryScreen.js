@@ -1,7 +1,8 @@
-import React, { useContext } from 'react';
-import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BuildLogContext } from '../../context/BuildLogContext';
+import { useBuildLogs } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 const numColumns = 2;
@@ -9,7 +10,13 @@ const screenWidth = Dimensions.get('window').width;
 const imageSize = (screenWidth - 48) / numColumns; // 48 = padding + margins
 
 export default function GalleryScreen({ navigation }) {
-  const { buildLogs } = useContext(BuildLogContext);
+  const { galleryBuilds, loading, fetchGalleryBuilds } = useBuildLogs();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchGalleryBuilds();
+    }, [])
+  );
 
   const renderBuildItem = ({ item }) => (
           <TouchableOpacity
@@ -26,7 +33,7 @@ export default function GalleryScreen({ navigation }) {
       >
         <View style={styles.imageContainer}>
           <Image 
-            source={item.photos[0]} 
+            source={require('../../../assets/icon.png')} 
             style={styles.image}
             resizeMode="cover"
           />
@@ -42,21 +49,21 @@ export default function GalleryScreen({ navigation }) {
           </LinearGradient>
           <View style={styles.photoCountBadge}>
             <Text style={styles.photoCountText}>
-              {item.photos.length} 📸
+              0 📸
             </Text>
           </View>
         </View>
         
         <View style={styles.buildInfo}>
           <Text style={styles.buildTitle} numberOfLines={1}>
-            {item.title}
+            {item.name}
           </Text>
           <Text style={styles.buildSubtitle} numberOfLines={1}>
-            {item.case}
+            {item.customCase || 'N/A'}
           </Text>
           <View style={styles.specsContainer}>
             <Text style={styles.buildSpecs} numberOfLines={1}>
-              {item.switches} • {item.keycaps}
+              {item.customSwitches || 'N/A'} • {item.customKeycaps || 'N/A'}
             </Text>
           </View>
         </View>
@@ -72,28 +79,21 @@ export default function GalleryScreen({ navigation }) {
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
-        <Text style={styles.emptyTitle}>No Builds Yet</Text>
+        <Text style={styles.emptyTitle}>The Gallery is Empty</Text>
         <Text style={styles.emptySubtitle}>
-          Start documenting your mechanical keyboard builds!
+          Be the first to share a build!
         </Text>
-        <TouchableOpacity 
-          style={styles.addFirstBuildButton}
-          onPress={() => navigation.navigate('BuildLogEdit')}
-          activeOpacity={0.8}
-          testID="gallery-add-first-build-button"
-        >
-          <LinearGradient
-            colors={colors.gradientPrimary}
-            style={styles.addButtonGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Text style={styles.addFirstBuildText}>Add Your First Build</Text>
-          </LinearGradient>
-          </TouchableOpacity>
       </LinearGradient>
     </View>
   );
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   return (
     <LinearGradient
@@ -105,16 +105,16 @@ export default function GalleryScreen({ navigation }) {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Keebs Gallery</Text>
         <Text style={styles.headerSubtitle}>
-          {buildLogs.length} build{buildLogs.length !== 1 ? 's' : ''} in your collection
+          {galleryBuilds.length} build{galleryBuilds.length !== 1 ? 's' : ''} in the gallery
         </Text>
       </View>
 
-      {buildLogs.length === 0 ? (
+      {galleryBuilds.length === 0 ? (
         <EmptyState />
       ) : (
         <FlatList
-          data={buildLogs}
-          keyExtractor={item => item.id}
+          data={galleryBuilds}
+          keyExtractor={item => item.id.toString()}
           numColumns={numColumns}
           renderItem={renderBuildItem}
           contentContainerStyle={styles.listContainer}
@@ -258,4 +258,4 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '600',
   },
-}); 
+});

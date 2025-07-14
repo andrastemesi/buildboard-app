@@ -7,14 +7,14 @@ import { ToastProvider } from './src/context/ToastContext';
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BuildLogProvider>
-        <ToastProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <BuildLogProvider>
           <NavigationContainer>
             <AppNavigator />
           </NavigationContainer>
-        </ToastProvider>
-      </BuildLogProvider>
-    </AuthProvider>
+        </BuildLogProvider>
+      </AuthProvider>
+    </ToastProvider>
   );
 }

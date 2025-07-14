@@ -1,25 +1,17 @@
-import React, { useContext, useEffect, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BuildLogContext } from '../../context/BuildLogContext';
-import { useToast } from '../../context/ToastContext';
+import { useBuildLogs } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
-export default function BuildLogListScreen({ navigation, route }) {
-  const { buildLogs } = useContext(BuildLogContext);
-  const { showToast } = useToast();
+export default function BuildLogListScreen({ navigation }) {
+  const { buildLogs, loading, fetchBuildLogs } = useBuildLogs();
   const flatListRef = useRef(null);
 
-  useFocusEffect(
-    React.useCallback(() => {
-      if (route?.params?.deleted && flatListRef.current) {
-        flatListRef.current.scrollToOffset({ offset: 0, animated: false });
-        showToast('Build deleted', 'error');
-        navigation.setParams({ deleted: undefined });
-      }
-    }, [route?.params?.deleted])
-  );
+  useEffect(() => {
+    fetchBuildLogs();
+  }, []);
 
   const renderBuildItem = ({ item }) => (
     <TouchableOpacity
@@ -36,7 +28,7 @@ export default function BuildLogListScreen({ navigation, route }) {
       >
         <View style={styles.itemHeader}>
           <View style={styles.titleContainer}>
-            <Text style={styles.itemTitle}>{item.title}</Text>
+            <Text style={styles.itemTitle}>{item.name}</Text>
             <View style={styles.statusBadge}>
               <Text style={styles.statusText}>Active</Text>
             </View>
@@ -49,22 +41,22 @@ export default function BuildLogListScreen({ navigation, route }) {
         <View style={styles.itemSpecs}>
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Case</Text>
-            <Text style={styles.specValue}>{item.case}</Text>
+            <Text style={styles.specValue}>{item.customCase || 'N/A'}</Text>
           </View>
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Switches</Text>
-            <Text style={styles.specValue}>{item.switches}</Text>
+            <Text style={styles.specValue}>{item.customSwitches || 'N/A'}</Text>
           </View>
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Keycaps</Text>
-            <Text style={styles.specValue}>{item.keycaps}</Text>
+            <Text style={styles.specValue}>{item.customKeycaps || 'N/A'}</Text>
           </View>
         </View>
         
-        {item.notes && (
+        {item.description && (
           <View style={styles.notesContainer}>
             <Text style={styles.itemNotes} numberOfLines={2}>
-              {item.notes}
+              {item.description}
             </Text>
           </View>
         )}
@@ -72,7 +64,7 @@ export default function BuildLogListScreen({ navigation, route }) {
         <View style={styles.itemFooter}>
           <View style={styles.photoCountContainer}>
             <Text style={styles.photoCount}>
-              📸 {item.photos.length} photo{item.photos.length !== 1 ? 's' : ''}
+              📸 0 photos
             </Text>
           </View>
           <View style={styles.viewButton}>
@@ -114,6 +106,14 @@ export default function BuildLogListScreen({ navigation, route }) {
     </View>
   );
 
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
   return (
     <LinearGradient
       colors={colors.gradientBackground}
@@ -153,7 +153,7 @@ export default function BuildLogListScreen({ navigation, route }) {
           <FlatList
             ref={flatListRef}
             data={buildLogs}
-            keyExtractor={item => item.id}
+            keyExtractor={item => item.id.toString()}
             renderItem={renderBuildItem}
             style={styles.list}
             contentContainerStyle={styles.listContent}
