@@ -64,7 +64,7 @@ export default function BuildLogListScreen({ navigation }) {
         <View style={styles.itemFooter}>
           <View style={styles.photoCountContainer}>
             <Text style={styles.photoCount}>
-              📸 0 photos
+              📸 {item.photos?.length || 0} {item.photos?.length === 1 ? 'photo' : 'photos'}
             </Text>
           </View>
           <View style={styles.viewButton}>

@@ -3,7 +3,7 @@ import { DevSettings } from 'react-native';
 import authStorage from '../utils/authStorage';
 
 const apiClient = axios.create({
-  baseURL: 'http://192.168.15.107:3000',
+  baseURL: 'http://192.168.178.27:3000',
 });
 
 apiClient.interceptors.request.use(

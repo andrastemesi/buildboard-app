@@ -44,9 +44,20 @@ const renderWithContext = (ui, { buildLogs = [], navigationProps = {}, routeProp
   const route = { params: {}, ...routeProps };
 
   const Providers = ({ children }) => (
-    <BuildLogContext.Provider value={{ buildLogs, setBuildLogs: jest.fn() }}>
-      <ToastProvider>{children}</ToastProvider>
-    </BuildLogContext.Provider>
+    <ToastProvider>
+      <BuildLogContext.Provider value={{ 
+        buildLogs, 
+        galleryBuilds: [],
+        loading: false,
+        addBuildLog: jest.fn(),
+        editBuildLog: jest.fn(),
+        deleteBuildLog: jest.fn(),
+        fetchBuildLogs: jest.fn(),
+        fetchGalleryBuilds: jest.fn()
+      }}>
+        {children}
+      </BuildLogContext.Provider>
+    </ToastProvider>
   );
 
   return {
@@ -68,25 +79,25 @@ describe('BuildLogListScreen – integration', () => {
   const sampleLogs = [
     {
       id: '1',
-      title: 'Frost65 – Winter Edition',
-      case: 'Frost65',
-      pcb: 'Hiney H87a',
-      plate: 'Aluminum',
-      switches: 'Gateron Ink Black V2',
-      keycaps: 'GMK Frost Witch',
-      notes: 'Lubed switches, filmed',
+      name: 'Frost65 – Winter Edition',
+      description: 'Lubed switches, filmed',
+      customCase: 'Frost65',
+      customPcb: 'Hiney H87a',
+      customPlate: 'Aluminum',
+      customSwitches: 'Gateron Ink Black V2',
+      customKeycaps: 'GMK Frost Witch',
       photos: [],
       createdAt: '2023-10-01T12:00:00Z',
     },
     {
       id: '2',
-      title: 'Portico68 – Daily Driver',
-      case: 'Portico68',
-      pcb: 'Portico PCB',
-      plate: 'Polycarbonate',
-      switches: 'Boba U4T',
-      keycaps: 'ePBT Grand Tour',
-      notes: '',
+      name: 'Portico68 – Daily Driver',
+      description: '',
+      customCase: 'Portico68',
+      customPcb: 'Portico PCB',
+      customPlate: 'Polycarbonate',
+      customSwitches: 'Boba U4T',
+      customKeycaps: 'ePBT Grand Tour',
       photos: [],
       createdAt: '2023-11-01T12:00:00Z',
     },
@@ -180,13 +191,13 @@ describe('BuildLogListScreen – integration', () => {
   it('shows singular "photo" when build has exactly one photo', () => {
     const buildWithOnePhoto = {
       id: '4',
-      title: 'Build With One Photo',
-      case: 'Test Case',
-      pcb: 'Test PCB',
-      plate: 'Test Plate',
-      switches: 'Test Switches',
-      keycaps: 'Test Keycaps',
-      notes: '',
+      name: 'Build With One Photo',
+      description: '',
+      customCase: 'Test Case',
+      customPcb: 'Test PCB',
+      customPlate: 'Test Plate',
+      customSwitches: 'Test Switches',
+      customKeycaps: 'Test Keycaps',
       photos: ['photo1.jpg'],
       createdAt: '2023-12-01T12:00:00Z'
     };
@@ -202,13 +213,13 @@ describe('BuildLogListScreen – integration', () => {
   it('shows singular "build" when there is exactly one build', () => {
     const singleBuild = {
       id: '5',
-      title: 'Single Build',
-      case: 'Test Case',
-      pcb: 'Test PCB',
-      plate: 'Test Plate',
-      switches: 'Test Switches',
-      keycaps: 'Test Keycaps',
-      notes: '',
+      name: 'Single Build',
+      description: '',
+      customCase: 'Test Case',
+      customPcb: 'Test PCB',
+      customPlate: 'Test Plate',
+      customSwitches: 'Test Switches',
+      customKeycaps: 'Test Keycaps',
       photos: [],
       createdAt: '2023-12-01T12:00:00Z'
     };

@@ -1,6 +1,9 @@
 jest.mock('expo-modules-core', () => ({
-  ...jest.requireActual('expo-modules-core'),
-  NativeModulesProxy: {},
+  requireNativeModule: () => ({
+    setValueWithKeyAsync: jest.fn(() => Promise.resolve()),
+    getValueWithKeyAsync: jest.fn(() => Promise.resolve(null)),
+    deleteValueWithKeyAsync: jest.fn(() => Promise.resolve()),
+  }),
   requireNativeViewManager: jest.fn(),
 }));
 

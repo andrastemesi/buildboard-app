@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import BuildLogEditScreen from './BuildLogEditScreen';
 import { BuildLogContext } from '../../context/BuildLogContext';
 
@@ -38,7 +38,11 @@ jest.mock('../../constants/componentsList', () => ({
 
 // Helper wrapper with context
 const renderWithContext = (Component, { buildLogs = [], routeProps = {} } = {}) => {
-  const setBuildLogs = jest.fn();
+  const addBuildLog = jest.fn();
+  const editBuildLog = jest.fn();
+  const deleteBuildLog = jest.fn();
+  const fetchBuildLogs = jest.fn();
+  const fetchGalleryBuilds = jest.fn();
   const navigation = {
     navigate: jest.fn(),
     replace: jest.fn(),
@@ -50,14 +54,25 @@ const renderWithContext = (Component, { buildLogs = [], routeProps = {} } = {}) 
   };
 
   const utils = render(
-    <BuildLogContext.Provider value={{ buildLogs, setBuildLogs }}>
+    <BuildLogContext.Provider value={{ 
+      buildLogs, 
+      galleryBuilds: [],
+      loading: false,
+      addBuildLog, 
+      editBuildLog, 
+      deleteBuildLog,
+      fetchBuildLogs,
+      fetchGalleryBuilds
+    }}>
       <Component route={route} navigation={navigation} />
     </BuildLogContext.Provider>
   );
 
   return {
     ...utils,
-    setBuildLogs,
+    addBuildLog,
+    editBuildLog,
+    deleteBuildLog,
     navigation,
     route,
   };
@@ -75,13 +90,13 @@ describe('BuildLogEditScreen – integration', () => {
 
   const sampleBuild = {
     id: '1',
-    title: 'Frost65 - Winter Edition',
-    case: 'Frost65',
-    pcb: 'Hiney H87a',
-    plate: 'Aluminum',
-    switches: 'Gateron Ink Black V2',
-    keycaps: 'GMK Frost Witch',
-    notes: 'Lubed switches, filmed',
+    name: 'Frost65 - Winter Edition',
+    description: 'Lubed switches, filmed',
+    customCase: 'Frost65',
+    customPcb: 'Hiney H87a',
+    customPlate: 'Aluminum',
+    customSwitches: 'Gateron Ink Black V2',
+    customKeycaps: 'GMK Frost Witch',
     photos: [require('../../../assets/icon.png')],
     createdAt: '2023-10-01T00:00:00.000Z',
   };
@@ -123,8 +138,8 @@ describe('BuildLogEditScreen – integration', () => {
     // (No assertion for modal content absence due to mock limitations)
   });
 
-  it('saves new build successfully', () => {
-    const { getByText, getByPlaceholderText, setBuildLogs, navigation } = renderWithContext(
+  it('saves new build successfully', async () => {
+    const { getByText, getByPlaceholderText, addBuildLog, navigation } = renderWithContext(
       (p) => <BuildLogEditScreen {...p} />
     );
 
@@ -134,15 +149,14 @@ describe('BuildLogEditScreen – integration', () => {
     // Save the build
     fireEvent.press(getByText('Add Build'));
 
-    expect(setBuildLogs).toHaveBeenCalled();
-    expect(navigation.replace).toHaveBeenCalledWith('BuildLogDetail', expect.objectContaining({
-      buildId: expect.any(String),
-      success: 'added'
-    }));
+    await waitFor(() => {
+      expect(addBuildLog).toHaveBeenCalled();
+      expect(navigation.navigate).toHaveBeenCalledWith('BuildLogList');
+    });
   });
 
-  it('updates existing build successfully', () => {
-    const { getByText, getByDisplayValue, setBuildLogs, navigation } = renderWithContext(
+  it('updates existing build successfully', async () => {
+    const { getByText, getByDisplayValue, editBuildLog, navigation } = renderWithContext(
       (p) => <BuildLogEditScreen {...p} />,
       { 
         buildLogs: [sampleBuild], 
@@ -156,24 +170,26 @@ describe('BuildLogEditScreen – integration', () => {
     // Save the changes
     fireEvent.press(getByText('Save Changes'));
 
-    expect(setBuildLogs).toHaveBeenCalled();
-    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogDetail', {
-      buildId: '1',
-      success: 'updated'
+    await waitFor(() => {
+      expect(editBuildLog).toHaveBeenCalled();
+      expect(navigation.navigate).toHaveBeenCalledWith('BuildLogDetail', {
+        buildId: '1',
+        success: 'updated'
+      });
     });
   });
 
   it('handles dropdown selection', () => {
-    const { getByText } = renderWithContext((p) => <BuildLogEditScreen {...p} />);
+    const { getByTestId, getByText } = renderWithContext((p) => <BuildLogEditScreen {...p} />);
 
     // Open case dropdown
+    fireEvent.press(getByTestId('case-dropdown-button'));
+    
+    // Select a case from the list
     fireEvent.press(getByText('Frost65'));
     
-    // Select a different case
-    fireEvent.press(getByText('Tofu65'));
-    
-    // Verify the selection changed
-    expect(getByText('Tofu65')).toBeTruthy();
+    // Verify the dropdown shows the selected value
+    expect(getByText('Frost65')).toBeTruthy();
   });
 
   it('handles photo management', () => {
@@ -197,7 +213,7 @@ describe('BuildLogEditScreen – integration', () => {
   });
 
   it('trims whitespace from title and notes', () => {
-    const { getByText, getByPlaceholderText, setBuildLogs } = renderWithContext(
+    const { getByText, getByPlaceholderText, addBuildLog } = renderWithContext(
       (p) => <BuildLogEditScreen {...p} />
     );
 
@@ -210,25 +226,23 @@ describe('BuildLogEditScreen – integration', () => {
     
     fireEvent.press(getByText('Add Build'));
 
-    // Check that setBuildLogs was called with trimmed values
-    expect(setBuildLogs).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({
-          title: 'Test Title',
-          notes: 'Test Notes'
-        })
-      ])
+    // Check that addBuildLog was called with trimmed values
+    expect(addBuildLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Test Title',
+        description: 'Test Notes'
+      })
     );
   });
 
-  it('uses default values for empty build', () => {
-    const { getByText } = renderWithContext((p) => <BuildLogEditScreen {...p} />);
+  it('uses empty values for new build', () => {
+    const { getByTestId } = renderWithContext((p) => <BuildLogEditScreen {...p} />);
 
-    // Check that default values are set
-    expect(getByText('Frost65')).toBeTruthy(); // First case
-    expect(getByText('Hiney H87a')).toBeTruthy(); // First PCB
-    expect(getByText('Aluminum')).toBeTruthy(); // First plate
-    expect(getByText('Gateron Ink Black V2')).toBeTruthy(); // First switches
-    expect(getByText('GMK Frost Witch')).toBeTruthy(); // First keycaps
+    // Check that dropdowns start empty
+    expect(getByTestId('build-title-input').props.value).toBe('');
+    expect(getByTestId('build-notes-input').props.value).toBe('');
+    
+    // Check that the save button shows "Add Build" for new builds
+    expect(getByTestId('save-build-button')).toBeTruthy();
   });
 }); 

@@ -49,7 +49,7 @@ export default function GalleryScreen({ navigation }) {
           </LinearGradient>
           <View style={styles.photoCountBadge}>
             <Text style={styles.photoCountText}>
-              0 📸
+              {item.photos?.length || 0} 📸
             </Text>
           </View>
         </View>

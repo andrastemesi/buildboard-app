@@ -7,10 +7,13 @@ import { colors, typography, spacing, borderRadius, shadows } from '../../consta
 import CustomModal from '../../components/Shared/CustomModal';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
-  const { buildLogs, loading, deleteBuildLog } = useBuildLogs();
+  const { buildLogs, galleryBuilds, loading, deleteBuildLog } = useBuildLogs();
   const { showToast } = useToast();
   const { buildId } = route.params;
-  const build = buildLogs.find(b => b.id === buildId);
+  
+  // First check user's own builds, then check gallery builds
+  const build = buildLogs.find(b => b.id === buildId) || galleryBuilds.find(b => b.id === buildId);
+  const isOwnBuild = buildLogs.some(b => b.id === buildId);
 
   // Modal state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -156,58 +159,60 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           </LinearGradient>
         )}
 
-        {/* Action Buttons */}
-        <View style={styles.actionSection}>
-          <View style={styles.buttonRow}>
-            <TouchableOpacity 
-              style={styles.editButton}
-              onPress={() => navigation.navigate('BuildLogEdit', { buildId })}
-              activeOpacity={0.8}
-              testID="edit-build-button"
-            >
-              <LinearGradient
-                colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
-                style={styles.editButtonGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+        {/* Action Buttons - Only show for user's own builds */}
+        {isOwnBuild && (
+          <View style={styles.actionSection}>
+            <View style={styles.buttonRow}>
+              <TouchableOpacity 
+                style={styles.editButton}
+                onPress={() => navigation.navigate('BuildLogEdit', { buildId })}
+                activeOpacity={0.8}
+                testID="edit-build-button"
               >
-                <Text style={styles.editButtonText}>Edit</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-              style={styles.shareButton}
-              onPress={() => navigation.navigate('ShareToReddit', { buildId })}
-              activeOpacity={0.8}
-              testID="share-to-reddit-button"
-            >
-              <LinearGradient
-                colors={colors.gradientPrimary}
-                style={styles.shareButtonGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+                <LinearGradient
+                  colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
+                  style={styles.editButtonGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={styles.editButtonText}>Edit</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={styles.shareButton}
+                onPress={() => navigation.navigate('ShareToReddit', { buildId })}
+                activeOpacity={0.8}
+                testID="share-to-reddit-button"
               >
-                <Text style={styles.shareButtonText}>Share</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+                <LinearGradient
+                  colors={colors.gradientPrimary}
+                  style={styles.shareButtonGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={styles.shareButtonText}>Share</Text>
+                </LinearGradient>
+              </TouchableOpacity>
 
-            <TouchableOpacity 
-              style={styles.deleteButton}
-              onPress={handleDelete}
-              activeOpacity={0.8}
-              testID="delete-build-button"
-            >
-              <LinearGradient
-                colors={[colors.error, colors.error + '80']}
-                style={styles.deleteButtonGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+              <TouchableOpacity 
+                style={styles.deleteButton}
+                onPress={handleDelete}
+                activeOpacity={0.8}
+                testID="delete-build-button"
               >
-                <Text style={styles.deleteButtonText}>Delete</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+                <LinearGradient
+                  colors={[colors.error, colors.error + '80']}
+                  style={styles.deleteButtonGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={styles.deleteButtonText}>Delete</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+        )}
       </ScrollView>
       {/* Custom Modals */}
       <CustomModal
