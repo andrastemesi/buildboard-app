@@ -5,7 +5,24 @@ import { BuildLogContext } from '../../context/BuildLogContext';
 import { ToastProvider } from '../../context/ToastContext';
 import Toast from '../../components/Shared/Toast';
 
-// Mock LinearGradient to a simple View for snapshot-less rendering
+// Mock ActivityIndicator
+jest.mock('react-native', () => {
+  const RN = jest.requireActual('react-native');
+  const { Text } = RN;
+  return {
+    ...RN,
+    ActivityIndicator: ({ size, testID }) => <Text testID={testID || 'activity-indicator'}>ActivityIndicator-{size}</Text>,
+  };
+});
+
+// Mock SafeAreaView
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = require('react-native');
+  return {
+    SafeAreaView: ({ children, style }) => <View style={style}>{children}</View>,
+  };
+});
+
 jest.mock('expo-linear-gradient', () => {
   const { View } = require('react-native');
   return {
@@ -16,6 +33,11 @@ jest.mock('expo-linear-gradient', () => {
     ),
   };
 });
+
+// Mock StatusBar
+jest.mock('expo-status-bar', () => ({
+  StatusBar: ({ style, backgroundColor }) => null,
+}));
 
 // Mock vector icons to plain Text
 jest.mock('@expo/vector-icons', () => {
@@ -33,8 +55,8 @@ jest.mock('@react-navigation/native', () => ({
 
 jest.mock('../../components/Shared/Toast', () => jest.fn(() => null));
 
-// Helper wrapper to inject BuildLogContext
-const renderWithContext = (ui, { buildLogs = [], navigationProps = {}, routeProps = {} } = {}) => {
+// Helper wrapper with context
+const renderWithContext = (Component, { buildLogs = [], loading = false, navigationProps = {}, routeProps = {} } = {}) => {
   const navigation = {
     navigate: jest.fn(),
     setParams: jest.fn(),
@@ -43,25 +65,25 @@ const renderWithContext = (ui, { buildLogs = [], navigationProps = {}, routeProp
 
   const route = { params: {}, ...routeProps };
 
-  const Providers = ({ children }) => (
+  const utils = render(
     <ToastProvider>
       <BuildLogContext.Provider value={{ 
         buildLogs, 
         galleryBuilds: [],
-        loading: false,
+        loading,
         addBuildLog: jest.fn(),
         editBuildLog: jest.fn(),
         deleteBuildLog: jest.fn(),
         fetchBuildLogs: jest.fn(),
         fetchGalleryBuilds: jest.fn()
       }}>
-        {children}
+        <Component navigation={navigation} route={route} />
       </BuildLogContext.Provider>
     </ToastProvider>
   );
 
   return {
-    ...render(ui({ navigation, route }), { wrapper: Providers }),
+    ...utils,
     navigation,
     route,
   };
@@ -103,9 +125,10 @@ describe('BuildLogListScreen – integration', () => {
     },
   ];
 
+
   it('renders header with correct build count', () => {
     const { getByText } = renderWithContext(
-      (props) => <BuildLogListScreen {...props} />, 
+      BuildLogListScreen, 
       { buildLogs: sampleLogs }
     );
     expect(getByText('My Keebs')).toBeTruthy();
@@ -114,7 +137,7 @@ describe('BuildLogListScreen – integration', () => {
 
   it('navigates to BuildLogEdit when Add button pressed (non-empty state)', () => {
     const { getByText, navigation } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
+      BuildLogListScreen, 
       { buildLogs: sampleLogs }
     );
     fireEvent.press(getByText('+ Add New Build'));
@@ -123,7 +146,7 @@ describe('BuildLogListScreen – integration', () => {
 
   it('navigates to BuildLogDetail when a build item is pressed', () => {
     const { getByText, navigation } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
+      BuildLogListScreen, 
       { buildLogs: sampleLogs }
     );
     fireEvent.press(getByText('Frost65 – Winter Edition'));
@@ -132,7 +155,7 @@ describe('BuildLogListScreen – integration', () => {
 
   it('shows empty state and navigates on Add First Build button', () => {
     const { getByText, navigation } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
+      BuildLogListScreen, 
       { buildLogs: [] }
     );
     expect(getByText('No Builds Yet')).toBeTruthy();
@@ -143,7 +166,7 @@ describe('BuildLogListScreen – integration', () => {
   it('scrolls to top after deletion', () => {
     const mockScrollToOffset = jest.fn();
     const { route } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
+      BuildLogListScreen, 
       { 
         buildLogs: sampleLogs, 
         routeProps: { params: { deleted: true } },
@@ -169,19 +192,19 @@ describe('BuildLogListScreen – integration', () => {
   it('shows "Recently added" when build has no createdAt date', () => {
     const buildWithoutDate = {
       id: '3',
-      title: 'Build Without Date',
-      case: 'Test Case',
-      pcb: 'Test PCB',
-      plate: 'Test Plate',
-      switches: 'Test Switches',
-      keycaps: 'Test Keycaps',
-      notes: '',
+      name: 'Build Without Date',
+      customCase: 'Test Case',
+      customPcb: 'Test PCB',
+      customPlate: 'Test Plate',
+      customSwitches: 'Test Switches',
+      customKeycaps: 'Test Keycaps',
+      description: '',
       photos: [],
       createdAt: undefined
     };
 
     const { getByText } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
+      BuildLogListScreen, 
       { buildLogs: [buildWithoutDate] }
     );
 
@@ -203,7 +226,7 @@ describe('BuildLogListScreen – integration', () => {
     };
 
     const { getByText } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
+      BuildLogListScreen, 
       { buildLogs: [buildWithOnePhoto] }
     );
 
@@ -225,7 +248,7 @@ describe('BuildLogListScreen – integration', () => {
     };
 
     const { getByText } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
+      BuildLogListScreen, 
       { buildLogs: [singleBuild] }
     );
 
@@ -234,7 +257,7 @@ describe('BuildLogListScreen – integration', () => {
 
   it('covers keyExtractor function', () => {
     const { getByText } = renderWithContext(
-      (p) => <BuildLogListScreen {...p} />, 
+      BuildLogListScreen, 
       { buildLogs: sampleLogs }
     );
 

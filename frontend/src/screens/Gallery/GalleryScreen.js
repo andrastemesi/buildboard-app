@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBuildLogs } from '../../context/BuildLogContext';
@@ -89,39 +91,56 @@ export default function GalleryScreen({ navigation }) {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator size="large" />
-      </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
+        <StatusBar style="light" backgroundColor={colors.background} />
+        <LinearGradient
+          colors={colors.gradientBackground}
+          style={styles.container}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+        >
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>My Keebs Gallery</Text>
+            <Text style={styles.headerSubtitle}>Loading gallery...</Text>
+          </View>
+          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+            <ActivityIndicator size="large" />
+          </View>
+        </LinearGradient>
+      </SafeAreaView>
     );
   }
 
   return (
-    <LinearGradient
-      colors={colors.gradientBackground}
-      style={styles.container}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
-    >
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>My Keebs Gallery</Text>
-        <Text style={styles.headerSubtitle}>
-          {galleryBuilds.length} build{galleryBuilds.length !== 1 ? 's' : ''} in the gallery
-        </Text>
-      </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
+      <StatusBar style="light" backgroundColor={colors.background} />
+      <LinearGradient
+        colors={colors.gradientBackground}
+        style={styles.container}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+      >
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>My Keebs Gallery</Text>
+          <Text style={styles.headerSubtitle}>
+            {galleryBuilds.length} build{galleryBuilds.length !== 1 ? 's' : ''} in the gallery
+          </Text>
+        </View>
 
-      {galleryBuilds.length === 0 ? (
-        <EmptyState />
-      ) : (
-        <FlatList
-          data={galleryBuilds}
-          keyExtractor={item => item.id.toString()}
-          numColumns={numColumns}
-          renderItem={renderBuildItem}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
-    </LinearGradient>
+        {galleryBuilds.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <FlatList
+            data={galleryBuilds}
+            keyExtractor={item => item.id.toString()}
+            numColumns={numColumns}
+            renderItem={renderBuildItem}
+            contentContainerStyle={styles.listContainer}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+      </LinearGradient>
+    </SafeAreaView>
   );
 }
 
@@ -130,7 +149,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
   headerTitle: {

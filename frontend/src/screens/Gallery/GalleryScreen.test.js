@@ -4,6 +4,14 @@ import GalleryScreen from './GalleryScreen';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { ToastProvider } from '../../context/ToastContext';
 
+// Mock SafeAreaView
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = require('react-native');
+  return {
+    SafeAreaView: ({ children, style }) => <View style={style}>{children}</View>,
+  };
+});
+
 jest.mock('expo-linear-gradient', () => {
   const { View } = require('react-native');
   return {
@@ -14,6 +22,11 @@ jest.mock('expo-linear-gradient', () => {
     ),
   };
 });
+
+// Mock StatusBar
+jest.mock('expo-status-bar', () => ({
+  StatusBar: ({ style, backgroundColor }) => null,
+}));
 
 // Mock @react-navigation/native
 jest.mock('@react-navigation/native', () => ({
