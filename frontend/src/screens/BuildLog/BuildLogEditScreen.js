@@ -2,65 +2,82 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBuildLogs } from '../../context/BuildLogContext';
-import { CASES, PCBS, PLATES, SWITCHES, KEYCAPS } from '../../constants/componentsList';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
+import catalogApi from '../../api/catalog';
 
-function SearchableDropdown({ label, value, setValue, options, testID }) {
+function SearchableDropdown({ label, value, setValue, fetchOptions, testID }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [searchText, setSearchText] = useState('');
+  const [options, setOptions] = useState([]);
 
-  const filteredOptions = options.filter(opt => 
-    opt.toLowerCase().includes(searchText.toLowerCase())
-  );
+  useEffect(() => {
+    if (isOpen) {
+      fetchOptions(value).then(response => {
+        if (response && response.status === 200) {
+          const fetchedOptions = response.data.map(item => ({ name: item.name, isCustom: false }));
+          
+          if (value) {
+            const hasExactMatch = fetchedOptions.some(opt => opt.name.toLowerCase() === value.toLowerCase());
+            const customOption = { name: `Use "${value}"`, isCustom: true };
+            
+            if (hasExactMatch) {
+              setOptions(fetchedOptions);
+            } else {
+              setOptions([customOption, ...fetchedOptions]);
+            }
+          } else {
+            setOptions(fetchedOptions);
+          }
+        }
+      });
+    }
+  }, [isOpen, value, fetchOptions]);
 
   return (
     <View style={{ marginBottom: spacing.md }}>
       <Text style={styles.label}>{label}</Text>
-      <TouchableOpacity 
-        style={styles.dropdownButton}
-        onPress={() => setIsOpen(!isOpen)}
-        activeOpacity={0.8}
-        testID={`${testID}-button`}
-      >
-        <LinearGradient
-          colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
-          style={styles.dropdownButtonGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <Text style={styles.dropdownButtonText}>{value}</Text>
-          <Text style={styles.dropdownArrow}>{isOpen ? '▲' : '▼'}</Text>
-        </LinearGradient>
-      </TouchableOpacity>
+      <TextInput
+        style={styles.input}
+        placeholder={`Search for a ${label}...`}
+        placeholderTextColor={colors.textTertiary}
+        value={value}
+        onChangeText={setValue}
+        onFocus={() => setIsOpen(true)}
+        testID={`${testID}-input`}
+      />
       
       {isOpen && (
-        <View style={styles.dropdownContainer}>
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search..."
-            placeholderTextColor={colors.textTertiary}
-            value={searchText}
-            onChangeText={setSearchText}
-            testID={`${testID}-search`}
+        <>
+          <TouchableOpacity 
+            style={styles.dropdownOverlay} 
+            onPress={() => setIsOpen(false)}
+            activeOpacity={1}
           />
-          <ScrollView style={styles.dropdownList} nestedScrollEnabled testID={`${testID}-list`}>
-            {filteredOptions.map(opt => (
-              <TouchableOpacity
-                key={opt}
-                style={[styles.dropdownItem, value === opt && styles.selectedDropdownItem]}
-                onPress={() => {
-                  setValue(opt);
-                  setIsOpen(false);
-                  setSearchText('');
-                }}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.dropdownItemText}>{opt}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+          <View style={styles.dropdownContainer}>
+            <ScrollView style={styles.dropdownList} nestedScrollEnabled testID={`${testID}-list`}>
+              {options.map(opt => (
+                <TouchableOpacity
+                  key={opt.name}
+                  style={[styles.dropdownItem, value === opt.name && styles.selectedDropdownItem]}
+                  onPress={() => {
+                    if (opt.isCustom) {
+                      // Keep the current typed value for custom option
+                      // No setValue needed since value is already correct
+                    } else {
+                      // Set the exact name from the catalog option
+                      setValue(opt.name);
+                    }
+                    // Close dropdown after state update
+                    setTimeout(() => setIsOpen(false), 0);
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.dropdownItemText, opt.isCustom && styles.customDropdownItemText]}>{opt.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </>
       )}
     </View>
   );
@@ -118,11 +135,11 @@ export default function BuildLogEditScreen({ route, navigation }) {
 
   const [name, setName] = useState(build?.name || '');
   const [description, setDescription] = useState(build?.description || '');
-  const [customCase, setCustomCase] = useState(build?.customCase || '');
-  const [customPcb, setCustomPcb] = useState(build?.customPcb || '');
-  const [customPlate, setCustomPlate] = useState(build?.customPlate || '');
-  const [customSwitches, setCustomSwitches] = useState(build?.customSwitches || '');
-  const [customKeycaps, setCustomKeycaps] = useState(build?.customKeycaps || '');
+  const [customCase, setCustomCase] = useState(build?.customCase || build?.case?.name || '');
+  const [customPcb, setCustomPcb] = useState(build?.customPcb || build?.pcb?.name || '');
+  const [customPlate, setCustomPlate] = useState(build?.customPlate || build?.plate?.name || '');
+  const [customSwitches, setCustomSwitches] = useState(build?.customSwitches || build?.switches?.name || '');
+  const [customKeycaps, setCustomKeycaps] = useState(build?.customKeycaps || build?.keycaps?.name || '');
   const [photos, setPhotos] = useState([]);
 
   // Modal state
@@ -186,43 +203,43 @@ export default function BuildLogEditScreen({ route, navigation }) {
             testID="build-title-input"
           />
 
-          <SearchableDropdown 
-            label="Case" 
-            value={customCase} 
-            setValue={setCustomCase} 
-            options={CASES} 
+          <SearchableDropdown
+            label="Case"
+            value={customCase}
+            setValue={setCustomCase}
+            fetchOptions={catalogApi.getCases}
             testID="case-dropdown"
           />
-          
-          <SearchableDropdown 
-            label="PCB" 
-            value={customPcb} 
-            setValue={setCustomPcb} 
-            options={PCBS} 
+
+          <SearchableDropdown
+            label="PCB"
+            value={customPcb}
+            setValue={setCustomPcb}
+            fetchOptions={catalogApi.getPcbs}
             testID="pcb-dropdown"
           />
-          
-          <SearchableDropdown 
-            label="Plate" 
-            value={customPlate} 
-            setValue={setCustomPlate} 
-            options={PLATES} 
+
+          <SearchableDropdown
+            label="Plate"
+            value={customPlate}
+            setValue={setCustomPlate}
+            fetchOptions={catalogApi.getPlates}
             testID="plate-dropdown"
           />
-          
-          <SearchableDropdown 
-            label="Switches" 
-            value={customSwitches} 
-            setValue={setCustomSwitches} 
-            options={SWITCHES} 
+
+          <SearchableDropdown
+            label="Switches"
+            value={customSwitches}
+            setValue={setCustomSwitches}
+            fetchOptions={catalogApi.getSwitches}
             testID="switches-dropdown"
           />
-          
-          <SearchableDropdown 
-            label="Keycaps" 
-            value={customKeycaps} 
-            setValue={setCustomKeycaps} 
-            options={KEYCAPS} 
+
+          <SearchableDropdown
+            label="Keycaps"
+            value={customKeycaps}
+            setValue={setCustomKeycaps}
+            fetchOptions={catalogApi.getKeycaps}
             testID="keycaps-dropdown"
           />
 
@@ -359,6 +376,10 @@ const styles = StyleSheet.create({
   dropdownItemText: {
     ...typography.body,
     color: colors.textPrimary,
+  },
+  customDropdownItemText: {
+    fontStyle: 'italic',
+    color: colors.primary,
   },
   photoContainer: {
     flexDirection: 'row',

@@ -7,24 +7,107 @@ import { PrismaService } from '../prisma/prisma.service';
 export class BuildsService {
   constructor(private prisma: PrismaService) {}
 
-  create(createBuildDto: CreateBuildDto, userId: number) {
+  private async processComponentIds(buildData: CreateBuildDto | UpdateBuildDto) {
+    const processedData = { ...buildData };
+
+    // Helper function to check if a custom string matches a component in the database
+    const findComponentByName = async (tableName: string, customName: string) => {
+      if (!customName?.trim()) return null;
+      
+      const component = await this.prisma[tableName].findFirst({
+        where: {
+          name: {
+            equals: customName.trim(),
+            mode: 'insensitive',
+          },
+        },
+      });
+      
+      return component;
+    };
+
+    // Process Case
+    if (processedData.customCase && !processedData.caseId) {
+      const caseComponent = await findComponentByName('case', processedData.customCase);
+      if (caseComponent) {
+        processedData.caseId = caseComponent.id;
+        // Don't delete customCase here - we'll handle clearing it in the update call
+      }
+    }
+
+    // Process PCB
+    if (processedData.customPcb && !processedData.pcbId) {
+      const pcbComponent = await findComponentByName('pcb', processedData.customPcb);
+      if (pcbComponent) {
+        processedData.pcbId = pcbComponent.id;
+        // Don't delete customPcb here - we'll handle clearing it in the update call
+      }
+    }
+
+    // Process Plate
+    if (processedData.customPlate && !processedData.plateId) {
+      const plateComponent = await findComponentByName('plate', processedData.customPlate);
+      if (plateComponent) {
+        processedData.plateId = plateComponent.id;
+        // Don't delete customPlate here - we'll handle clearing it in the update call
+      }
+    }
+
+    // Process Switches
+    if (processedData.customSwitches && !processedData.switchesId) {
+      const switchesComponent = await findComponentByName('switches', processedData.customSwitches);
+      if (switchesComponent) {
+        processedData.switchesId = switchesComponent.id;
+        // Don't delete customSwitches here - we'll handle clearing it in the update call
+      }
+    }
+
+    // Process Keycaps
+    if (processedData.customKeycaps && !processedData.keycapsId) {
+      const keycapsComponent = await findComponentByName('keycaps', processedData.customKeycaps);
+      if (keycapsComponent) {
+        processedData.keycapsId = keycapsComponent.id;
+        // Don't delete customKeycaps here - we'll handle clearing it in the update call
+      }
+    }
+
+    return processedData;
+  }
+
+  async create(createBuildDto: CreateBuildDto, userId: number) {
+    const processedData = await this.processComponentIds(createBuildDto);
+    
     return this.prisma.build.create({
       data: {
         userId,
-        ...createBuildDto,
-      },
+        ...processedData,
+      } as any,
     });
   }
 
   findAll(userId: number) {
     return this.prisma.build.findMany({
       where: { userId },
+      include: {
+        case: true,
+        pcb: true,
+        plate: true,
+        switches: true,
+        keycaps: true,
+      },
     });
   }
 
   findOne(id: number, userId: number) {
     return this.prisma.build.findFirst({
       where: { id, userId },
+      include: {
+        case: true,
+        pcb: true,
+        plate: true,
+        switches: true,
+        keycaps: true,
+      },
     });
   }
 
@@ -38,9 +121,26 @@ export class BuildsService {
       throw new NotFoundException('Build not found or user does not have access');
     }
 
+    const processedData = await this.processComponentIds(updateBuildDto);
+
     return this.prisma.build.update({
       where: { id },
-      data: updateBuildDto,
+      data: {
+        ...processedData,
+        // Explicitly set custom fields to null if they were converted to IDs
+        ...(processedData.caseId && { customCase: null }),
+        ...(processedData.pcbId && { customPcb: null }),
+        ...(processedData.plateId && { customPlate: null }),
+        ...(processedData.switchesId && { customSwitches: null }),
+        ...(processedData.keycapsId && { customKeycaps: null }),
+      } as any,
+      include: {
+        case: true,
+        pcb: true,
+        plate: true,
+        switches: true,
+        keycaps: true,
+      },
     });
   }
 

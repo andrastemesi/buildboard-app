@@ -120,27 +120,27 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Case</Text>
-            <Text style={styles.specValue}>{build.customCase || 'N/A'}</Text>
+            <Text style={styles.specValue}>{build.customCase || build.case?.name || 'N/A'}</Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>PCB</Text>
-            <Text style={styles.specValue}>{build.customPcb || 'N/A'}</Text>
+            <Text style={styles.specValue}>{build.customPcb || build.pcb?.name || 'N/A'}</Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Plate</Text>
-            <Text style={styles.specValue}>{build.customPlate || 'N/A'}</Text>
+            <Text style={styles.specValue}>{build.customPlate || build.plate?.name || 'N/A'}</Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Switches</Text>
-            <Text style={styles.specValue}>{build.customSwitches || 'N/A'}</Text>
+            <Text style={styles.specValue}>{build.customSwitches || build.switches?.name || 'N/A'}</Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Keycaps</Text>
-            <Text style={styles.specValue}>{build.customKeycaps || 'N/A'}</Text>
+            <Text style={styles.specValue}>{build.customKeycaps || build.keycaps?.name || 'N/A'}</Text>
           </View>
         </LinearGradient>
 
