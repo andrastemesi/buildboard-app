@@ -29,15 +29,26 @@ export default function BuildLogListScreen({ navigation }) {
         end={{ x: 1, y: 1 }}
       >
         <View style={styles.itemHeader}>
-          <View style={styles.titleContainer}>
+          <View style={styles.buildNameButton}>
             <Text style={styles.itemTitle}>{item.name}</Text>
-            <View style={styles.statusBadge}>
-              <Text style={styles.statusText}>Active</Text>
-            </View>
           </View>
-          <Text style={styles.itemDate}>
-            {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'Recently added'}
-          </Text>
+          <View style={styles.dateKeycap}>
+            <Text style={styles.itemDate}>
+              {item.createdAt ? (
+                <>
+                  {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })}
+                  {"\n"}
+                  {new Date(item.createdAt).getFullYear()}
+                </>
+              ) : (
+                <>
+                  Recent
+                  {"\n"}
+                  --
+                </>
+              )}
+            </Text>
+          </View>
         </View>
         
         <View style={styles.itemSpecs}>
@@ -64,12 +75,12 @@ export default function BuildLogListScreen({ navigation }) {
         )}
         
         <View style={styles.itemFooter}>
-          <View style={styles.photoCountContainer}>
+          <View style={styles.photoCountKeycap}>
             <Text style={styles.photoCount}>
-              📸 {item.photos?.length || 0} {item.photos?.length === 1 ? 'photo' : 'photos'}
+              📸 {item.photos?.length || 0}
             </Text>
           </View>
-          <View style={styles.viewButton}>
+          <View style={styles.viewButtonKeycap}>
             <Text style={styles.viewButtonText}>View Details</Text>
           </View>
         </View>
@@ -245,35 +256,46 @@ const styles = StyleSheet.create({
   itemHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     marginBottom: spacing.md,
   },
-  titleContainer: {
+  buildNameButton: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
+    backgroundColor: colors.success,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: borderRadius.md,
+    shadowColor: colors.success,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 6,
+    marginRight: spacing.sm,
   },
   itemTitle: {
     ...typography.h4,
     color: colors.textPrimary,
-    flex: 1,
+    fontWeight: 'bold',
+    textAlign: 'center',
   },
-  statusBadge: {
-    backgroundColor: colors.success,
+  dateKeycap: {
+    backgroundColor: colors.surfaceTertiary,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-  },
-  statusText: {
-    ...typography.caption,
-    color: colors.textPrimary,
-    fontWeight: '600',
+    borderRadius: borderRadius.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
   itemDate: {
-    ...typography.bodySmall,
-    color: colors.textTertiary,
-    marginLeft: spacing.sm,
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: 'monospace',
+    fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 12,
   },
   itemSpecs: {
     marginBottom: spacing.md,
@@ -295,6 +317,12 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'right',
     marginLeft: spacing.sm,
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+    fontFamily: 'monospace',
+    fontWeight: '600',
   },
   notesContainer: {
     backgroundColor: colors.surfaceTertiary,
@@ -316,26 +344,39 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  photoCountContainer: {
+  photoCountKeycap: {
     backgroundColor: colors.surfaceTertiary,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
+    borderRadius: borderRadius.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
   photoCount: {
     ...typography.caption,
     color: colors.textSecondary,
+    fontFamily: 'monospace',
+    fontWeight: '600',
   },
-  viewButton: {
+  viewButtonKeycap: {
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: borderRadius.md,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    elevation: 4,
   },
   viewButtonText: {
     ...typography.bodySmall,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontWeight: '700',
+    fontFamily: 'monospace',
   },
   emptyState: {
     flex: 1,
