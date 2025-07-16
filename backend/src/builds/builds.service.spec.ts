@@ -13,6 +13,21 @@ const mockPrismaService = {
     update: jest.fn(),
     delete: jest.fn(),
   },
+  case: {
+    findFirst: jest.fn(),
+  },
+  pcb: {
+    findFirst: jest.fn(),
+  },
+  plate: {
+    findFirst: jest.fn(),
+  },
+  switches: {
+    findFirst: jest.fn(),
+  },
+  keycaps: {
+    findFirst: jest.fn(),
+  },
 };
 
 describe('BuildsService', () => {
@@ -67,7 +82,16 @@ describe('BuildsService', () => {
 
       const result = await service.findAll(userId);
       expect(result).toEqual(expectedResult);
-      expect(prisma.build.findMany).toHaveBeenCalledWith({ where: { userId } });
+      expect(prisma.build.findMany).toHaveBeenCalledWith({ 
+        where: { userId },
+        include: {
+          case: true,
+          pcb: true,
+          plate: true,
+          switches: true,
+          keycaps: true,
+        },
+      });
     });
   });
 
@@ -80,7 +104,16 @@ describe('BuildsService', () => {
 
       const result = await service.findOne(buildId, userId);
       expect(result).toEqual(expectedResult);
-      expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
+      expect(prisma.build.findFirst).toHaveBeenCalledWith({ 
+        where: { id: buildId, userId },
+        include: {
+          case: true,
+          pcb: true,
+          plate: true,
+          switches: true,
+          keycaps: true,
+        },
+      });
     });
 
     it('should return null if build is not found', async () => {
@@ -108,7 +141,17 @@ describe('BuildsService', () => {
 
       expect(result).toEqual(updatedBuild);
       expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
-      expect(prisma.build.update).toHaveBeenCalledWith({ where: { id: buildId }, data: updateBuildDto });
+      expect(prisma.build.update).toHaveBeenCalledWith({ 
+        where: { id: buildId }, 
+        data: updateBuildDto,
+        include: {
+          case: true,
+          pcb: true,
+          plate: true,
+          switches: true,
+          keycaps: true,
+        },
+      });
     });
 
     it('should throw NotFoundException if build to update is not found', async () => {
@@ -145,6 +188,141 @@ describe('BuildsService', () => {
 
       await expect(service.remove(buildId, userId)).rejects.toThrow(NotFoundException);
       expect(prisma.build.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('component ID conversion', () => {
+    it('should convert custom string to case ID when creating a build', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Test Build', 
+        customCase: 'Tofu60',
+        description: 'Test Description'
+      };
+      const userId = 1;
+      const mockCase = { id: 1, name: 'Tofu60' };
+      const expectedResult = { 
+        id: 1, 
+        userId, 
+        name: 'Test Build',
+        caseId: 1,
+        customCase: null,
+        description: 'Test Description',
+        createdAt: new Date(), 
+        updatedAt: new Date() 
+      };
+
+      mockPrismaService.case.findFirst.mockResolvedValue(mockCase);
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.case.findFirst).toHaveBeenCalledWith({
+        where: {
+          name: {
+            equals: 'Tofu60',
+            mode: 'insensitive',
+          },
+        },
+      });
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          name: 'Test Build',
+          customCase: 'Tofu60',
+          description: 'Test Description',
+          caseId: 1,
+        },
+      });
+    });
+
+    it('should convert custom string to case ID when updating a build', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const updateBuildDto: UpdateBuildDto = { 
+        name: 'Updated Build',
+        customCase: 'Frost65' 
+      };
+      const existingBuild = { id: buildId, name: 'Old Name', userId };
+      const mockCase = { id: 2, name: 'Frost65' };
+      const updatedBuild = { 
+        ...existingBuild, 
+        ...updateBuildDto,
+        caseId: 2,
+        customCase: null
+      };
+
+      mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
+      mockPrismaService.case.findFirst.mockResolvedValue(mockCase);
+      mockPrismaService.build.update.mockResolvedValue(updatedBuild);
+
+      const result = await service.update(buildId, userId, updateBuildDto);
+
+      expect(result).toEqual(updatedBuild);
+      expect(prisma.case.findFirst).toHaveBeenCalledWith({
+        where: {
+          name: {
+            equals: 'Frost65',
+            mode: 'insensitive',
+          },
+        },
+      });
+      expect(prisma.build.update).toHaveBeenCalledWith({
+        where: { id: buildId },
+        data: expect.objectContaining({
+          name: 'Updated Build',
+          caseId: 2,
+          customCase: null,
+        }),
+        include: {
+          case: true,
+          pcb: true,
+          plate: true,
+          switches: true,
+          keycaps: true,
+        },
+      });
+    });
+
+    it('should keep custom string when no matching component found', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Test Build', 
+        customCase: 'My Custom Case',
+        description: 'Test Description'
+      };
+      const userId = 1;
+      const expectedResult = { 
+        id: 1, 
+        userId, 
+        name: 'Test Build',
+        customCase: 'My Custom Case',
+        description: 'Test Description',
+        createdAt: new Date(), 
+        updatedAt: new Date() 
+      };
+
+      mockPrismaService.case.findFirst.mockResolvedValue(null); // No match found
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.case.findFirst).toHaveBeenCalledWith({
+        where: {
+          name: {
+            equals: 'My Custom Case',
+            mode: 'insensitive',
+          },
+        },
+      });
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          name: 'Test Build',
+          customCase: 'My Custom Case',
+          description: 'Test Description',
+        },
+      });
     });
   });
 }); 
