@@ -1,12 +1,15 @@
 import React, { useContext } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Clipboard from 'expo-clipboard';
 import { BuildLogContext } from '../../context/BuildLogContext';
+import { useToast } from '../../context/ToastContext';
 import { formatBuildForReddit } from '../../utils/redditFormatter';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 export default function ShareToRedditScreen({ route, navigation }) {
   const { buildLogs } = useContext(BuildLogContext);
+  const { showToast } = useToast();
   const { buildId } = route.params;
   const build = buildLogs.find(b => b.id === buildId);
 
@@ -25,20 +28,20 @@ export default function ShareToRedditScreen({ route, navigation }) {
 
   const { title, markdown } = formatBuildForReddit(build);
 
-  const handleCopyTitle = () => {
-    // Clipboard.setStringAsync(title);
-    Alert.alert('Copied!', 'Title copied to clipboard.');
+  const handleCopyTitle = async () => {
+    await Clipboard.setStringAsync(title);
+    showToast('Title copied to clipboard!', 'success');
   };
 
-  const handleCopyMarkdown = () => {
-    // Clipboard.setStringAsync(markdown);
-    Alert.alert('Copied!', 'Markdown copied to clipboard.');
+  const handleCopyMarkdown = async () => {
+    await Clipboard.setStringAsync(markdown);
+    showToast('Content copied to clipboard!', 'success');
   };
 
-  const handleCopyAll = () => {
+  const handleCopyAll = async () => {
     const fullPost = `${title}\n\n${markdown}`;
-    // Clipboard.setStringAsync(fullPost);
-    Alert.alert('Copied!', 'Full post copied to clipboard.');
+    await Clipboard.setStringAsync(fullPost);
+    showToast('Full post copied to clipboard!', 'success');
   };
 
   return (

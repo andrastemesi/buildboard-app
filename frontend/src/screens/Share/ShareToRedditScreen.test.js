@@ -1,9 +1,10 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import ShareToRedditScreen from './ShareToRedditScreen';
 import { BuildLogContext } from '../../context/BuildLogContext';
+import { ToastProvider } from '../../context/ToastContext';
 import { formatBuildForReddit } from '../../utils/redditFormatter';
+import * as Clipboard from 'expo-clipboard';
 
 // Mock expo-linear-gradient
 jest.mock('expo-linear-gradient', () => {
@@ -17,18 +18,23 @@ jest.mock('expo-linear-gradient', () => {
   };
 });
 
+// Mock expo-clipboard
+jest.mock('expo-clipboard', () => ({
+  setStringAsync: jest.fn(),
+}));
+
 // Mock the redditFormatter
 jest.mock('../../utils/redditFormatter');
 
 const sampleBuild = {
   id: '1',
-  title: 'Frost65 - Winter Edition',
-  case: 'Frost65',
-  pcb: 'QMK PCB',
-  plate: 'Aluminum',
-  switches: 'Gateron Black Ink V2',
-  keycaps: 'GMK Minimal',
-  notes: 'Lubed and filmed switches',
+  name: 'Frost65 - Winter Edition',
+  customCase: 'Frost65',
+  customPcb: 'QMK PCB',
+  customPlate: 'Aluminum',
+  customSwitches: 'Gateron Black Ink V2',
+  customKeycaps: 'GMK Minimal',
+  description: 'Lubed and filmed switches',
   photos: ['photo1.jpg', 'photo2.jpg'],
   createdAt: '2024-01-15T10:00:00Z',
   updatedAt: '2024-01-15T10:00:00Z',
@@ -41,16 +47,18 @@ const mockFormatBuildForReddit = {
 
 const renderWithContext = (Component, contextValue = { buildLogs: [sampleBuild] }) => {
   return render(
-    <BuildLogContext.Provider value={contextValue}>
-      <Component route={{ params: { buildId: '1' } }} navigation={{}} />
-    </BuildLogContext.Provider>
+    <ToastProvider>
+      <BuildLogContext.Provider value={contextValue}>
+        <Component route={{ params: { buildId: '1' } }} navigation={{}} />
+      </BuildLogContext.Provider>
+    </ToastProvider>
   );
 };
 
 describe('ShareToRedditScreen', () => {
   beforeEach(() => {
     formatBuildForReddit.mockReturnValue(mockFormatBuildForReddit);
-    Alert.alert = jest.fn();
+    jest.clearAllMocks();
   });
 
   it('renders the screen with build content', () => {
@@ -88,39 +96,48 @@ describe('ShareToRedditScreen', () => {
     expect(getByText('• Engage with comments to build community')).toBeTruthy();
   });
 
-  it('handles copy title button press', () => {
+  it('handles copy title button press', async () => {
     const { getByText } = renderWithContext(ShareToRedditScreen);
     
     const copyTitleButton = getByText('Copy Title');
-    fireEvent.press(copyTitleButton);
+    await act(async () => {
+      fireEvent.press(copyTitleButton);
+    });
     
-    expect(Alert.alert).toHaveBeenCalledWith('Copied!', 'Title copied to clipboard.');
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(mockFormatBuildForReddit.title);
   });
 
-  it('handles copy content button press', () => {
+  it('handles copy content button press', async () => {
     const { getByText } = renderWithContext(ShareToRedditScreen);
     
     const copyContentButton = getByText('Copy Content');
-    fireEvent.press(copyContentButton);
+    await act(async () => {
+      fireEvent.press(copyContentButton);
+    });
     
-    expect(Alert.alert).toHaveBeenCalledWith('Copied!', 'Markdown copied to clipboard.');
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(mockFormatBuildForReddit.markdown);
   });
 
-  it('handles copy full post button press', () => {
+  it('handles copy full post button press', async () => {
     const { getByText } = renderWithContext(ShareToRedditScreen);
     
     const copyAllButton = getByText('Copy Full Post (Title + Content)');
-    fireEvent.press(copyAllButton);
+    await act(async () => {
+      fireEvent.press(copyAllButton);
+    });
     
-    expect(Alert.alert).toHaveBeenCalledWith('Copied!', 'Full post copied to clipboard.');
+    const expectedFullPost = `${mockFormatBuildForReddit.title}\n\n${mockFormatBuildForReddit.markdown}`;
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(expectedFullPost);
   });
 
   it('shows error when build is not found', () => {
     // Render with a non-existent buildId
     const { getByText } = render(
-      <BuildLogContext.Provider value={{ buildLogs: [sampleBuild] }}>
-        <ShareToRedditScreen route={{ params: { buildId: 'non-existent' } }} navigation={{}} />
-      </BuildLogContext.Provider>
+      <ToastProvider>
+        <BuildLogContext.Provider value={{ buildLogs: [sampleBuild] }}>
+          <ShareToRedditScreen route={{ params: { buildId: 'non-existent' } }} navigation={{}} />
+        </BuildLogContext.Provider>
+      </ToastProvider>
     );
     
     expect(getByText('Build not found.')).toBeTruthy();
@@ -128,9 +145,11 @@ describe('ShareToRedditScreen', () => {
 
   it('renders with empty buildLogs array', () => {
     const { getByText } = render(
-      <BuildLogContext.Provider value={{ buildLogs: [] }}>
-        <ShareToRedditScreen route={{ params: { buildId: '1' } }} navigation={{}} />
-      </BuildLogContext.Provider>
+      <ToastProvider>
+        <BuildLogContext.Provider value={{ buildLogs: [] }}>
+          <ShareToRedditScreen route={{ params: { buildId: '1' } }} navigation={{}} />
+        </BuildLogContext.Provider>
+      </ToastProvider>
     );
     
     expect(getByText('Build not found.')).toBeTruthy();
@@ -139,11 +158,11 @@ describe('ShareToRedditScreen', () => {
   it('renders with different build data', () => {
     const differentBuild = {
       ...sampleBuild,
-      title: 'Tofu65 - Black',
-      case: 'Tofu65',
-      switches: 'Cherry MX Red',
-      keycaps: 'PBT Dye-Sub',
-      notes: 'Stock build, no mods',
+      name: 'Tofu65 - Black',
+      customCase: 'Tofu65',
+      customSwitches: 'Cherry MX Red',
+      customKeycaps: 'PBT Dye-Sub',
+      description: 'Stock build, no mods',
     };
 
     const differentMockFormat = {
@@ -154,9 +173,11 @@ describe('ShareToRedditScreen', () => {
     formatBuildForReddit.mockReturnValue(differentMockFormat);
 
     const { getByText, getAllByText } = render(
-      <BuildLogContext.Provider value={{ buildLogs: [differentBuild] }}>
-        <ShareToRedditScreen route={{ params: { buildId: '1' } }} navigation={{}} />
-      </BuildLogContext.Provider>
+      <ToastProvider>
+        <BuildLogContext.Provider value={{ buildLogs: [differentBuild] }}>
+          <ShareToRedditScreen route={{ params: { buildId: '1' } }} navigation={{}} />
+        </BuildLogContext.Provider>
+      </ToastProvider>
     );
     
     expect(getByText(differentMockFormat.title)).toBeTruthy();
@@ -168,7 +189,7 @@ describe('ShareToRedditScreen', () => {
   it('renders with build containing missing optional fields', () => {
     const minimalBuild = {
       id: '1',
-      title: 'Minimal Build',
+      name: 'Minimal Build',
       createdAt: '2024-01-15T10:00:00Z',
       updatedAt: '2024-01-15T10:00:00Z',
     };
@@ -181,9 +202,11 @@ describe('ShareToRedditScreen', () => {
     formatBuildForReddit.mockReturnValue(minimalMockFormat);
 
     const { getByText, getAllByText } = render(
-      <BuildLogContext.Provider value={{ buildLogs: [minimalBuild] }}>
-        <ShareToRedditScreen route={{ params: { buildId: '1' } }} navigation={{}} />
-      </BuildLogContext.Provider>
+      <ToastProvider>
+        <BuildLogContext.Provider value={{ buildLogs: [minimalBuild] }}>
+          <ShareToRedditScreen route={{ params: { buildId: '1' } }} navigation={{}} />
+        </BuildLogContext.Provider>
+      </ToastProvider>
     );
     
     expect(getByText(minimalMockFormat.title)).toBeTruthy();
