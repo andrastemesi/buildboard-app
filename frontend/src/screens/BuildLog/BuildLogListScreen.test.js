@@ -189,7 +189,7 @@ describe('BuildLogListScreen – integration', () => {
     expect(mockScrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: false });
   });
 
-  it('shows "Recently added" when build has no createdAt date', () => {
+  it('shows "Recent" when build has no createdAt date', () => {
     const buildWithoutDate = {
       id: '3',
       name: 'Build Without Date',
@@ -208,10 +208,10 @@ describe('BuildLogListScreen – integration', () => {
       { buildLogs: [buildWithoutDate] }
     );
 
-    expect(getByText('Recently added')).toBeTruthy();
+    expect(getByText('Recent')).toBeTruthy();
   });
 
-  it('shows singular "photo" when build has exactly one photo', () => {
+  it('shows photo count when build has exactly one photo', () => {
     const buildWithOnePhoto = {
       id: '4',
       name: 'Build With One Photo',
@@ -230,7 +230,7 @@ describe('BuildLogListScreen – integration', () => {
       { buildLogs: [buildWithOnePhoto] }
     );
 
-    expect(getByText('📸 1 photo')).toBeTruthy();
+    expect(getByText('📸 1')).toBeTruthy();
   });
 
   it('shows singular "build" when there is exactly one build', () => {

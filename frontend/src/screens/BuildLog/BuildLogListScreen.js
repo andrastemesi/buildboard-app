@@ -41,11 +41,7 @@ export default function BuildLogListScreen({ navigation }) {
                   {new Date(item.createdAt).getFullYear()}
                 </>
               ) : (
-                <>
-                  Recent
-                  {"\n"}
-                  --
-                </>
+                'Recent'
               )}
             </Text>
           </View>
