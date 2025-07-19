@@ -65,6 +65,10 @@ jest.mock('react-native', () => ({
   ScrollView: 'ScrollView',
   Image: 'Image',
   TextInput: 'TextInput',
+  ActivityIndicator: ({ size, testID }) => {
+    const React = require('react');
+    return React.createElement('Text', { testID: testID || 'activity-indicator' }, `ActivityIndicator-${size}`);
+  },
   Dimensions: {
     get: jest.fn((dimension) => {
       if (dimension === 'window') {

@@ -24,7 +24,10 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     // Check if it's a 401 and if the request was authenticated
-    if (error.response?.status === 401 && originalRequest.headers['Authorization']) {
+    // But don't auto-logout for password change requests (user might have put in wrong current password)
+    const isPasswordChangeRequest = originalRequest.url?.includes('/users/me/password');
+    
+    if (error.response?.status === 401 && originalRequest.headers['Authorization'] && !isPasswordChangeRequest) {
       await authStorage.removeToken();
       // We can't use the useAuth hook here, so we'll have to reload the app
       // to trigger the navigation change.

@@ -144,7 +144,11 @@ describe('Builds E2E', () => {
 
       // Create another user and a build for them
       const otherUser = await prisma.user.create({
-        data: { email: 'gallery-user@example.com', password: 'password' }
+        data: { 
+          email: 'gallery-user@example.com', 
+          password: 'password',
+          username: 'galleryuser123'
+        }
       });
       await prisma.build.create({
           data: { name: 'Other User Build', userId: otherUser.id }
@@ -191,7 +195,11 @@ describe('Builds E2E', () => {
     it('should return 404 if build belongs to another user', async () => {
         // Create another user and a build for them
         const otherUser = await prisma.user.create({
-            data: { email: 'other@user.com', password: 'password' }
+            data: { 
+              email: 'other@user.com', 
+              password: 'password',
+              username: 'otheruser123'
+            }
         });
         const otherBuild = await prisma.build.create({
             data: { name: 'Other User Build', userId: otherUser.id }

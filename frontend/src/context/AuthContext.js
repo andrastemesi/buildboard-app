@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { login as apiLogin, register as apiRegister } from '../api/auth';
+import { getUserProfile, updateUserProfile, changePassword } from '../api/user';
 import authStorage from '../utils/authStorage';
+import apiClient from '../api/client';
 
 const AuthContext = createContext();
 
@@ -9,12 +11,23 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const fetchUserProfile = async () => {
+    try {
+      const userData = await getUserProfile();
+      setUser(userData);
+    } catch (error) {
+      console.error('Failed to fetch user profile:', error);
+      // If profile fetch fails, clear the token
+      await logout();
+    }
+  };
+
   const checkAuthState = async () => {
     const storedToken = await authStorage.getToken();
     if (storedToken) {
       setToken(storedToken);
       apiClient.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
-      // You might want to fetch user data here as well
+      await fetchUserProfile();
     }
     setLoading(false);
   };
@@ -29,6 +42,8 @@ export const AuthProvider = ({ children }) => {
       const { access_token } = response.data;
       setToken(access_token);
       await authStorage.storeToken(access_token);
+      // Fetch user profile after successful login
+      await fetchUserProfile();
     } catch (error) {
       if (error.response && error.response.status === 401) {
         throw new Error('Invalid email or password.');
@@ -54,6 +69,36 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateProfile = async (profileData) => {
+    try {
+      const updatedUser = await updateUserProfile(profileData);
+      setUser(updatedUser);
+      return updatedUser;
+    } catch (error) {
+      if (error.response && error.response.status === 409) {
+        throw new Error('Username is already taken.');
+      }
+      if (error.response && error.response.status === 400) {
+        throw new Error('Invalid profile data.');
+      }
+      throw new Error('Failed to update profile.');
+    }
+  };
+
+  const updatePassword = async (currentPassword, newPassword) => {
+    try {
+      await changePassword(currentPassword, newPassword);
+    } catch (error) {
+      if (error.response && error.response.status === 401) {
+        throw new Error('Current password is incorrect.');
+      }
+      if (error.response && error.response.status === 400) {
+        throw new Error('Invalid password data.');
+      }
+      throw new Error('Failed to change password.');
+    }
+  };
+
   const logout = async () => {
     setToken(null);
     setUser(null);
@@ -61,7 +106,18 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, loading, isAuthenticated: !!token }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      token, 
+      login, 
+      register, 
+      logout, 
+      updateProfile, 
+      updatePassword,
+      refreshProfile: fetchUserProfile,
+      loading, 
+      isAuthenticated: !!token 
+    }}>
       {children}
     </AuthContext.Provider>
   );

@@ -99,9 +99,13 @@ describe('Authentication E2E', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       
-      expect(profileResponse.body).toEqual({
-        userId: expect.any(Number),
+      expect(profileResponse.body).toMatchObject({
+        id: expect.any(Number),
         email: 'test-me@example.com',
+        username: expect.any(String),
+        profilePicture: null,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
       });
     });
   });

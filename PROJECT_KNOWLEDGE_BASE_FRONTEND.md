@@ -13,6 +13,8 @@
 - **Edit a Build:** Modify the details of an existing build.
 - **Delete a Build:** Remove a build from the collection.
 - **Share a Build:** Generate a Reddit-compatible Markdown post for a build.
+- **Manage Profile:** Update username, profile picture, and account settings.
+- **Change Password:** Securely update account password with verification.
 
 ---
 
@@ -21,7 +23,7 @@
 - **Framework:** React Native
 - **Runtime:** Expo (using `expo-dev-client` for the testable build)
 - **Language:** JavaScript
-- **State Management:** React Context API (`src/context/BuildLogContext.js`)
+- **State Management:** React Context API (`src/context/BuildLogContext.js`, `src/context/AuthContext.js`)
 - **Navigation:** React Navigation
 - **E2E Testing:** Maestro
 
@@ -29,10 +31,11 @@
 
 ## 3. Key File Structure
 
-- `src/screens/`: Contains the main application screens, organized by feature (i.e., `BuildLog`, `Gallery`, `Share`).
-- `src/components/`: Contains reusable components. `Shared/` holds components used across multiple screens, like `CustomModal.js`.
-- `src/context/`: Manages global state, primarily the list of build logs.
+- `src/screens/`: Contains the main application screens, organized by feature (i.e., `BuildLog`, `Gallery`, `Share`, `Settings`).
+- `src/components/`: Contains reusable components. `Shared/` holds components used across multiple screens, like `CustomModal.js`. `Settings/` contains Settings-specific components.
+- `src/context/`: Manages global state, including build logs (`BuildLogContext.js`) and authentication (`AuthContext.js`).
 - `src/constants/`: Holds static data for the application, such as `componentsList.js`, which provides the options for the build form dropdowns.
+- `src/api/`: Contains API client modules for backend communication (`client.js`, `user.js`).
 - `e2e/`: Contains all assets for End-to-End testing.
   - `run-local-tests.sh`: The primary automation script for setting up and running the full E2E test suite locally.
   - `README.md`: Detailed documentation for the E2E testing setup.
@@ -109,7 +112,61 @@ To prevent repeating past errors, a new model must understand these key points a
 
 ---
 
-## 5. Project Status (as of last interaction)
+## 5. Settings Screen Implementation
+
+### 5.1. Overview
+The Settings Screen provides comprehensive user profile management functionality, allowing users to view and update their profile information and change their password securely.
+
+### 5.2. Architecture & Components
+
+#### Main Screen
+- **Location**: `src/screens/Settings/SettingsScreen.js`
+- **Features**: Profile management interface with username display, editing capabilities, and password change functionality
+- **Integration**: Uses `AuthContext` for user state management and API calls
+
+#### Settings Components
+- **Location**: `src/components/Settings/`
+- **Modular Design**: Separate components for different settings sections to maintain clean architecture
+- **Reusability**: Components designed for potential reuse across different settings views
+
+#### API Integration
+- **User API Client**: `src/api/user.js` - Handles all user-related API calls
+- **Authentication**: Integrated with existing authentication system via `AuthContext`
+- **Error Handling**: Comprehensive error handling with user-friendly feedback
+
+### 5.3. User Experience Features
+- **Profile Section**: Displays current username with inline editing capabilities
+- **Password Management**: Secure password change with current password verification
+- **Real-time Validation**: Form validation with immediate feedback
+- **Loading States**: Visual feedback during API operations
+- **Error Handling**: Clear error messages and recovery options
+
+### 5.4. Authentication Integration
+- **AuthContext Enhancement**: Extended to support profile updates and user state management
+- **JWT Token Management**: Proper token handling for authenticated requests
+- **Session Management**: Maintains user session across app lifecycle
+
+### 5.5. Frontend Testing
+- **Component Testing**: `SettingsScreen.test.js` - Tests user interactions and form validation
+- **Integration Testing**: Tests API integration and state management
+- **User Flow Testing**: Validates complete user journey through settings
+
+### 5.6. State Management
+- **User Profile State**: Managed through `AuthContext` for global access
+- **Form State**: Local state management for form inputs and validation
+- **Loading States**: Proper loading state management for better UX
+
+### 5.7. Future Enhancements
+- Profile picture upload functionality
+- Additional user preferences
+- Account deletion workflow
+- Enhanced security settings
+- Two-factor authentication support
+
+---
+
+## 6. Project Status (as of last interaction)
 
 - **Milestone 3 (Implement Core User Journey Tests):** Complete. The test suite is functional, robust, and well-structured.
+- **Settings Feature Implementation:** Complete. Full frontend-backend integration with comprehensive testing.
 - **Next Steps (Milestone 4):** The logical next step is to integrate this E2E test suite into a Continuous Integration (CI) pipeline using a service like GitHub Actions. 

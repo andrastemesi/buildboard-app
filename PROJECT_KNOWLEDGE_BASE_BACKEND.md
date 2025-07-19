@@ -39,6 +39,13 @@ backend/
 ├── src/
 │   ├── auth/               # Authentication module (controller, service, JWT strategy).
 │   ├── users/              # Users module (controller, service for user-related actions).
+│   │   ├── dto/            # Data Transfer Objects for user endpoints.
+│   │   ├── users.controller.ts  # User profile and settings endpoints.
+│   │   ├── users.service.ts     # Business logic for user operations.
+│   │   └── users.*.spec.ts      # Unit tests for users module.
+│   ├── utils/              # Utility services and helpers.
+│   │   ├── username-generator.service.ts  # Generates unique usernames.
+│   │   └── *.spec.ts       # Unit tests for utility services.
 │   ├── prisma/             # Reusable Prisma client service module.
 │   ├── app.module.ts       # The root module of the application.
 │   └── main.ts             # The application entry point.
@@ -142,9 +149,16 @@ Authentication is handled via JWTs.
 
 ## 7. Current API Endpoints
 
--   `POST /auth/register`: Creates a new user.
+### Authentication Endpoints
+-   `POST /auth/register`: Creates a new user with email, password, and auto-generated username.
 -   `POST /auth/login`: Authenticates a user and returns a JWT.
--   `GET /users/me`: **(Protected)** Returns the profile of the currently logged-in user.
+
+### User Profile & Settings Endpoints
+-   `GET /users/me`: **(Protected)** Returns the profile of the currently logged-in user including username and profilePicture.
+-   `PATCH /users/profile`: **(Protected)** Updates user profile information (username, profilePicture).
+-   `PATCH /users/password`: **(Protected)** Changes user password with current password verification.
+
+### System Endpoints
 -   `GET /health`: A simple, unauthenticated endpoint to check if the service is running.
 
 ### Builds API
@@ -271,6 +285,61 @@ All commands are run from the project's root directory.
     docker-compose exec db psql -U user -d buildboard -c 'SELECT id, email FROM "User";'
     # Expected output: (1 row) containing dev-user@example.com
     ```
+
+## 10. Settings Feature Implementation
+
+### 10.1. Database Schema Updates
+The User model was extended with new fields:
+- `username`: A unique, auto-generated identifier displayed to users
+- `profilePicture`: Optional field for future profile customization
+
+### 10.2. API Endpoints Details
+
+#### User Profile Management
+- **GET /users/me**: Returns complete user profile including username
+- **PATCH /users/profile**: Updates username and profilePicture with validation
+- **PATCH /users/password**: Secure password change with current password verification
+
+#### Username Generation Service
+A dedicated service (`username-generator.service.ts`) generates unique usernames:
+- Format: `CapitalizedWord + CapitalizedWord + RandomNumber` (e.g., "SwiftRaven42")
+- Ensures uniqueness by checking database conflicts
+- Uses curated word lists for better readability
+
+#### Data Transfer Objects (DTOs)
+- `UpdateProfileDto`: Validates profile update requests
+- `ChangePasswordDto`: Validates password change requests with current password verification
+
+### 10.3. Comprehensive Testing Coverage
+
+#### Backend Testing
+1. **Unit Tests**:
+   - Users service tests (`users.service.spec.ts`): Profile management and password changes
+   - Username generator tests (`username-generator.service.spec.ts`): Username generation and validation
+   - Enhanced controller tests (`users.controller.spec.ts`): All Settings endpoints
+
+2. **Integration Tests**:
+   - End-to-end API testing (`test/users.e2e-spec.ts`)
+   - Complete user profile management workflow
+   - Authentication and authorization validation
+
+#### Test Infrastructure
+- Separate test database (`buildboard_test`) for isolated testing
+- Comprehensive mocking strategies for unit tests
+- Database cleanup and setup for E2E tests
+
+### 10.4. Security Considerations
+- Password hashing with bcrypt for secure storage
+- Current password verification for password changes
+- JWT-based authentication for all protected endpoints
+- Input validation and sanitization for all user inputs
+- Unique constraints on username to prevent conflicts
+
+### 10.5. Database Migration Strategy
+Database schema changes were implemented through Prisma migrations:
+- Added username and profilePicture fields to User table
+- Applied migrations to both development and test databases
+- Generated unique usernames for existing users during migration
 
 ---
 This document will be updated as the project evolves.

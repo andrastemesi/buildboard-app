@@ -8,12 +8,14 @@ import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto';
+import { UsernameGeneratorService } from '../utils/username-generator.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly usernameGenerator: UsernameGeneratorService,
   ) {}
 
   async register(registerDto: RegisterDto) {
@@ -25,11 +27,13 @@ export class AuthService {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    const username = await this.usernameGenerator.generateUniqueUsername();
 
     const user = await this.prisma.user.create({
       data: {
         email,
         password: hashedPassword,
+        username,
       },
     });
 
