@@ -92,7 +92,7 @@ export default function GalleryScreen({ navigation }) {
   if (loading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-        <StatusBar style="light" backgroundColor={colors.background} />
+        <StatusBar style="light" />
         <LinearGradient
           colors={colors.gradientBackground}
           style={styles.container}
@@ -113,7 +113,7 @@ export default function GalleryScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-      <StatusBar style="light" backgroundColor={colors.background} />
+      <StatusBar style="light" />
       <LinearGradient
         colors={colors.gradientBackground}
         style={styles.container}

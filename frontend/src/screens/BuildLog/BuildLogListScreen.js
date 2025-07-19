@@ -117,7 +117,7 @@ export default function BuildLogListScreen({ navigation }) {
 
   const LoadingScreen = () => (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-      <StatusBar style="light" backgroundColor={colors.background} />
+      <StatusBar style="light" />
       <LinearGradient
         colors={colors.gradientBackground}
         style={styles.container}
@@ -150,7 +150,7 @@ export default function BuildLogListScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-      <StatusBar style="light" backgroundColor={colors.background} />
+      <StatusBar style="light" />
       <LinearGradient
         colors={colors.gradientBackground}
         style={styles.container}
