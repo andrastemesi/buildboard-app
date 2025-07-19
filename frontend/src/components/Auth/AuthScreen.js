@@ -1,11 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing } from '../../constants/theme';
 
 const AuthScreen = ({ title, children }) => {
   return (
     <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="light" />
       <LinearGradient
         colors={colors.gradientBackground}
         style={styles.gradient}
