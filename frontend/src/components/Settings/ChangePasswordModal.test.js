@@ -124,7 +124,7 @@ describe('ChangePasswordModal', () => {
 
     // Test too short password
     fireEvent.changeText(newPasswordInput, '123');
-    expect(getByText('Password must be at least 6 characters')).toBeTruthy();
+    expect(getByText('Password must be at least 8 characters')).toBeTruthy();
   });
 
   it('validates that new password is different from current password', () => {
@@ -289,11 +289,11 @@ describe('ChangePasswordModal', () => {
 
     // Create error with short password
     fireEvent.changeText(newPasswordInput, '123');
-    expect(getByText('Password must be at least 6 characters')).toBeTruthy();
+    expect(getByText('Password must be at least 8 characters')).toBeTruthy();
 
     // Fix password
     fireEvent.changeText(newPasswordInput, 'validpassword123');
-    expect(queryByText('Password must be at least 6 characters')).toBeFalsy();
+    expect(queryByText('Password must be at least 8 characters')).toBeFalsy();
   });
 
   it('updates confirm password validation when new password changes', () => {
