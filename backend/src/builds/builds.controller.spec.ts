@@ -4,6 +4,7 @@ import { BuildsService } from './builds.service';
 import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CanActivate } from '@nestjs/common';
 import { NotFoundException } from '@nestjs/common';
 
@@ -18,6 +19,10 @@ const mockBuildsService = {
 };
 
 const mockJwtAuthGuard = {
+  canActivate: jest.fn(() => true),
+};
+
+const mockOptionalJwtAuthGuard = {
   canActivate: jest.fn(() => true),
 };
 
@@ -37,6 +42,8 @@ describe('BuildsController', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useValue(mockJwtAuthGuard)
+      .overrideGuard(OptionalJwtAuthGuard)
+      .useValue(mockOptionalJwtAuthGuard)
       .compile();
 
     controller = module.get<BuildsController>(BuildsController);

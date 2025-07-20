@@ -211,6 +211,41 @@ describe('Builds E2E', () => {
           expect(res.body[0]).toHaveProperty('isVotedByUser', false);
         });
     });
+
+    it('should correctly identify user votes after login', async () => {
+      if (!user) throw new Error("Test user not created");
+
+      // Create another user and their build
+      const otherUser = await prisma.user.create({
+        data: { 
+          email: 'vote-persistence-test@example.com', 
+          password: 'password',
+          username: 'votepersister123'
+        }
+      });
+      const build = await prisma.build.create({
+        data: { name: 'Build for Vote Persistence Test', userId: otherUser.id }
+      });
+
+      // User votes on the build
+      await request(app.getHttpServer())
+        .post(`/builds/${build.id}/vote`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(201);
+
+      // Check gallery shows the vote correctly
+      return request(app.getHttpServer())
+        .get('/builds/gallery')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200)
+        .then(res => {
+          expect(Array.isArray(res.body)).toBe(true);
+          const votedBuild = res.body.find(b => b.id === build.id);
+          expect(votedBuild).toBeDefined();
+          expect(votedBuild.voteCount).toBe(1);
+          expect(votedBuild.isVotedByUser).toBe(true);
+        });
+    });
   });
 
   describe('/builds/:id (GET)', () => {
@@ -309,6 +344,53 @@ describe('Builds E2E', () => {
             .delete('/builds/999999')
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(404);
+    });
+
+    it('should delete a build with votes (cascade delete)', async () => {
+        if (!user) throw new Error("Test user not created");
+
+        // Create a build
+        const build = await prisma.build.create({
+            data: { name: 'Build with Votes to Delete', description: 'Will be deleted', userId: user.id }
+        });
+
+        // Create another user who will vote on this build
+        const otherUser = await prisma.user.create({
+            data: { 
+              email: 'voter-for-deletion@example.com', 
+              password: 'password',
+              username: 'voterfordeletion123'
+            }
+        });
+
+        // Add a vote to the build
+        await prisma.vote.create({
+            data: { userId: otherUser.id, buildId: build.id }
+        });
+
+        // Verify the vote exists
+        const votesBefore = await prisma.vote.count({
+            where: { buildId: build.id }
+        });
+        expect(votesBefore).toBe(1);
+
+        // Delete the build
+        await request(app.getHttpServer())
+            .delete(`/builds/${build.id}`)
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(200);
+
+        // Verify the build is gone
+        const buildAfter = await prisma.build.findUnique({
+            where: { id: build.id }
+        });
+        expect(buildAfter).toBeNull();
+
+        // Verify the votes are also gone (cascade delete)
+        const votesAfter = await prisma.vote.count({
+            where: { buildId: build.id }
+        });
+        expect(votesAfter).toBe(0);
     });
   });
 

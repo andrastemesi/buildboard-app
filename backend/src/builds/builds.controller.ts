@@ -3,11 +3,13 @@ import { BuildsService } from './builds.service';
 import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 
 @Controller('builds')
 export class BuildsController {
   constructor(private readonly buildsService: BuildsService) {}
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('gallery')
   getGallery(@Request() req) {
     const userId = req.user?.userId;

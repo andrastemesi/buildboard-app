@@ -130,10 +130,10 @@ model Vote {
   createdAt DateTime @default(now())
   
   // Relations
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    Int
   
-  build     Build    @relation(fields: [buildId], references: [id])
+  build     Build    @relation(fields: [buildId], references: [id], onDelete: Cascade)
   buildId   Int
   
   // Unique constraint to prevent duplicate votes

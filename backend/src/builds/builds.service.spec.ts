@@ -348,6 +348,22 @@ describe('BuildsService', () => {
       expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
       expect(prisma.build.delete).not.toHaveBeenCalled();
     });
+
+    it('should delete build with votes due to cascade delete', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const existingBuild = { id: buildId, name: 'Test Build', userId };
+      
+      mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
+      mockPrismaService.build.delete.mockResolvedValue(existingBuild);
+
+      const result = await service.remove(buildId, userId);
+
+      expect(result).toEqual(existingBuild);
+      expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
+      expect(prisma.build.delete).toHaveBeenCalledWith({ where: { id: buildId } });
+      // Note: With cascade delete, votes are automatically deleted by the database
+    });
   });
 
   describe('component ID conversion', () => {
