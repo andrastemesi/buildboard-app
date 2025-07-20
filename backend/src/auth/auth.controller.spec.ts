@@ -36,7 +36,16 @@ describe('AuthController', () => {
       const registerDto: RegisterDto = { email: 'test@example.com', password: 'password' };
       
       // Mock the service method to resolve successfully
-      mockAuthService.register.mockResolvedValue({ id: 1, email: 'test@example.com' });
+      mockAuthService.register.mockResolvedValue({ 
+        id: 1, 
+        email: 'test@example.com', 
+        username: 'testuser123',
+        profilePicture: null,
+        support: false,
+        marketing: false,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
 
       await controller.register(registerDto);
 

@@ -3,6 +3,7 @@ import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { UpdateMarketingDto } from './dto/update-marketing.dto';
 
 @Controller('users')
 export class UsersController {
@@ -24,5 +25,11 @@ export class UsersController {
   @Patch('me/password')
   changePassword(@Request() req, @Body() changePasswordDto: ChangePasswordDto) {
     return this.usersService.changePassword(req.user.userId, changePasswordDto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me/marketing')
+  updateMarketing(@Request() req, @Body() updateMarketingDto: UpdateMarketingDto) {
+    return this.usersService.updateMarketing(req.user.userId, updateMarketingDto);
   }
 }

@@ -4,12 +4,14 @@ import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { UpdateMarketingDto } from './dto/update-marketing.dto';
 import { NotFoundException, ConflictException, UnauthorizedException } from '@nestjs/common';
 
 const mockUsersService = {
   getProfile: jest.fn(),
   updateProfile: jest.fn(),
   changePassword: jest.fn(),
+  updateMarketing: jest.fn(),
 };
 
 const mockJwtAuthGuard = {
@@ -47,6 +49,8 @@ describe('UsersController', () => {
         email: 'test@example.com',
         username: 'testuser',
         profilePicture: null,
+        support: false,
+        marketing: false,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -69,6 +73,8 @@ describe('UsersController', () => {
         email: 'test@example.com',
         username: 'testuser',
         profilePicture: null,
+        support: false,
+        marketing: false,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -105,6 +111,8 @@ describe('UsersController', () => {
         email: 'test@example.com',
         username: 'newusername',
         profilePicture: 'https://example.com/avatar.jpg',
+        support: false,
+        marketing: false,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -154,6 +162,8 @@ describe('UsersController', () => {
         email: 'test@example.com',
         username: 'testuser',
         profilePicture: 'https://example.com/new-avatar.jpg',
+        support: false,
+        marketing: false,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -228,6 +238,71 @@ describe('UsersController', () => {
 
       expect(result).toEqual(expectedResponse);
       expect(usersService.changePassword).toHaveBeenCalledWith(userId, changePasswordDto);
+    });
+  });
+
+  describe('updateMarketing', () => {
+    it('should update marketing preference to true successfully', async () => {
+      const userId = 1;
+      const mockRequest = { user: { userId } };
+      const updateMarketingDto: UpdateMarketingDto = {
+        marketing: true,
+      };
+      const updatedProfile = {
+        id: 1,
+        email: 'test@example.com',
+        username: 'testuser',
+        profilePicture: null,
+        support: false,
+        marketing: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      mockUsersService.updateMarketing.mockResolvedValue(updatedProfile);
+
+      const result = await controller.updateMarketing(mockRequest, updateMarketingDto);
+
+      expect(result).toEqual(updatedProfile);
+      expect(usersService.updateMarketing).toHaveBeenCalledWith(userId, updateMarketingDto);
+    });
+
+    it('should update marketing preference to false successfully', async () => {
+      const userId = 1;
+      const mockRequest = { user: { userId } };
+      const updateMarketingDto: UpdateMarketingDto = {
+        marketing: false,
+      };
+      const updatedProfile = {
+        id: 1,
+        email: 'test@example.com',
+        username: 'testuser',
+        profilePicture: null,
+        support: false,
+        marketing: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      mockUsersService.updateMarketing.mockResolvedValue(updatedProfile);
+
+      const result = await controller.updateMarketing(mockRequest, updateMarketingDto);
+
+      expect(result).toEqual(updatedProfile);
+      expect(usersService.updateMarketing).toHaveBeenCalledWith(userId, updateMarketingDto);
+    });
+
+    it('should handle NotFoundException when user does not exist', async () => {
+      const userId = 999;
+      const mockRequest = { user: { userId } };
+      const updateMarketingDto: UpdateMarketingDto = {
+        marketing: true,
+      };
+
+      mockUsersService.updateMarketing.mockRejectedValue(new NotFoundException('User not found'));
+
+      await expect(controller.updateMarketing(mockRequest, updateMarketingDto)).rejects.toThrow(NotFoundException);
+      expect(usersService.updateMarketing).toHaveBeenCalledWith(userId, updateMarketingDto);
     });
   });
 

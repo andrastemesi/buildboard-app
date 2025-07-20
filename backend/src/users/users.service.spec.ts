@@ -5,6 +5,7 @@ import { UsernameGeneratorService } from '../utils/username-generator.service';
 import { NotFoundException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { UpdateMarketingDto } from './dto/update-marketing.dto';
 import * as bcrypt from 'bcrypt';
 
 jest.mock('bcrypt');
@@ -58,6 +59,8 @@ describe('UsersService', () => {
         email: 'test@example.com',
         username: 'testuser',
         profilePicture: null,
+        support: false,
+        marketing: false,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -74,6 +77,8 @@ describe('UsersService', () => {
           email: true,
           username: true,
           profilePicture: true,
+          support: true,
+          marketing: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -92,6 +97,8 @@ describe('UsersService', () => {
           email: true,
           username: true,
           profilePicture: true,
+          support: true,
+          marketing: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -106,6 +113,8 @@ describe('UsersService', () => {
       email: 'test@example.com',
       username: 'oldusername',
       profilePicture: null,
+      support: false,
+      marketing: false,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -133,6 +142,8 @@ describe('UsersService', () => {
           email: true,
           username: true,
           profilePicture: true,
+          support: true,
+          marketing: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -162,6 +173,8 @@ describe('UsersService', () => {
           email: true,
           username: true,
           profilePicture: true,
+          support: true,
+          marketing: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -299,6 +312,105 @@ describe('UsersService', () => {
       (bcrypt.hash as jest.Mock).mockRejectedValue(new Error('Hash error'));
 
       await expect(service.changePassword(userId, changePasswordDto)).rejects.toThrow('Hash error');
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateMarketing', () => {
+    const userId = 1;
+    const existingUser = {
+      id: 1,
+      email: 'test@example.com',
+      username: 'testuser',
+      support: false,
+      marketing: false,
+    };
+
+    it('should update marketing preference to true successfully', async () => {
+      const updateMarketingDto: UpdateMarketingDto = {
+        marketing: true,
+      };
+      const updatedUser = {
+        id: 1,
+        email: 'test@example.com',
+        username: 'testuser',
+        profilePicture: null,
+        support: false,
+        marketing: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(existingUser);
+      mockPrismaService.user.update.mockResolvedValue(updatedUser);
+
+      const result = await service.updateMarketing(userId, updateMarketingDto);
+
+      expect(result).toEqual(updatedUser);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: userId },
+      });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: userId },
+        data: { marketing: true },
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          profilePicture: true,
+          support: true,
+          marketing: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    });
+
+    it('should update marketing preference to false successfully', async () => {
+      const updateMarketingDto: UpdateMarketingDto = {
+        marketing: false,
+      };
+      const updatedUser = {
+        id: 1,
+        email: 'test@example.com',
+        username: 'testuser',
+        profilePicture: null,
+        support: false,
+        marketing: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(existingUser);
+      mockPrismaService.user.update.mockResolvedValue(updatedUser);
+
+      const result = await service.updateMarketing(userId, updateMarketingDto);
+
+      expect(result).toEqual(updatedUser);
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: userId },
+        data: { marketing: false },
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          profilePicture: true,
+          support: true,
+          marketing: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    });
+
+    it('should throw NotFoundException if user does not exist', async () => {
+      const updateMarketingDto: UpdateMarketingDto = {
+        marketing: true,
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.updateMarketing(userId, updateMarketingDto)).rejects.toThrow(NotFoundException);
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
   });

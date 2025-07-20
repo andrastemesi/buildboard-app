@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ConflictException, UnauthorizedException
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { UpdateMarketingDto } from './dto/update-marketing.dto';
 import { UsernameGeneratorService } from '../utils/username-generator.service';
 import * as bcrypt from 'bcrypt';
 
@@ -20,6 +21,8 @@ export class UsersService {
         email: true,
         username: true,
         profilePicture: true,
+        support: true,
+        marketing: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -57,6 +60,8 @@ export class UsersService {
         email: true,
         username: true,
         profilePicture: true,
+        support: true,
+        marketing: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -93,5 +98,32 @@ export class UsersService {
     });
 
     return { message: 'Password changed successfully' };
+  }
+
+  async updateMarketing(userId: number, updateMarketingDto: UpdateMarketingDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: { marketing: updateMarketingDto.marketing },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        profilePicture: true,
+        support: true,
+        marketing: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return updatedUser;
   }
 }

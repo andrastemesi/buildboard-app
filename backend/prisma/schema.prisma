@@ -20,6 +20,8 @@ model User {
   password       String
   username       String   @unique
   profilePicture String?
+  support        Boolean  @default(false)
+  marketing      Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   builds         Build[]

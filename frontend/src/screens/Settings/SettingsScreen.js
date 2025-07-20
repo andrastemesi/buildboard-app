@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   View, 
   ScrollView, 
@@ -14,6 +14,8 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useBuildLogs } from '../../context/BuildLogContext';
+import { updateMarketingPreference } from '../../api/user';
 import { 
   ProfileHeader, 
   SettingsSection, 
@@ -24,11 +26,41 @@ import {
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 
 const SettingsScreen = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshProfile } = useAuth();
   const { showToast } = useToast();
+  const { buildLogs } = useBuildLogs();
   const [showChangeUsernameModal, setShowChangeUsernameModal] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
-  const [promotionalEmails, setPromotionalEmails] = useState(false);
+  const [promotionalEmails, setPromotionalEmails] = useState(user?.marketing || false);
+
+  useEffect(() => {
+    setPromotionalEmails(user?.marketing || false);
+  }, [user?.marketing]);
+
+  const isKeebEnthusiast = buildLogs?.length >= 10;
+  const isFirstUser = user?.createdAt && new Date(user.createdAt) < new Date('2025-09-30');
+
+  const renderBadges = () => {
+    const badges = [];
+    
+    if (isKeebEnthusiast) {
+      badges.push(
+        <View key="enthusiast" style={styles.userBadge}>
+          <Text style={styles.userBadgeText}>KEEB ENTHUSIAST</Text>
+        </View>
+      );
+    }
+    
+    if (isFirstUser) {
+      badges.push(
+        <View key="first-user" style={styles.userBadge}>
+          <Text style={styles.userBadgeText}>FIRST USER</Text>
+        </View>
+      );
+    }
+    
+    return badges;
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -43,6 +75,18 @@ const SettingsScreen = () => {
         },
       ]
     );
+  };
+
+  const handleMarketingToggle = async (value) => {
+    try {
+      setPromotionalEmails(value);
+      await updateMarketingPreference(value);
+      await refreshProfile();
+      showToast(value ? 'Marketing emails enabled' : 'Marketing emails disabled', 'success');
+    } catch (error) {
+      setPromotionalEmails(!value);
+      showToast('Failed to update marketing preference', 'error');
+    }
   };
 
 
@@ -103,16 +147,12 @@ const SettingsScreen = () => {
               end={{ x: 1, y: 1 }}
             >
               <View style={styles.usernameSection}>
+                <Text style={styles.emailText}>{user?.email}</Text>
                 <Text style={styles.usernameText}>{user?.username || 'User'}</Text>
               </View>
               
               <View style={styles.badgeRow}>
-                <View style={styles.userBadge}>
-                  <Text style={styles.userBadgeText}>KEEB ENTHUSIAST</Text>
-                </View>
-                <View style={styles.userBadge}>
-                  <Text style={styles.userBadgeText}>BUILDER</Text>
-                </View>
+                {renderBadges()}
               </View>
               
               <View style={styles.separator} />
@@ -170,7 +210,7 @@ const SettingsScreen = () => {
                 </View>
                 <Switch
                   value={promotionalEmails}
-                  onValueChange={setPromotionalEmails}
+                  onValueChange={handleMarketingToggle}
                   trackColor={{ false: colors.surfaceTertiary, true: colors.primary + '40' }}
                   thumbColor={promotionalEmails ? colors.primary : colors.textSecondary}
                   ios_backgroundColor={colors.surfaceTertiary}
@@ -259,12 +299,14 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   userChipGradient: {
-    padding: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
   },
   usernameSection: {
-    paddingVertical: spacing.sm,
     marginBottom: spacing.sm,
     width: '100%',
+    alignItems: 'center',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -284,6 +326,14 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: 'bold',
     textAlign: 'center',
+  },
+  emailText: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    fontSize: 10,
+    opacity: 0.7,
+    textAlign: 'right',
+    alignSelf: 'flex-end',
   },
   userBadge: {
     backgroundColor: colors.surfaceTertiary,

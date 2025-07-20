@@ -17,3 +17,10 @@ export const changePassword = async (currentPassword, newPassword) => {
   });
   return response.data;
 };
+
+export const updateMarketingPreference = async (marketing) => {
+  const response = await apiClient.patch('/users/me/marketing', {
+    marketing,
+  });
+  return response.data;
+};
