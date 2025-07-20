@@ -158,8 +158,8 @@ describe('BuildLogListScreen – integration', () => {
       BuildLogListScreen, 
       { buildLogs: [] }
     );
-    expect(getByText('No Builds Yet')).toBeTruthy();
-    fireEvent.press(getByText('Add Your First Build'));
+    expect(getByText('Ready to flex your KEEB?')).toBeTruthy();
+    fireEvent.press(getByText('Add First Build'));
     expect(navigation.navigate).toHaveBeenCalledWith('BuildLogEdit');
   });
 

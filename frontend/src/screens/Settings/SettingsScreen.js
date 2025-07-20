@@ -119,7 +119,7 @@ const SettingsScreen = () => {
               
               <View style={styles.userActions}>
                 <TouchableOpacity 
-                  style={styles.actionKeycap}
+                  style={[styles.actionKeycap, styles.actionKeycapLeft]}
                   onPress={() => setShowChangeUsernameModal(true)}
                   activeOpacity={0.8}
                 >
@@ -128,7 +128,7 @@ const SettingsScreen = () => {
                 </TouchableOpacity>
                 
                 <TouchableOpacity 
-                  style={styles.actionKeycap}
+                  style={[styles.actionKeycap, styles.actionKeycapRight]}
                   onPress={() => setShowChangePasswordModal(true)}
                   activeOpacity={0.8}
                 >
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   separator: {
     height: 1,
     backgroundColor: colors.border,
-    marginBottom: spacing.md,
+    marginBottom: 0,
     opacity: 0.9,
   },
   usernameText: {
@@ -305,18 +305,16 @@ const styles = StyleSheet.create({
   },
   userActions: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    marginHorizontal: -spacing.lg,
+    marginBottom: -spacing.lg,
   },
   actionKeycap: {
     flex: 1,
     backgroundColor: colors.surfaceTertiary,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.primary,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -326,6 +324,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 1,
     elevation: 2,
+  },
+  actionKeycapLeft: {
+    borderRightWidth: 0.5,
+    borderRightColor: colors.border,
+  },
+  actionKeycapRight: {
+    borderLeftWidth: 0.5,
+    borderLeftColor: colors.border,
   },
   actionText: {
     ...typography.bodySmall,

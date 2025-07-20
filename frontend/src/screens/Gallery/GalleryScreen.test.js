@@ -91,8 +91,8 @@ describe('GalleryScreen – integration', () => {
 
   it('renders header and empty state', () => {
     const { getByText } = renderWithContext(GalleryScreen, { buildLogs: [] });
-    expect(getByText('My Keebs Gallery')).toBeTruthy();
-    expect(getByText('My Keebs Gallery')).toBeTruthy();
+    expect(getByText('Keebs Gallery')).toBeTruthy();
+    expect(getByText('Keebs Gallery')).toBeTruthy();
     expect(getByText('The Gallery is Empty')).toBeTruthy();
     expect(getByText('Be the first to share a build!')).toBeTruthy();
   });
@@ -106,8 +106,8 @@ describe('GalleryScreen – integration', () => {
 
   it('renders builds in gallery', () => {
     const { getByText } = renderWithContext(GalleryScreen, { buildLogs: sampleBuilds });
-    expect(getByText('My Keebs Gallery')).toBeTruthy();
-    expect(getByText('My Keebs Gallery')).toBeTruthy();
+    expect(getByText('Keebs Gallery')).toBeTruthy();
+    expect(getByText('Keebs Gallery')).toBeTruthy();
     expect(getByText('Frost65 - Winter Edition')).toBeTruthy();
     expect(getByText('Tofu65 - Black')).toBeTruthy();
     expect(getByText('Frost65')).toBeTruthy();
@@ -137,11 +137,11 @@ describe('GalleryScreen – integration', () => {
   it('shows singular build count when there is exactly one build', () => {
     const singleBuild = [sampleBuilds[0]];
     const { getByText } = renderWithContext(GalleryScreen, { buildLogs: singleBuild });
-    expect(getByText('My Keebs Gallery')).toBeTruthy();
+    expect(getByText('Keebs Gallery')).toBeTruthy();
   });
 
   it('shows plural build count when there are multiple builds', () => {
     const { getByText } = renderWithContext(GalleryScreen, { buildLogs: sampleBuilds });
-    expect(getByText('My Keebs Gallery')).toBeTruthy();
+    expect(getByText('Keebs Gallery')).toBeTruthy();
   });
 }); 
