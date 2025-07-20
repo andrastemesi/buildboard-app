@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
@@ -86,16 +86,21 @@ export default function BuildLogListScreen({ navigation }) {
 
   const EmptyState = () => (
     <View style={styles.emptyState}>
-      <LinearGradient
-        colors={[colors.surface, colors.surfaceSecondary]}
-        style={styles.emptyGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        <Text style={styles.emptyTitle}>No Builds Yet</Text>
-        <Text style={styles.emptySubtitle}>
-          Start documenting your mechanical keyboard collection!
-        </Text>
+      <View style={styles.emptyIconContainer}>
+        <Image 
+          source={require('../../../assets/keyboard_icon.png')}
+          style={styles.emptyIcon}
+          resizeMode="contain"
+        />
+      </View>
+      
+      <View style={styles.communityChip}>
+        <View style={styles.chipContent}>
+          <Text style={styles.communityChipText}>Ready to flex your KEEB?</Text>
+          <Text style={styles.emptySubtitle}>
+            Document your switches, showcase your endgame
+          </Text>
+        </View>
         <TouchableOpacity 
           style={styles.addFirstBuildButton}
           onPress={() => navigation.navigate('BuildLogEdit')}
@@ -108,10 +113,10 @@ export default function BuildLogListScreen({ navigation }) {
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
           >
-            <Text style={styles.addFirstBuildText}>Add Your First Build</Text>
+            <Text style={styles.addFirstBuildText}>Add First Build</Text>
           </LinearGradient>
         </TouchableOpacity>
-      </LinearGradient>
+      </View>
     </View>
   );
 
@@ -227,7 +232,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   addButtonGradient: {
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.lg,
     alignItems: 'center',
   },
   addButtonText: {
@@ -380,31 +385,54 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: spacing.xl,
   },
-  emptyGradient: {
-    padding: spacing.xl,
-    borderRadius: borderRadius.lg,
+  emptyIconContainer: {
+    marginBottom: spacing.xl,
     alignItems: 'center',
     width: '100%',
   },
-  emptyTitle: {
-    ...typography.h2,
-    color: colors.textPrimary,
+  emptyIcon: {
+    width: '100%',
+    height: 180,
+  },
+  communityChip: {
+    backgroundColor: colors.surface,
+    borderRadius: 24,
+    alignItems: 'center',
+    width: '100%',
+    borderWidth: 2,
+    borderColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 8,
+    overflow: 'hidden',
+  },
+  chipContent: {
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.md,
+    alignItems: 'center',
+  },
+  communityChipText: {
+    ...typography.h3,
+    color: colors.primary,
     marginBottom: spacing.sm,
     textAlign: 'center',
+    fontWeight: '700',
   },
   emptySubtitle: {
     ...typography.body,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: spacing.xl,
-    lineHeight: 24,
+    lineHeight: 20,
   },
   addFirstBuildButton: {
-    borderRadius: borderRadius.lg,
-    overflow: 'hidden',
+    width: '100%',
+    marginTop: spacing.md,
   },
   addFirstBuildText: {
-    ...typography.body,
+    ...typography.h4,
     color: colors.textPrimary,
     fontWeight: '600',
   },
