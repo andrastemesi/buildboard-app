@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   addButtonContainer: {
-    padding: spacing.md,
+    padding: spacing.sm,
   },
   addButton: {
     borderRadius: borderRadius.lg,
