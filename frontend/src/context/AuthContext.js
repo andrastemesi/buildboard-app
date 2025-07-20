@@ -58,6 +58,8 @@ export const AuthProvider = ({ children }) => {
   const register = async (email, password) => {
     try {
       await apiRegister(email, password);
+      // Automatically log in the user after successful registration
+      await login(email, password);
     } catch (error) {
       if (error.response && error.response.status === 409) {
         throw new Error('An account with this email already exists.');

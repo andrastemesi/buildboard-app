@@ -15,8 +15,7 @@ const RegisterScreen = ({ navigation }) => {
   const handleRegister = async () => {
     try {
       await register(email, password);
-      showToast('Registration successful!', 'success');
-      navigation.navigate('Login');
+      showToast('Welcome to Buildboard!', 'success');
     } catch (error) {
       showToast(error.message, 'error');
     }

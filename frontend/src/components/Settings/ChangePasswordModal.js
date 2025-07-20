@@ -42,8 +42,8 @@ const ChangePasswordModal = ({ visible, onClose }) => {
     if (!value.trim()) {
       return 'New password is required';
     }
-    if (value.length < 6) {
-      return 'Password must be at least 6 characters';
+    if (value.length < 8) {
+      return 'Password must be at least 8 characters';
     }
     if (currentPassword && value === currentPassword) {
       return 'New password must be different from current password';
