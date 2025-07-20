@@ -53,6 +53,40 @@ const SettingsScreen = () => {
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
       >
+        <View style={styles.headerBar}>
+          <View style={styles.keycapRow}>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>K</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>E</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>E</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>B</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>U</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>I</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>L</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>D</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>E</Text>
+            </View>
+            <View style={styles.keycap}>
+              <Text style={styles.keycapText}>R</Text>
+            </View>
+          </View>
+        </View>
         <ScrollView 
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -110,6 +144,45 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  headerBar: {
+    height: 40,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 1,
+    elevation: 1,
+  },
+  keycapRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  keycap: {
+    width: 24,
+    height: 24,
+    backgroundColor: colors.surfaceTertiary,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 1,
+    elevation: 2,
+  },
+  keycapText: {
+    fontSize: 10,
+    textAlign: 'center',
   },
   scrollView: {
     flex: 1,

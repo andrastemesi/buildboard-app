@@ -99,8 +99,17 @@ export default function GalleryScreen({ navigation }) {
           start={{ x: 0, y: 0 }}
           end={{ x: 0, y: 1 }}
         >
+          <View style={styles.switchContactHeader}>
+            <View style={styles.contactLine}>
+              <View style={styles.switchContact} />
+              <View style={styles.switchContact} />
+              <View style={styles.switchContact} />
+              <View style={styles.switchContact} />
+              <View style={styles.switchContact} />
+            </View>
+          </View>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>My Keebs Gallery</Text>
+            <Text style={styles.headerTitle}>Keebs Gallery</Text>
             <Text style={styles.headerSubtitle}>Loading gallery...</Text>
           </View>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -120,8 +129,17 @@ export default function GalleryScreen({ navigation }) {
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
       >
+        <View style={styles.switchContactHeader}>
+          <View style={styles.contactLine}>
+            <View style={styles.switchContact} />
+            <View style={styles.switchContact} />
+            <View style={styles.switchContact} />
+            <View style={styles.switchContact} />
+            <View style={styles.switchContact} />
+          </View>
+        </View>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Keebs Gallery</Text>
+          <Text style={styles.headerTitle}>Keebs Gallery</Text>
           <Text style={styles.headerSubtitle}>
             {galleryBuilds.length} build{galleryBuilds.length !== 1 ? 's' : ''} in the gallery
           </Text>
@@ -148,8 +166,41 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  switchContactHeader: {
+    height: 24,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 1,
+    elevation: 1,
+  },
+  contactLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg,
+    position: 'relative',
+  },
+  switchContact: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
+    opacity: 0.7,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+    elevation: 2,
+  },
   header: {
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
   headerTitle: {
