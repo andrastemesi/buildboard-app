@@ -5,9 +5,10 @@ import { useBuildLogs } from '../../context/BuildLogContext';
 import { useToast } from '../../context/ToastContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
+import VoteButton from '../../components/Shared/VoteButton';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
-  const { buildLogs, galleryBuilds, loading, deleteBuildLog } = useBuildLogs();
+  const { buildLogs, galleryBuilds, loading, deleteBuildLog, toggleVote } = useBuildLogs();
   const { showToast } = useToast();
   const { buildId } = route.params;
   
@@ -91,6 +92,19 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           <Text style={styles.title}>{build.name}</Text>
           <Text style={styles.date}>{formatDate(build.createdAt)}</Text>
         </LinearGradient>
+
+        {/* Vote Section - Only show for other users' builds */}
+        {!isOwnBuild && (
+          <View style={styles.voteSection}>
+            <VoteButton
+              voteCount={build.voteCount || 0}
+              isVoted={build.isVotedByUser || false}
+              onVote={() => toggleVote(buildId)}
+              size="large"
+              testID="build-vote-button"
+            />
+          </View>
+        )}
 
         {/* Photo Gallery */}
         <LinearGradient
@@ -258,6 +272,11 @@ const styles = StyleSheet.create({
   date: {
     ...typography.bodySmall,
     color: colors.textSecondary,
+  },
+  voteSection: {
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
+    marginHorizontal: spacing.md,
   },
   photoSection: {
     margin: spacing.md,

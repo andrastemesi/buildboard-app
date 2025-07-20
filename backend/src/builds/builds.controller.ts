@@ -9,8 +9,9 @@ export class BuildsController {
   constructor(private readonly buildsService: BuildsService) {}
 
   @Get('gallery')
-  getGallery() {
-    return this.buildsService.findAllPublic();
+  getGallery(@Request() req) {
+    const userId = req.user?.userId;
+    return this.buildsService.findAllPublic(userId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -58,5 +59,12 @@ export class BuildsController {
         }
         throw error;
     }
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/vote')
+  async toggleVote(@Param('id') id: string, @Request() req) {
+    const userId = req.user.userId;
+    return this.buildsService.toggleVote(+id, userId);
   }
 }

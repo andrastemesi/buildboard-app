@@ -10,6 +10,7 @@ const mockPrismaService = {
     create: jest.fn(),
     findMany: jest.fn(),
     findFirst: jest.fn(),
+    findUnique: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
   },
@@ -27,6 +28,11 @@ const mockPrismaService = {
   },
   keycaps: {
     findFirst: jest.fn(),
+  },
+  vote: {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    delete: jest.fn(),
   },
 };
 
@@ -72,6 +78,63 @@ describe('BuildsService', () => {
         },
       });
     });
+
+    it('should create a build with multiple component IDs', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Full Build', 
+        description: 'Complete build',
+        caseId: 1,
+        pcbId: 2,
+        plateId: 3,
+        switchesId: 4,
+        keycapsId: 5,
+        stabilizersId: 6
+      };
+      const userId = 1;
+      const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
+
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          ...createBuildDto,
+        },
+      });
+    });
+
+    it('should create a build with only custom components', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Custom Build', 
+        customCase: 'Custom Case',
+        customPcb: 'Custom PCB',
+        customPlate: 'Custom Plate',
+        customSwitches: 'Custom Switches',
+        customKeycaps: 'Custom Keycaps'
+      };
+      const userId = 1;
+      const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
+
+      // Mock that no components are found in catalog
+      mockPrismaService.case.findFirst.mockResolvedValue(null);
+      mockPrismaService.pcb.findFirst.mockResolvedValue(null);
+      mockPrismaService.plate.findFirst.mockResolvedValue(null);
+      mockPrismaService.switches.findFirst.mockResolvedValue(null);
+      mockPrismaService.keycaps.findFirst.mockResolvedValue(null);
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.case.findFirst).toHaveBeenCalled();
+      expect(prisma.pcb.findFirst).toHaveBeenCalled();
+      expect(prisma.plate.findFirst).toHaveBeenCalled();
+      expect(prisma.switches.findFirst).toHaveBeenCalled();
+      expect(prisma.keycaps.findFirst).toHaveBeenCalled();
+    });
   });
 
   describe('findAll', () => {
@@ -82,6 +145,24 @@ describe('BuildsService', () => {
 
       const result = await service.findAll(userId);
       expect(result).toEqual(expectedResult);
+      expect(prisma.build.findMany).toHaveBeenCalledWith({ 
+        where: { userId },
+        include: {
+          case: true,
+          pcb: true,
+          plate: true,
+          switches: true,
+          keycaps: true,
+        },
+      });
+    });
+
+    it('should return empty array when user has no builds', async () => {
+      const userId = 1;
+      mockPrismaService.build.findMany.mockResolvedValue([]);
+
+      const result = await service.findAll(userId);
+      expect(result).toEqual([]);
       expect(prisma.build.findMany).toHaveBeenCalledWith({ 
         where: { userId },
         include: {
@@ -143,7 +224,7 @@ describe('BuildsService', () => {
       expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
       expect(prisma.build.update).toHaveBeenCalledWith({ 
         where: { id: buildId }, 
-        data: updateBuildDto,
+        data: expect.objectContaining(updateBuildDto),
         include: {
           case: true,
           pcb: true,
@@ -162,6 +243,72 @@ describe('BuildsService', () => {
 
       await expect(service.update(buildId, userId, updateBuildDto)).rejects.toThrow(NotFoundException);
       expect(prisma.build.update).not.toHaveBeenCalled();
+    });
+
+    it('should update build and convert custom strings to IDs when components found', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const updateBuildDto: UpdateBuildDto = { 
+        customCase: 'Tofu60',
+        customSwitches: 'Gateron Yellow'
+      };
+      const existingBuild = { id: buildId, name: 'Old Name', userId };
+      const mockCase = { id: 1, name: 'Tofu60' };
+      const mockSwitches = { id: 2, name: 'Gateron Yellow' };
+      const updatedBuild = { 
+        ...existingBuild, 
+        ...updateBuildDto,
+        caseId: 1,
+        switchesId: 2,
+        customCase: null,
+        customSwitches: null
+      };
+
+      mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
+      mockPrismaService.case.findFirst.mockResolvedValue(mockCase);
+      mockPrismaService.switches.findFirst.mockResolvedValue(mockSwitches);
+      mockPrismaService.build.update.mockResolvedValue(updatedBuild);
+
+      const result = await service.update(buildId, userId, updateBuildDto);
+
+      expect(result).toEqual(updatedBuild);
+      expect(prisma.build.update).toHaveBeenCalledWith({
+        where: { id: buildId },
+        data: expect.objectContaining({
+          caseId: 1,
+          switchesId: 2,
+          customCase: null,
+          customSwitches: null,
+        }),
+        include: {
+          case: true,
+          pcb: true,
+          plate: true,
+          switches: true,
+          keycaps: true,
+        },
+      });
+    });
+
+    it('should update build with existing component IDs and not process them', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const updateBuildDto: UpdateBuildDto = { 
+        name: 'Updated Name',
+        caseId: 5, // Already has component ID
+        customCase: 'Some Case' // This should not override the caseId
+      };
+      const existingBuild = { id: buildId, name: 'Old Name', userId };
+      const updatedBuild = { ...existingBuild, ...updateBuildDto };
+
+      mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
+      mockPrismaService.build.update.mockResolvedValue(updatedBuild);
+
+      const result = await service.update(buildId, userId, updateBuildDto);
+
+      expect(result).toEqual(updatedBuild);
+      // Should not call case.findFirst because caseId is already provided
+      expect(prisma.case.findFirst).not.toHaveBeenCalled();
     });
   });
 
@@ -187,6 +334,18 @@ describe('BuildsService', () => {
       mockPrismaService.build.findFirst.mockResolvedValue(null);
 
       await expect(service.remove(buildId, userId)).rejects.toThrow(NotFoundException);
+      expect(prisma.build.delete).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException if build belongs to different user', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const differentUserId = 2;
+      // Build exists but belongs to different user
+      mockPrismaService.build.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove(buildId, userId)).rejects.toThrow(NotFoundException);
+      expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
       expect(prisma.build.delete).not.toHaveBeenCalled();
     });
   });
@@ -323,6 +482,449 @@ describe('BuildsService', () => {
           description: 'Test Description',
         },
       });
+    });
+
+    it('should handle all component types conversion', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Multi Component Build',
+        customCase: 'Tofu60',
+        customPcb: 'DZ60',
+        customPlate: 'Aluminum Plate',
+        customSwitches: 'Gateron Yellow',
+        customKeycaps: 'GMK Olivia'
+      };
+      const userId = 1;
+
+      // Mock all components found in catalog
+      mockPrismaService.case.findFirst.mockResolvedValue({ id: 1, name: 'Tofu60' });
+      mockPrismaService.pcb.findFirst.mockResolvedValue({ id: 2, name: 'DZ60' });
+      mockPrismaService.plate.findFirst.mockResolvedValue({ id: 3, name: 'Aluminum Plate' });
+      mockPrismaService.switches.findFirst.mockResolvedValue({ id: 4, name: 'Gateron Yellow' });
+      mockPrismaService.keycaps.findFirst.mockResolvedValue({ id: 5, name: 'GMK Olivia' });
+
+      const expectedResult = { 
+        id: 1, 
+        userId,
+        name: 'Multi Component Build',
+        caseId: 1,
+        pcbId: 2,
+        plateId: 3,
+        switchesId: 4,
+        keycapsId: 5,
+        createdAt: new Date(), 
+        updatedAt: new Date() 
+      };
+
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          userId,
+          name: 'Multi Component Build',
+          caseId: 1,
+          pcbId: 2,
+          plateId: 3,
+          switchesId: 4,
+          keycapsId: 5,
+        }),
+      });
+    });
+
+    it('should handle empty custom strings gracefully', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Test Build',
+        customCase: '',
+        customPcb: '   ',
+        customSwitches: undefined,
+      };
+      const userId = 1;
+      const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
+
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      // Should not call findFirst for empty/null/undefined custom strings
+      expect(prisma.case.findFirst).not.toHaveBeenCalled();
+      expect(prisma.pcb.findFirst).not.toHaveBeenCalled();
+      expect(prisma.switches.findFirst).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findAllPublic', () => {
+    it('should return all builds with vote counts and user vote status when user is authenticated', async () => {
+      const userId = 1;
+      const mockBuilds = [
+        {
+          id: 1,
+          name: 'Test Build',
+          user: { id: 2, username: 'builder1' },
+          _count: { votes: 5 },
+          votes: [{ id: 1 }], // User has voted
+        },
+        {
+          id: 2,
+          name: 'Another Build',
+          user: { id: 3, username: 'builder2' },
+          _count: { votes: 2 },
+          votes: [], // User hasn't voted
+        },
+      ];
+
+      const expectedResult = [
+        {
+          id: 1,
+          name: 'Test Build',
+          user: { id: 2, username: 'builder1' },
+          voteCount: 5,
+          isVotedByUser: true,
+          votes: undefined,
+          _count: undefined,
+        },
+        {
+          id: 2,
+          name: 'Another Build',
+          user: { id: 3, username: 'builder2' },
+          voteCount: 2,
+          isVotedByUser: false,
+          votes: undefined,
+          _count: undefined,
+        },
+      ];
+
+      mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
+
+      const result = await service.findAllPublic(userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.build.findMany).toHaveBeenCalledWith({
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+            },
+          },
+          _count: {
+            select: {
+              votes: true,
+            },
+          },
+          votes: {
+            where: {
+              userId,
+            },
+            select: {
+              id: true,
+            },
+          },
+        },
+      });
+    });
+
+    it('should return all builds with vote counts when user is not authenticated', async () => {
+      const mockBuilds = [
+        {
+          id: 1,
+          name: 'Test Build',
+          user: { id: 2, username: 'builder1' },
+          _count: { votes: 5 },
+        },
+      ];
+
+      const expectedResult = [
+        {
+          id: 1,
+          name: 'Test Build',
+          user: { id: 2, username: 'builder1' },
+          voteCount: 5,
+          isVotedByUser: false,
+          votes: undefined,
+          _count: undefined,
+        },
+      ];
+
+      mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
+
+      const result = await service.findAllPublic();
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.build.findMany).toHaveBeenCalledWith({
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+            },
+          },
+          _count: {
+            select: {
+              votes: true,
+            },
+          },
+          votes: false,
+        },
+      });
+    });
+  });
+
+  describe('toggleVote', () => {
+    it('should add vote when user has not voted yet', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const mockBuild = { id: buildId, name: 'Test Build' };
+      const mockVote = { id: 1, userId, buildId };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.vote.findUnique.mockResolvedValue(null); // No existing vote
+      mockPrismaService.vote.create.mockResolvedValue(mockVote);
+
+      const result = await service.toggleVote(buildId, userId);
+
+      expect(result).toEqual({ voted: true, message: 'Vote added' });
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ where: { id: buildId } });
+      expect(prisma.vote.findUnique).toHaveBeenCalledWith({
+        where: {
+          userId_buildId: {
+            userId,
+            buildId,
+          },
+        },
+      });
+      expect(prisma.vote.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          buildId,
+        },
+      });
+    });
+
+    it('should remove vote when user has already voted', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const mockBuild = { id: buildId, name: 'Test Build' };
+      const mockExistingVote = { id: 1, userId, buildId };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.vote.findUnique.mockResolvedValue(mockExistingVote);
+      mockPrismaService.vote.delete.mockResolvedValue(mockExistingVote);
+
+      const result = await service.toggleVote(buildId, userId);
+
+      expect(result).toEqual({ voted: false, message: 'Vote removed' });
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ where: { id: buildId } });
+      expect(prisma.vote.findUnique).toHaveBeenCalledWith({
+        where: {
+          userId_buildId: {
+            userId,
+            buildId,
+          },
+        },
+      });
+      expect(prisma.vote.delete).toHaveBeenCalledWith({
+        where: {
+          userId_buildId: {
+            userId,
+            buildId,
+          },
+        },
+      });
+    });
+
+    it('should throw NotFoundException when build does not exist', async () => {
+      const buildId = 999;
+      const userId = 1;
+
+      mockPrismaService.build.findUnique.mockResolvedValue(null);
+
+      await expect(service.toggleVote(buildId, userId)).rejects.toThrow(NotFoundException);
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ where: { id: buildId } });
+      expect(prisma.vote.findUnique).not.toHaveBeenCalled();
+      expect(prisma.vote.create).not.toHaveBeenCalled();
+      expect(prisma.vote.delete).not.toHaveBeenCalled();
+    });
+
+    it('should handle database errors gracefully', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const mockBuild = { id: buildId, name: 'Test Build' };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.vote.findUnique.mockResolvedValue(null);
+      mockPrismaService.vote.create.mockRejectedValue(new Error('Database error'));
+
+      await expect(service.toggleVote(buildId, userId)).rejects.toThrow('Database error');
+    });
+
+    it('should handle vote deletion errors gracefully', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const mockBuild = { id: buildId, name: 'Test Build' };
+      const mockExistingVote = { id: 1, userId, buildId };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.vote.findUnique.mockResolvedValue(mockExistingVote);
+      mockPrismaService.vote.delete.mockRejectedValue(new Error('Delete failed'));
+
+      await expect(service.toggleVote(buildId, userId)).rejects.toThrow('Delete failed');
+    });
+  });
+
+  describe('processComponentIds (private method coverage)', () => {
+    it('should process PCB components correctly', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'PCB Test Build',
+        customPcb: 'DZ60'
+      };
+      const userId = 1;
+      const mockPcb = { id: 1, name: 'DZ60' };
+
+      mockPrismaService.pcb.findFirst.mockResolvedValue(mockPcb);
+      mockPrismaService.build.create.mockResolvedValue({ id: 1, pcbId: 1 });
+
+      await service.create(createBuildDto, userId);
+
+      expect(prisma.pcb.findFirst).toHaveBeenCalledWith({
+        where: {
+          name: {
+            equals: 'DZ60',
+            mode: 'insensitive',
+          },
+        },
+      });
+    });
+
+    it('should process plate components correctly', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Plate Test Build',
+        customPlate: 'Aluminum Plate'
+      };
+      const userId = 1;
+      const mockPlate = { id: 1, name: 'Aluminum Plate' };
+
+      mockPrismaService.plate.findFirst.mockResolvedValue(mockPlate);
+      mockPrismaService.build.create.mockResolvedValue({ id: 1, plateId: 1 });
+
+      await service.create(createBuildDto, userId);
+
+      expect(prisma.plate.findFirst).toHaveBeenCalledWith({
+        where: {
+          name: {
+            equals: 'Aluminum Plate',
+            mode: 'insensitive',
+          },
+        },
+      });
+    });
+
+    it('should process keycaps components correctly', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Keycaps Test Build',
+        customKeycaps: 'GMK Olivia'
+      };
+      const userId = 1;
+      const mockKeycaps = { id: 1, name: 'GMK Olivia' };
+
+      mockPrismaService.keycaps.findFirst.mockResolvedValue(mockKeycaps);
+      mockPrismaService.build.create.mockResolvedValue({ id: 1, keycapsId: 1 });
+
+      await service.create(createBuildDto, userId);
+
+      expect(prisma.keycaps.findFirst).toHaveBeenCalledWith({
+        where: {
+          name: {
+            equals: 'GMK Olivia',
+            mode: 'insensitive',
+          },
+        },
+      });
+    });
+
+    it('should handle components with whitespace trimming', async () => {
+      const createBuildDto: CreateBuildDto = { 
+        name: 'Whitespace Test Build',
+        customCase: '  Tofu60  '
+      };
+      const userId = 1;
+      const mockCase = { id: 1, name: 'Tofu60' };
+
+      mockPrismaService.case.findFirst.mockResolvedValue(mockCase);
+      mockPrismaService.build.create.mockResolvedValue({ id: 1, caseId: 1 });
+
+      await service.create(createBuildDto, userId);
+
+      expect(prisma.case.findFirst).toHaveBeenCalledWith({
+        where: {
+          name: {
+            equals: 'Tofu60',
+            mode: 'insensitive',
+          },
+        },
+      });
+    });
+  });
+
+  describe('error handling and edge cases', () => {
+    it('should handle Prisma errors during build creation', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'Test Build' };
+      const userId = 1;
+
+      mockPrismaService.build.create.mockRejectedValue(new Error('Database constraint violation'));
+
+      await expect(service.create(createBuildDto, userId)).rejects.toThrow('Database constraint violation');
+    });
+
+    it('should handle Prisma errors during build update', async () => {
+      const buildId = 1;
+      const userId = 1;
+      const updateBuildDto: UpdateBuildDto = { name: 'Updated Name' };
+      const existingBuild = { id: buildId, name: 'Old Name', userId };
+
+      mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
+      mockPrismaService.build.update.mockRejectedValue(new Error('Update failed'));
+
+      await expect(service.update(buildId, userId, updateBuildDto)).rejects.toThrow('Update failed');
+    });
+
+    it('should handle empty findAllPublic result', async () => {
+      mockPrismaService.build.findMany.mockResolvedValue([]);
+
+      const result = await service.findAllPublic();
+
+      expect(result).toEqual([]);
+      expect(prisma.build.findMany).toHaveBeenCalled();
+    });
+
+    it('should handle findAllPublic with malformed vote data', async () => {
+      const mockBuilds = [
+        {
+          id: 1,
+          name: 'Test Build',
+          user: { id: 2, username: 'builder1' },
+          _count: { votes: null }, // Malformed count
+          votes: [], // Empty votes array instead of undefined
+        },
+      ];
+
+      mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
+
+      const result = await service.findAllPublic(1);
+
+      expect(result).toEqual([
+        {
+          id: 1,
+          name: 'Test Build',
+          user: { id: 2, username: 'builder1' },
+          voteCount: null,
+          isVotedByUser: false,
+          votes: undefined,
+          _count: undefined,
+        },
+      ]);
     });
   });
 }); 

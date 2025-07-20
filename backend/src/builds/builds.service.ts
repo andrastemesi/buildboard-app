@@ -159,7 +159,80 @@ export class BuildsService {
     });
   }
 
-  findAllPublic() {
-    return this.prisma.build.findMany();
+  async findAllPublic(userId?: number) {
+    const builds = await this.prisma.build.findMany({
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+          },
+        },
+        _count: {
+          select: {
+            votes: true,
+          },
+        },
+        votes: userId ? {
+          where: {
+            userId,
+          },
+          select: {
+            id: true,
+          },
+        } : false,
+      },
+    });
+
+    return builds.map(build => ({
+      ...build,
+      voteCount: build._count.votes,
+      isVotedByUser: userId ? (build.votes && build.votes.length > 0) : false,
+      votes: undefined,
+      _count: undefined,
+    }));
+  }
+
+  async toggleVote(buildId: number, userId: number) {
+    // Check if build exists
+    const build = await this.prisma.build.findUnique({
+      where: { id: buildId },
+    });
+
+    if (!build) {
+      throw new NotFoundException('Build not found');
+    }
+
+    // Check if user already voted
+    const existingVote = await this.prisma.vote.findUnique({
+      where: {
+        userId_buildId: {
+          userId,
+          buildId,
+        },
+      },
+    });
+
+    if (existingVote) {
+      // Remove vote
+      await this.prisma.vote.delete({
+        where: {
+          userId_buildId: {
+            userId,
+            buildId,
+          },
+        },
+      });
+      return { voted: false, message: 'Vote removed' };
+    } else {
+      // Add vote
+      await this.prisma.vote.create({
+        data: {
+          userId,
+          buildId,
+        },
+      });
+      return { voted: true, message: 'Vote added' };
+    }
   }
 }

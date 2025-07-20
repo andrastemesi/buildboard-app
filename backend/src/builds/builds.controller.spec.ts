@@ -10,9 +10,11 @@ import { NotFoundException } from '@nestjs/common';
 const mockBuildsService = {
   create: jest.fn(),
   findAll: jest.fn(),
+  findAllPublic: jest.fn(),
   findOne: jest.fn(),
   update: jest.fn(),
   remove: jest.fn(),
+  toggleVote: jest.fn(),
 };
 
 const mockJwtAuthGuard = {
@@ -124,5 +126,69 @@ describe('BuildsController', () => {
   
         await expect(controller.remove('1', req)).rejects.toThrow(NotFoundException);
       });
+  });
+
+  describe('getGallery', () => {
+    it('should return gallery builds for authenticated user', async () => {
+      const req = { user: { userId: 1 } };
+      const result = [
+        {
+          id: 1,
+          name: 'Test Build',
+          user: { id: 2, username: 'builder1' },
+          voteCount: 5,
+          isVotedByUser: true,
+        },
+      ];
+      mockBuildsService.findAllPublic.mockResolvedValue(result);
+
+      expect(await controller.getGallery(req)).toBe(result);
+      expect(service.findAllPublic).toHaveBeenCalledWith(req.user.userId);
+    });
+
+    it('should return gallery builds for unauthenticated user', async () => {
+      const req = {};
+      const result = [
+        {
+          id: 1,
+          name: 'Test Build',
+          user: { id: 2, username: 'builder1' },
+          voteCount: 5,
+          isVotedByUser: false,
+        },
+      ];
+      mockBuildsService.findAllPublic.mockResolvedValue(result);
+
+      expect(await controller.getGallery(req)).toBe(result);
+      expect(service.findAllPublic).toHaveBeenCalledWith(undefined);
+    });
+  });
+
+  describe('toggleVote', () => {
+    it('should add vote for a build', async () => {
+      const req = { user: { userId: 1 } };
+      const result = { voted: true, message: 'Vote added' };
+      mockBuildsService.toggleVote.mockResolvedValue(result);
+
+      expect(await controller.toggleVote('1', req)).toBe(result);
+      expect(service.toggleVote).toHaveBeenCalledWith(1, req.user.userId);
+    });
+
+    it('should remove vote for a build', async () => {
+      const req = { user: { userId: 1 } };
+      const result = { voted: false, message: 'Vote removed' };
+      mockBuildsService.toggleVote.mockResolvedValue(result);
+
+      expect(await controller.toggleVote('1', req)).toBe(result);
+      expect(service.toggleVote).toHaveBeenCalledWith(1, req.user.userId);
+    });
+
+    it('should throw NotFoundException if build does not exist', async () => {
+      const req = { user: { userId: 1 } };
+      mockBuildsService.toggleVote.mockRejectedValue(new NotFoundException('Build not found'));
+
+      await expect(controller.toggleVote('999', req)).rejects.toThrow(NotFoundException);
+      expect(service.toggleVote).toHaveBeenCalledWith(999, req.user.userId);
+    });
   });
 }); 

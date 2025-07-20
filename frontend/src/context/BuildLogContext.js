@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext } from 'react';
 import { getMyBuilds, getGalleryBuilds, createBuild, updateBuild, deleteBuild as apiDeleteBuild } from '../api/builds';
+import { voteAPI } from '../api/vote';
 import { useToast } from './ToastContext';
 
 export const BuildLogContext = createContext();
@@ -75,6 +76,44 @@ export function BuildLogProvider({ children }) {
     }
   };
 
+  const toggleVote = async (buildId) => {
+    // Optimistically update the UI
+    const updateBuildVote = (builds, buildId, isAdding) => {
+      return builds.map(build => {
+        if (build.id === buildId) {
+          return {
+            ...build,
+            voteCount: isAdding ? (build.voteCount || 0) + 1 : Math.max((build.voteCount || 0) - 1, 0),
+            isVotedByUser: isAdding,
+          };
+        }
+        return build;
+      });
+    };
+
+    // Find current vote status
+    const currentBuild = galleryBuilds.find(build => build.id === buildId) || buildLogs.find(build => build.id === buildId);
+    const wasVoted = currentBuild?.isVotedByUser || false;
+    const isAdding = !wasVoted;
+
+    // Optimistic update
+    setGalleryBuilds(prev => updateBuildVote(prev, buildId, isAdding));
+    setBuildLogs(prev => updateBuildVote(prev, buildId, isAdding));
+
+    try {
+      const result = await voteAPI.toggleVote(buildId);
+      // If the API response doesn't match our optimistic update, correct it
+      if (result.voted !== isAdding) {
+        setGalleryBuilds(prev => updateBuildVote(prev, buildId, result.voted));
+        setBuildLogs(prev => updateBuildVote(prev, buildId, result.voted));
+      }
+    } catch (error) {
+      // Rollback optimistic update on error
+      setGalleryBuilds(prev => updateBuildVote(prev, buildId, wasVoted));
+      setBuildLogs(prev => updateBuildVote(prev, buildId, wasVoted));
+    }
+  };
+
   return (
     <BuildLogContext.Provider
       value={{
@@ -86,6 +125,7 @@ export function BuildLogProvider({ children }) {
         addBuildLog,
         editBuildLog,
         deleteBuildLog,
+        toggleVote,
       }}
     >
       {children}

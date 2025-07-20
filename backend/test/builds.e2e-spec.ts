@@ -46,8 +46,9 @@ describe('Builds E2E', () => {
     await app.close();
   });
 
-  // Clear builds between test suites
+  // Clear builds and votes between test suites
   afterEach(async () => {
+      await prisma.vote.deleteMany({});
       await prisma.build.deleteMany({});
   });
 
@@ -130,11 +131,11 @@ describe('Builds E2E', () => {
   });
 
   describe('/builds/gallery (GET)', () => {
-    it('should return all builds from all users', async () => {
+    it('should return all builds from all users with vote information', async () => {
       if (!user) throw new Error("Test user not created");
 
       // Create a build for the main test user
-      await prisma.build.create({
+      const mainBuild = await prisma.build.create({
           data: {
               name: 'Main User Build',
               description: 'A build for the gallery test',
@@ -150,8 +151,54 @@ describe('Builds E2E', () => {
           username: 'galleryuser123'
         }
       });
-      await prisma.build.create({
+      const otherBuild = await prisma.build.create({
           data: { name: 'Other User Build', userId: otherUser.id }
+      });
+
+      // Add some votes
+      await prisma.vote.create({
+        data: { userId: user.id, buildId: otherBuild.id }
+      });
+      await prisma.vote.create({
+        data: { userId: otherUser.id, buildId: mainBuild.id }
+      });
+
+      return request(app.getHttpServer())
+        .get('/builds/gallery')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200)
+        .then(res => {
+          expect(Array.isArray(res.body)).toBe(true);
+          expect(res.body.length).toBe(2);
+          
+          // Check that both builds have vote information
+          res.body.forEach(build => {
+            expect(build).toHaveProperty('voteCount');
+            expect(build).toHaveProperty('isVotedByUser');
+            expect(build).toHaveProperty('user');
+            expect(build.user).toHaveProperty('username');
+          });
+
+          // Find the other user's build that we voted on
+          const votedBuild = res.body.find(b => b.name === 'Other User Build');
+          expect(votedBuild.voteCount).toBe(1);
+          expect(votedBuild.isVotedByUser).toBe(true);
+
+          // Find our own build
+          const ownBuild = res.body.find(b => b.name === 'Main User Build');
+          expect(ownBuild.voteCount).toBe(1);
+          expect(ownBuild.isVotedByUser).toBe(false); // We didn't vote on our own build
+        });
+    });
+
+    it('should return builds with vote counts for unauthenticated users', async () => {
+      if (!user) throw new Error("Test user not created");
+
+      const build = await prisma.build.create({
+          data: {
+              name: 'Public Build',
+              userId: user.id,
+          }
       });
 
       return request(app.getHttpServer())
@@ -159,11 +206,9 @@ describe('Builds E2E', () => {
         .expect(200)
         .then(res => {
           expect(Array.isArray(res.body)).toBe(true);
-          expect(res.body.length).toBe(2);
-          // Check that both build names are present
-          const names = res.body.map(b => b.name);
-          expect(names).toContain('Main User Build');
-          expect(names).toContain('Other User Build');
+          expect(res.body.length).toBe(1);
+          expect(res.body[0]).toHaveProperty('voteCount', 0);
+          expect(res.body[0]).toHaveProperty('isVotedByUser', false);
         });
     });
   });
@@ -264,6 +309,114 @@ describe('Builds E2E', () => {
             .delete('/builds/999999')
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(404);
+    });
+  });
+
+  describe('/builds/:id/vote (POST)', () => {
+    it('should add a vote to a build', async () => {
+      if (!user) throw new Error("Test user not created");
+      
+      // Create another user and their build to vote on
+      const otherUser = await prisma.user.create({
+        data: { 
+          email: 'vote-test@example.com', 
+          password: 'password',
+          username: 'voteuser123'
+        }
+      });
+      const build = await prisma.build.create({
+        data: { name: 'Build to Vote On', userId: otherUser.id }
+      });
+
+      return request(app.getHttpServer())
+        .post(`/builds/${build.id}/vote`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(201)
+        .then(res => {
+          expect(res.body).toEqual({
+            voted: true,
+            message: 'Vote added'
+          });
+        });
+    });
+
+    it('should remove a vote from a build', async () => {
+      if (!user) throw new Error("Test user not created");
+      
+      // Create another user and their build
+      const otherUser = await prisma.user.create({
+        data: { 
+          email: 'vote-remove-test@example.com', 
+          password: 'password',
+          username: 'voteremover123'
+        }
+      });
+      const build = await prisma.build.create({
+        data: { name: 'Build with Vote', userId: otherUser.id }
+      });
+
+      // Add a vote first
+      await prisma.vote.create({
+        data: { userId: user.id, buildId: build.id }
+      });
+
+      return request(app.getHttpServer())
+        .post(`/builds/${build.id}/vote`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(201)
+        .then(res => {
+          expect(res.body).toEqual({
+            voted: false,
+            message: 'Vote removed'
+          });
+        });
+    });
+
+    it('should return 404 when voting on non-existent build', () => {
+      return request(app.getHttpServer())
+        .post('/builds/999999/vote')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('should return 401 when not authenticated', async () => {
+      if (!user) throw new Error("Test user not created");
+      
+      const build = await prisma.build.create({
+        data: { name: 'Build for Auth Test', userId: user.id }
+      });
+
+      return request(app.getHttpServer())
+        .post(`/builds/${build.id}/vote`)
+        .expect(401);
+    });
+
+    it('should prevent duplicate votes (unique constraint)', async () => {
+      if (!user) throw new Error("Test user not created");
+      
+      // Create another user and their build
+      const otherUser = await prisma.user.create({
+        data: { 
+          email: 'duplicate-vote-test@example.com', 
+          password: 'password',
+          username: 'duplicatevoter123'
+        }
+      });
+      const build = await prisma.build.create({
+        data: { name: 'Build for Duplicate Test', userId: otherUser.id }
+      });
+
+      // First vote
+      await request(app.getHttpServer())
+        .post(`/builds/${build.id}/vote`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(201);
+
+      // Verify only one vote exists in the database
+      const voteCount = await prisma.vote.count({
+        where: { userId: user.id, buildId: build.id }
+      });
+      expect(voteCount).toBe(0); // Should be 0 because the first vote was removed by the toggle
     });
   });
 

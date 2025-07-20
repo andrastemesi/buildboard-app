@@ -49,6 +49,11 @@ export default function GalleryScreen({ navigation }) {
               <Text style={styles.overlayText}>View Details</Text>
             </View>
           </LinearGradient>
+          <View style={styles.voteCountBadge}>
+            <Text style={styles.voteCountText}>
+              {item.voteCount || 0} ❤️
+            </Text>
+          </View>
           <View style={styles.photoCountBadge}>
             <Text style={styles.photoCountText}>
               {item.photos?.length || 0} 📸
@@ -249,6 +254,20 @@ const styles = StyleSheet.create({
   overlayText: {
     color: colors.textPrimary,
     ...typography.bodySmall,
+    fontWeight: '600',
+  },
+  voteCountBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.full,
+  },
+  voteCountText: {
+    ...typography.caption,
+    color: colors.textSecondary,
     fontWeight: '600',
   },
   photoCountBadge: {
