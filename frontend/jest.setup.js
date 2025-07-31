@@ -65,6 +65,15 @@ jest.mock('react-native', () => ({
   ScrollView: 'ScrollView',
   Image: 'Image',
   TextInput: 'TextInput',
+  Switch: ({ value, onValueChange, testID, accessibilityRole }) => {
+    const React = require('react');
+    return React.createElement('button', { 
+      testID: testID,
+      role: accessibilityRole || 'switch',
+      'data-value': value,
+      onPress: () => onValueChange && onValueChange(!value),
+    }, `Switch-${value ? 'on' : 'off'}`);
+  },
   ActivityIndicator: ({ size, testID }) => {
     const React = require('react');
     return React.createElement('Text', { testID: testID || 'activity-indicator' }, `ActivityIndicator-${size}`);

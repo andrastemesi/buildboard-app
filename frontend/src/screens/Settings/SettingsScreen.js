@@ -209,6 +209,7 @@ const SettingsScreen = () => {
                   <Text style={styles.toggleSubtitle}>Latest gear & community news</Text>
                 </View>
                 <Switch
+                  testID="marketing-toggle"
                   value={promotionalEmails}
                   onValueChange={handleMarketingToggle}
                   trackColor={{ false: colors.surfaceTertiary, true: colors.primary + '40' }}
@@ -330,8 +331,8 @@ const styles = StyleSheet.create({
   emailText: {
     ...typography.caption,
     color: colors.textTertiary,
-    fontSize: 10,
-    opacity: 0.7,
+    fontSize: 11,
+    opacity: 1,
     textAlign: 'right',
     alignSelf: 'flex-end',
   },
