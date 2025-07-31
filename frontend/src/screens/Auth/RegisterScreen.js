@@ -5,6 +5,7 @@ import AuthScreen from '../../components/Auth/AuthScreen';
 import AuthTextInput from '../../components/Auth/AuthTextInput';
 import AuthButton from '../../components/Auth/AuthButton';
 import AuthSwitchButton from '../../components/Auth/AuthSwitchButton';
+import { Keyboard } from 'react-native';
 
 const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -13,6 +14,7 @@ const RegisterScreen = ({ navigation }) => {
   const { showToast } = useToast();
 
   const handleRegister = async () => {
+    Keyboard.dismiss();
     try {
       await register(email, password);
       showToast('Welcome to Buildboard!', 'success');
@@ -37,6 +39,7 @@ const RegisterScreen = ({ navigation }) => {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        autoCapitalize="none"
       />
       <AuthButton title="Register" onPress={handleRegister} />
       <AuthSwitchButton

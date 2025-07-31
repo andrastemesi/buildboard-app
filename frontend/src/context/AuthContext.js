@@ -49,7 +49,7 @@ export const AuthProvider = ({ children }) => {
         throw new Error('Invalid email or password.');
       }
       if (error.response && error.response.status === 400) {
-        throw new Error(error.response.data.message.join('\n'));
+        throw new Error(error.response.data.message[0]);
       }
       throw new Error('An unexpected error occurred.');
     }
@@ -65,7 +65,7 @@ export const AuthProvider = ({ children }) => {
         throw new Error('An account with this email already exists.');
       }
       if (error.response && error.response.status === 400) {
-        throw new Error(error.response.data.message.join('\n'));
+        throw new Error(error.response.data.message[0]);
       }
       throw new Error('An unexpected error occurred.');
     }
@@ -125,4 +125,10 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};

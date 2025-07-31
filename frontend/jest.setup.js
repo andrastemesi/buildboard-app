@@ -77,6 +77,9 @@ jest.mock('react-native', () => ({
       return { width: 0, height: 0 };
     }),
   },
+  Keyboard: {
+    dismiss: jest.fn(),
+  },
   Alert: { alert: jest.fn() },
 }));
 

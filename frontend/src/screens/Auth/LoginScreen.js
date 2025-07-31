@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Keyboard } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthScreen from '../../components/Auth/AuthScreen';
@@ -13,6 +14,7 @@ const LoginScreen = ({ navigation }) => {
   const { showToast } = useToast();
 
   const handleLogin = async () => {
+    Keyboard.dismiss();
     try {
       await login(email, password);
     } catch (error) {
@@ -36,6 +38,7 @@ const LoginScreen = ({ navigation }) => {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        autoCapitalize="none"
       />
       <AuthButton title="Login" onPress={handleLogin} />
       <AuthSwitchButton
