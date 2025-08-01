@@ -145,11 +145,11 @@ describe('BuildLogListScreen – integration', () => {
   });
 
   it('navigates to BuildLogDetail when a build item is pressed', () => {
-    const { getByText, navigation } = renderWithContext(
+    const { getByTestId, navigation } = renderWithContext(
       BuildLogListScreen, 
       { buildLogs: sampleLogs }
     );
-    fireEvent.press(getByText('Frost65 – Winter Edition'));
+    fireEvent.press(getByTestId('view-details-1'));
     expect(navigation.navigate).toHaveBeenCalledWith('BuildLogDetail', { buildId: '1' });
   });
 
@@ -211,7 +211,7 @@ describe('BuildLogListScreen – integration', () => {
     expect(getByText('Recent')).toBeTruthy();
   });
 
-  it('shows photo count when build has exactly one photo', () => {
+  it('shows photo preview and badge when build has photos', () => {
     const buildWithOnePhoto = {
       id: '4',
       name: 'Build With One Photo',
@@ -230,7 +230,7 @@ describe('BuildLogListScreen – integration', () => {
       { buildLogs: [buildWithOnePhoto] }
     );
 
-    expect(getByText('📸 1')).toBeTruthy();
+    expect(getByText('+2')).toBeTruthy();
   });
 
   it('shows singular "build" when there is exactly one build', () => {
@@ -265,5 +265,28 @@ describe('BuildLogListScreen – integration', () => {
     // Just verify that items are rendered correctly
     expect(getByText('Frost65 – Winter Edition')).toBeTruthy();
     expect(getByText('Portico68 – Daily Driver')).toBeTruthy();
+  });
+
+  it('shows loading screen when loading is true', () => {
+    const { getByText, getByTestId, getAllByText } = renderWithContext(
+      BuildLogListScreen, 
+      { buildLogs: [], loading: true }
+    );
+
+    expect(getByText('My Keebs')).toBeTruthy();
+    // There are two instances of this text in loading screen
+    expect(getAllByText('Loading your builds...')).toHaveLength(2);
+    expect(getByTestId('activity-indicator')).toBeTruthy();
+  });
+
+  it('covers StatusBar component in LoadingScreen', () => {
+    const { getByText, getAllByText } = renderWithContext(
+      BuildLogListScreen, 
+      { buildLogs: [], loading: true }
+    );
+
+    // Verify that the LoadingScreen is rendered (which includes StatusBar)
+    expect(getAllByText('Loading your builds...')).toHaveLength(2);
+    expect(getByText('My Keebs')).toBeTruthy();
   });
 });

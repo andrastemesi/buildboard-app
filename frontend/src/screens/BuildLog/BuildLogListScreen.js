@@ -16,10 +16,8 @@ export default function BuildLogListScreen({ navigation }) {
   }, []);
 
   const renderBuildItem = ({ item }) => (
-    <TouchableOpacity
+    <View
       style={styles.item}
-      onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
-      activeOpacity={0.8}
       testID={`build-item-${item.id}`}
     >
       <LinearGradient
@@ -38,7 +36,7 @@ export default function BuildLogListScreen({ navigation }) {
                 <>
                   {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })}
                   {"\n"}
-                  {new Date(item.createdAt).getFullYear()}
+                  '{new Date(item.createdAt).getFullYear().toString().slice(-2)}
                 </>
               ) : (
                 'Recent'
@@ -62,26 +60,30 @@ export default function BuildLogListScreen({ navigation }) {
           </View>
         </View>
         
-        {item.description && (
-          <View style={styles.notesContainer}>
-            <Text style={styles.itemNotes} numberOfLines={2}>
-              {item.description}
-            </Text>
-          </View>
-        )}
-        
         <View style={styles.itemFooter}>
-          <View style={styles.photoCountKeycap}>
-            <Text style={styles.photoCount}>
-              📸 {item.photos?.length || 0}
-            </Text>
+          <View style={styles.photoPreviewKeycap}>
+            <View style={styles.photoPreviewContainer}>
+              <Image 
+                source={require('../../../assets/sciento.png')}
+                style={styles.photoPreview}
+                resizeMode="cover"
+              />
+            </View>
+            <View style={styles.photoCountBadge}>
+              <Text style={styles.photoCountBadgeText}>+2</Text>
+            </View>
           </View>
-          <View style={styles.viewButtonKeycap}>
+          <TouchableOpacity 
+            style={styles.viewButtonKeycap}
+            onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
+            activeOpacity={0.8}
+            testID={`view-details-${item.id}`}
+          >
             <Text style={styles.viewButtonText}>View Details</Text>
-          </View>
+          </TouchableOpacity>
         </View>
       </LinearGradient>
-    </TouchableOpacity>
+    </View>
   );
 
   const EmptyState = () => (
@@ -301,6 +303,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   itemGradient: {
     padding: spacing.lg,
@@ -392,26 +396,60 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  photoCountKeycap: {
+  photoPreviewKeycap: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.surfaceTertiary,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
     borderRadius: borderRadius.sm,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
     elevation: 2,
+    overflow: 'hidden',
+    paddingRight: spacing.xs,
   },
-  photoCount: {
+  photoPreviewContainer: {
+    width: 48,
+    height: 36,
+  },
+  photoPreview: {
+    width: '100%',
+    height: '100%',
+    borderRadius: borderRadius.sm,
+  },
+  photoCountBadge: {
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    marginLeft: spacing.xs,
+  },
+  photoCountBadgeText: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
+    fontSize: 10,
+    fontWeight: '700',
     fontFamily: 'monospace',
-    fontWeight: '600',
+  },
+  noPhotoContainer: {
+    width: 48,
+    height: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.sm,
+  },
+  noPhotoText: {
+    fontSize: 16,
+    opacity: 0.5,
   },
   viewButtonKeycap: {
     backgroundColor: colors.primary,

@@ -10,7 +10,8 @@ import UserChip from '../../components/Shared/UserChip';
 
 const numColumns = 2;
 const screenWidth = Dimensions.get('window').width;
-const imageSize = (screenWidth - 24) / numColumns; // 24 = padding + margins
+const imageWidth = (screenWidth - 24) / numColumns; // 24 = padding + margins
+const imageHeight = (imageWidth * 3) / 4; // 4:3 aspect ratio
 
 export default function GalleryScreen({ navigation }) {
   const { galleryBuilds, loading, fetchGalleryBuilds } = useBuildLogs();
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
     margin: spacing.xs,
     borderRadius: 24,
     overflow: 'hidden',
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
@@ -237,15 +238,15 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   itemGradient: {
-    borderRadius: 22,
+    borderRadius: 23,
     overflow: 'hidden',
   },
   imageContainer: {
     position: 'relative',
     width: '100%',
-    height: imageSize,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    height: imageHeight,
+    borderTopLeftRadius: 23,
+    borderTopRightRadius: 23,
     overflow: 'hidden',
   },
   image: {
@@ -297,7 +298,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
     paddingVertical: 2,
     borderRadius: borderRadius.sm,
-    maxWidth: imageSize - spacing.sm * 2 - spacing.xs * 2,
+    maxWidth: imageWidth - spacing.sm * 2 - spacing.xs * 2,
   },
   ownerOverlayText: {
     ...typography.caption,
