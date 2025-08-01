@@ -44,7 +44,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   if (loading) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" testID="activity-indicator" />
       </View>
     );
   }
@@ -115,9 +115,10 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           {buildImages.map((image, index) => (
             <TouchableOpacity
               key={index}
-              style={[styles.photoContainer, index === 0 && styles.firstPhoto]}
+              style={styles.photoContainer}
               onPress={() => openImageViewer(index)}
               activeOpacity={0.8}
+              testID="photo-container"
             >
               <Image source={image} style={styles.photo} />
               <View style={styles.photoOverlay}>
@@ -147,7 +148,10 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
         >
-          <Text style={styles.title}>{build.name}</Text>
+          <View style={styles.titleContainer}>
+            <View style={styles.titleAccent} />
+            <Text style={styles.title}>{build.name}</Text>
+          </View>
           
           {/* Date and Vote Count Row */}
           <View style={styles.dateVoteRow}>
@@ -311,56 +315,51 @@ export default function BuildLogDetailScreen({ route, navigation }) {
       
       {/* User Profile Modal */}
       {showUserModal && build?.user && (
-        <CustomModal
+        <Modal
           visible={showUserModal}
-          title=""
-          message={
-            <View style={styles.userModalContent}>
-              {/* 1. Username Section */}
-              <View style={styles.userModalUsernameSection}>
-                <Text style={styles.userModalUsernameText}>{build.user.username}</Text>
-              </View>
-              
-              {/* 2. Badges Section */}
-              <View style={styles.userModalBadgeRow}>
-                {getUserBadges(build.user, build.user.buildCount).map((badge) => (
-                  <View 
-                    key={badge.key} 
-                    style={styles.userModalBadge}
-                  >
-                    <Text style={styles.userModalBadgeText}>
-                      {badge.text}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-              
-              {/* 3. Separator */}
-              <View style={styles.userModalSeparator} />
-              
-              {/* 4. Stats Keycaps */}
-              <View style={styles.userModalStatsRow}>
-                <View style={[styles.userModalActionKeycap, styles.userModalActionKeycapLeft]}>
-                  <Text style={styles.userModalActionLabel}>Builds</Text>
-                  <Text style={styles.userModalActionValue}>{build.user.buildCount || 0}</Text>
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowUserModal(false)}
+        >
+          <View style={styles.userModalOverlay}>
+            <LinearGradient
+              colors={[colors.surface, colors.surfaceSecondary]}
+              style={styles.userModalContainer}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <View style={styles.userModalContent}>
+                {/* 1. Username Section */}
+                <View style={styles.userModalUsernameSection}>
+                  <Text style={styles.userModalUsernameText}>{build.user.username}</Text>
                 </View>
                 
-                <View style={[styles.userModalActionKeycap, styles.userModalActionKeycapRight]}>
-                  <Text style={styles.userModalActionLabel}>Member</Text>
-                  <Text style={styles.userModalActionValue}>
-                    {build.user.joinTier === 'recently' ? 'Recent' : 
-                     build.user.joinTier === '1000+' ? '1000+D' : 
-                     build.user.joinTier ? build.user.joinTier.replace('+', '+D') : 'Active'}
-                  </Text>
+                {/* 2. Badges Section */}
+                <View style={styles.userModalBadgeRow}>
+                  {getUserBadges(build.user, build.user.buildCount).map((badge) => (
+                    <View 
+                      key={badge.key} 
+                      style={styles.userModalBadge}
+                    >
+                      <Text style={styles.userModalBadgeText}>
+                        {badge.text}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
               </View>
-            </View>
-          }
-          confirmText="ESC"
-          onlyConfirm
-          onConfirm={() => setShowUserModal(false)}
-          onCancel={() => setShowUserModal(false)}
-        />
+              
+              {/* ESC Button - styled to match SettingsScreen Username button */}
+              <TouchableOpacity 
+                style={styles.userModalEscButton}
+                onPress={() => setShowUserModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.userModalEscText}>ESC</Text>
+              </TouchableOpacity>
+            </LinearGradient>
+          </View>
+        </Modal>
       )}
 
       {/* Full-Screen Image Viewer Modal */}
@@ -375,6 +374,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
             style={styles.imageViewerClose}
             onPress={() => setShowImageViewer(false)}
             activeOpacity={0.8}
+            testID="image-viewer-close"
           >
             <Text style={styles.imageViewerCloseText}>×</Text>
           </TouchableOpacity>
@@ -399,6 +399,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
                 const index = Math.round(event.nativeEvent.contentOffset.x / Dimensions.get('window').width);
                 setSelectedImageIndex(index);
               }}
+              testID="image-viewer-scroll"
             >
               {buildImages.map((image, index) => (
                 <View key={index} style={styles.fullScreenImageContainer}>
@@ -451,11 +452,35 @@ const styles = StyleSheet.create({
     margin: spacing.md,
     padding: spacing.lg,
     borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   title: {
     ...typography.h1,
     color: colors.textPrimary,
+    marginBottom: 0,
+    flex: 1,
+    lineHeight: 32,
+  },
+  titleContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     marginBottom: spacing.sm,
+  },
+  titleAccent: {
+    width: 4,
+    minHeight: 32,
+    backgroundColor: colors.primary,
+    borderRadius: 2,
+    marginRight: spacing.md,
+    marginTop: 2,
+    flex: 0,
+    alignSelf: 'stretch',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
   },
   date: {
     ...typography.bodySmall,
@@ -468,10 +493,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   ownerRow: {
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
   },
   voteSection: {
     alignItems: 'center',
@@ -483,11 +508,16 @@ const styles = StyleSheet.create({
     marginTop: 0,
     padding: spacing.lg,
     borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   sectionTitle: {
     ...typography.h3,
     color: colors.textPrimary,
     marginBottom: spacing.md,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.primary,
+    paddingBottom: spacing.xs,
   },
   galleryHeader: {
     flexDirection: 'row',
@@ -525,12 +555,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 6,
-  },
-  firstPhoto: {
     borderWidth: 2,
-    borderColor: colors.primary,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.3,
+    borderColor: colors.border,
   },
   photo: {
     width: 200,
@@ -576,6 +602,8 @@ const styles = StyleSheet.create({
     marginTop: 0,
     padding: spacing.lg,
     borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   specItem: {
     flexDirection: 'row',
@@ -584,6 +612,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.xs,
+    borderRadius: borderRadius.sm,
   },
   specLabel: {
     ...typography.body,
@@ -596,12 +628,16 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     flex: 2,
     textAlign: 'right',
+    fontFamily: 'monospace',
+    fontWeight: '600',
   },
   notesSection: {
     margin: spacing.md,
     marginTop: 0,
     padding: spacing.lg,
     borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   notesContainer: {
     backgroundColor: colors.surfaceTertiary,
@@ -609,6 +645,8 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     borderLeftWidth: 4,
     borderLeftColor: colors.primary,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   notesText: {
     ...typography.body,
@@ -749,6 +787,30 @@ const styles = StyleSheet.create({
   },
   userModalContent: {
     width: '100%',
+    paddingHorizontal: spacing.xl,
+  },
+  userModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 15, 35, 0.85)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  userModalContainer: {
+    width: '100%',
+    maxWidth: 380,
+    borderRadius: borderRadius.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: 0,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: colors.primaryLight,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.28,
+    shadowRadius: 32,
+    elevation: 18,
+    overflow: 'hidden',
   },
   userModalUsernameSection: {
     marginBottom: spacing.sm,
@@ -785,6 +847,27 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
     fontWeight: '600',
     textAlign: 'center',
+  },
+  userModalEscButton: {
+    width: '100%',
+    backgroundColor: colors.surfaceTertiary,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 1,
+    elevation: 2,
+  },
+  userModalEscText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    fontFamily: 'monospace',
   },
   userModalSeparator: {
     height: 1,
