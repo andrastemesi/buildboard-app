@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +15,14 @@ const imageHeight = (imageWidth * 3) / 4; // 4:3 aspect ratio
 
 export default function GalleryScreen({ navigation }) {
   const { galleryBuilds, loading, fetchGalleryBuilds } = useBuildLogs();
+  const [sortDropdownVisible, setSortDropdownVisible] = useState(false);
+  const [selectedSort, setSelectedSort] = useState('newest');
+
+  const sortOptions = [
+    { id: 'newest', label: 'Newest', icon: '🕐' },
+    { id: 'top', label: 'Top', icon: '🔥' },
+    { id: 'trending', label: 'Trending', icon: '📈' },
+  ];
 
   useFocusEffect(
     React.useCallback(() => {
@@ -82,6 +90,91 @@ export default function GalleryScreen({ navigation }) {
     </TouchableOpacity>
   );
 
+  const SortChip = () => {
+    const selectedOption = sortOptions.find(option => option.id === selectedSort);
+    
+    return (
+      <View style={styles.sortChipContainer}>
+        <TouchableOpacity
+          style={styles.sortChip}
+          onPress={() => setSortDropdownVisible(!sortDropdownVisible)}
+          activeOpacity={0.8}
+        >
+          <LinearGradient
+            colors={[colors.surface, colors.surfaceSecondary]}
+            style={styles.sortChipGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={styles.sortChipText}>
+              {selectedOption?.icon} {selectedOption?.label}
+            </Text>
+            <Text style={[styles.sortChipArrow, { transform: [{ rotate: sortDropdownVisible ? '180deg' : '0deg' }] }]}>▼</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+        
+        {sortDropdownVisible && (
+        <View style={styles.dropdown}>
+          <LinearGradient
+            colors={[colors.surface, colors.surfaceSecondary]}
+            style={styles.dropdownGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            {sortOptions.map((option) => (
+              <TouchableOpacity
+                key={option.id}
+                style={styles.dropdownOption}
+                onPress={() => {
+                  setSelectedSort(option.id);
+                  setSortDropdownVisible(false);
+                }}
+                activeOpacity={0.7}
+              >
+                <View style={styles.radioButton}>
+                  <View style={[
+                    styles.radioButtonInner,
+                    selectedSort === option.id && styles.radioButtonSelected
+                  ]} />
+                </View>
+                <Text style={styles.dropdownOptionIcon}>{option.icon}</Text>
+                <Text style={[
+                  styles.dropdownOptionText,
+                  selectedSort === option.id && styles.dropdownOptionTextSelected
+                ]}>
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </LinearGradient>
+        </View>
+        )}
+      </View>
+    );
+  };
+
+  const FilterChip = () => (
+    <View style={styles.sortChipContainer}>
+      <TouchableOpacity
+        style={[styles.sortChip, styles.filterChipDisabled]}
+        activeOpacity={1}
+        disabled={true}
+      >
+        <LinearGradient
+          colors={[colors.surfaceTertiary + '60', colors.surface + '60']}
+          style={styles.sortChipGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={[styles.sortChipText, styles.filterChipText]}>
+            🔍 Filter
+          </Text>
+          <Text style={[styles.sortChipArrow, styles.filterChipText]}>Coming soon</Text>
+        </LinearGradient>
+      </TouchableOpacity>
+    </View>
+  );
+
   const EmptyState = () => (
     <View style={styles.emptyState}>
       <LinearGradient
@@ -119,7 +212,34 @@ export default function GalleryScreen({ navigation }) {
           </View>
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Keebs Gallery</Text>
-            <Text style={styles.headerSubtitle}>Loading gallery...</Text>
+            <View style={styles.chipsContainer}>
+              <View style={[styles.sortChipContainer, { opacity: 0.5 }]}>
+                <View style={styles.sortChip}>
+                  <LinearGradient
+                    colors={[colors.surface, colors.surfaceSecondary]}
+                    style={styles.sortChipGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.sortChipText}>🕐 Newest</Text>
+                    <Text style={styles.sortChipArrow}>▼</Text>
+                  </LinearGradient>
+                </View>
+              </View>
+              <View style={styles.sortChipContainer}>
+                <View style={[styles.sortChip, styles.filterChipDisabled]}>
+                  <LinearGradient
+                    colors={[colors.surfaceTertiary + '60', colors.surface + '60']}
+                    style={styles.sortChipGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={[styles.sortChipText, styles.filterChipText]}>🔍 Filter</Text>
+                    <Text style={[styles.sortChipArrow, styles.filterChipText]}>Coming soon</Text>
+                  </LinearGradient>
+                </View>
+              </View>
+            </View>
           </View>
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
             <ActivityIndicator size="large" />
@@ -149,23 +269,30 @@ export default function GalleryScreen({ navigation }) {
         </View>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Keebs Gallery</Text>
-          <Text style={styles.headerSubtitle}>
-            {galleryBuilds.length} build{galleryBuilds.length !== 1 ? 's' : ''} in the gallery
-          </Text>
+          <View style={styles.chipsContainer}>
+            <SortChip />
+            <FilterChip />
+          </View>
         </View>
 
-        {galleryBuilds.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <FlatList
-            data={galleryBuilds}
-            keyExtractor={item => item.id.toString()}
-            numColumns={numColumns}
-            renderItem={renderBuildItem}
-            contentContainerStyle={styles.listContainer}
-            showsVerticalScrollIndicator={false}
-          />
-        )}
+        <TouchableOpacity 
+          style={{ flex: 1 }} 
+          activeOpacity={1} 
+          onPress={() => setSortDropdownVisible(false)}
+        >
+          {galleryBuilds.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <FlatList
+              data={galleryBuilds}
+              keyExtractor={item => item.id.toString()}
+              numColumns={numColumns}
+              renderItem={renderBuildItem}
+              contentContainerStyle={styles.listContainer}
+              showsVerticalScrollIndicator={false}
+            />
+          )}
+        </TouchableOpacity>
       </LinearGradient>
     </SafeAreaView>
   );
@@ -215,11 +342,16 @@ const styles = StyleSheet.create({
   headerTitle: {
     ...typography.h1,
     color: colors.textPrimary,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   headerSubtitle: {
     ...typography.bodySmall,
     color: colors.textSecondary,
+  },
+  chipsContainer: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    width: '100%',
   },
   listContainer: {
     padding: spacing.sm,
@@ -374,5 +506,115 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
+  },
+  // Sort chip styles
+  sortChipContainer: {
+    flex: 1,
+    position: 'relative',
+    zIndex: 1000,
+  },
+  sortChip: {
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  sortChipGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
+  },
+  sortChipText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  sortChipArrow: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontSize: 10,
+  },
+  // Dropdown styles
+  dropdown: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    marginTop: spacing.xs,
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 8,
+    zIndex: 1001,
+  },
+  dropdownGradient: {
+    padding: spacing.sm,
+  },
+  dropdownOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: borderRadius.sm,
+    marginBottom: spacing.xs,
+    gap: spacing.sm,
+  },
+  radioButton: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  radioButtonInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'transparent',
+  },
+  radioButtonSelected: {
+    backgroundColor: colors.primary,
+  },
+  dropdownOptionIcon: {
+    fontSize: 14,
+    width: 18,
+    textAlign: 'center',
+  },
+  dropdownOptionText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    flex: 1,
+    fontWeight: '500',
+    fontSize: 13,
+  },
+  dropdownOptionTextSelected: {
+    color: colors.primary,
+    fontWeight: '600',
+  },
+  // Filter chip styles
+  filterChipDisabled: {
+    opacity: 0.6,
+    borderColor: colors.border + '60',
+    shadowOpacity: 0.05,
+  },
+  filterChipText: {
+    color: colors.textSecondary,
+    opacity: 0.7,
   },
 });
