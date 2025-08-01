@@ -77,7 +77,7 @@ export default function VoteButton({
           isVoted && styles.iconVoted,
           disabled && styles.iconDisabled,
         ]}>
-          {isVoted ? '❤️' : '🤍'}
+          {isVoted ? '⌨️' : '⌨'}
         </Text>
       </Animated.View>
       

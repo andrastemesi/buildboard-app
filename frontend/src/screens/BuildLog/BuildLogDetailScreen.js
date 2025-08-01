@@ -1,23 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
 import VoteButton from '../../components/Shared/VoteButton';
+import UserChip from '../../components/Shared/UserChip';
+import { getUserBadges } from '../../utils/userBadges';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
   const { buildLogs, galleryBuilds, loading, deleteBuildLog, toggleVote } = useBuildLogs();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const { buildId } = route.params;
   
   // First check user's own builds, then check gallery builds
   const build = buildLogs.find(b => b.id === buildId) || galleryBuilds.find(b => b.id === buildId);
-  const isOwnBuild = buildLogs.some(b => b.id === buildId);
+  const isOwnBuild = build?.userId === user?.id;
 
   // Modal state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [showImageViewer, setShowImageViewer] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+  // Mock images - using the icon.png 5 times
+  const buildImages = Array(5).fill(require('../../../assets/icon.png'));
 
   useEffect(() => {
     if (route?.params?.success) {
@@ -74,6 +84,54 @@ export default function BuildLogDetailScreen({ route, navigation }) {
     }
   };
 
+  const openImageViewer = (index) => {
+    setSelectedImageIndex(index);
+    setShowImageViewer(true);
+  };
+
+  const renderImageGallery = () => {
+    if (!buildImages || buildImages.length === 0) {
+      return (
+        <View style={styles.noImagesContainer}>
+          <Text style={styles.noImagesText}>No photos available</Text>
+        </View>
+      );
+    }
+
+    return (
+      <>
+        <View style={styles.galleryHeader}>
+          <Text style={styles.sectionTitle}>Photos</Text>
+          <View style={styles.imageCounter}>
+            <Text style={styles.imageCounterText}>{buildImages.length}/5</Text>
+          </View>
+        </View>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false} 
+          style={styles.photoScroll}
+          contentContainerStyle={styles.photoScrollContent}
+        >
+          {buildImages.map((image, index) => (
+            <TouchableOpacity
+              key={index}
+              style={[styles.photoContainer, index === 0 && styles.firstPhoto]}
+              onPress={() => openImageViewer(index)}
+              activeOpacity={0.8}
+            >
+              <Image source={image} style={styles.photo} />
+              <View style={styles.photoOverlay}>
+                <View style={styles.photoIndexBadge}>
+                  <Text style={styles.photoIndexText}>{index + 1}</Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </>
+    );
+  };
+
   return (
     <LinearGradient
       colors={colors.gradientBackground}
@@ -90,21 +148,39 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           end={{ x: 1, y: 1 }}
         >
           <Text style={styles.title}>{build.name}</Text>
-          <Text style={styles.date}>{formatDate(build.createdAt)}</Text>
-        </LinearGradient>
-
-        {/* Vote Section - Only show for other users' builds */}
-        {!isOwnBuild && (
-          <View style={styles.voteSection}>
-            <VoteButton
-              voteCount={build.voteCount || 0}
-              isVoted={build.isVotedByUser || false}
-              onVote={() => toggleVote(buildId)}
-              size="large"
-              testID="build-vote-button"
-            />
+          
+          {/* Date and Vote Count Row */}
+          <View style={styles.dateVoteRow}>
+            <Text style={styles.date}>{formatDate(build.createdAt)}</Text>
+            {!isOwnBuild && (
+              <VoteButton
+                voteCount={build.voteCount || 0}
+                isVoted={build.isVotedByUser || false}
+                onVote={() => toggleVote(buildId)}
+                size="medium"
+                testID="build-vote-button"
+              />
+            )}
           </View>
-        )}
+          
+          {/* Owner Info Row */}
+          {build.user && !isOwnBuild && (
+            <View style={styles.ownerRow}>
+              <TouchableOpacity 
+                style={styles.ownerInfo}
+                onPress={() => setShowUserModal(true)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.ownerText}>
+                  Built by <Text style={styles.ownerName}>{build.user.username}</Text>
+                </Text>
+                <View style={styles.moreIndicator}>
+                  <Text style={styles.moreText}>⋯</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+          )}
+        </LinearGradient>
 
         {/* Photo Gallery */}
         <LinearGradient
@@ -113,14 +189,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
         >
-          <Text style={styles.sectionTitle}>Photos</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photoScroll}>
-            
-              <View style={styles.photoContainer}>
-                <Image source={require('../../../assets/icon.png')} style={styles.photo} />
-              </View>
-            
-          </ScrollView>
+          {renderImageGallery()}
         </LinearGradient>
 
         {/* Build Specifications */}
@@ -239,6 +308,125 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         onConfirm={confirmDelete}
         onCancel={() => setShowDeleteConfirm(false)}
       />
+      
+      {/* User Profile Modal */}
+      {showUserModal && build?.user && (
+        <CustomModal
+          visible={showUserModal}
+          title=""
+          message={
+            <View style={styles.userModalContent}>
+              {/* 1. Username Section */}
+              <View style={styles.userModalUsernameSection}>
+                <Text style={styles.userModalUsernameText}>{build.user.username}</Text>
+              </View>
+              
+              {/* 2. Badges Section */}
+              <View style={styles.userModalBadgeRow}>
+                {getUserBadges(build.user, build.user.buildCount).map((badge) => (
+                  <View 
+                    key={badge.key} 
+                    style={styles.userModalBadge}
+                  >
+                    <Text style={styles.userModalBadgeText}>
+                      {badge.text}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              
+              {/* 3. Separator */}
+              <View style={styles.userModalSeparator} />
+              
+              {/* 4. Stats Keycaps */}
+              <View style={styles.userModalStatsRow}>
+                <View style={[styles.userModalActionKeycap, styles.userModalActionKeycapLeft]}>
+                  <Text style={styles.userModalActionLabel}>Builds</Text>
+                  <Text style={styles.userModalActionValue}>{build.user.buildCount || 0}</Text>
+                </View>
+                
+                <View style={[styles.userModalActionKeycap, styles.userModalActionKeycapRight]}>
+                  <Text style={styles.userModalActionLabel}>Member</Text>
+                  <Text style={styles.userModalActionValue}>
+                    {build.user.joinTier === 'recently' ? 'Recent' : 
+                     build.user.joinTier === '1000+' ? '1000+D' : 
+                     build.user.joinTier ? build.user.joinTier.replace('+', '+D') : 'Active'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          }
+          confirmText="ESC"
+          onlyConfirm
+          onConfirm={() => setShowUserModal(false)}
+          onCancel={() => setShowUserModal(false)}
+        />
+      )}
+
+      {/* Full-Screen Image Viewer Modal */}
+      <Modal
+        visible={showImageViewer}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowImageViewer(false)}
+      >
+        <View style={styles.imageViewerOverlay}>
+          <TouchableOpacity
+            style={styles.imageViewerClose}
+            onPress={() => setShowImageViewer(false)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.imageViewerCloseText}>×</Text>
+          </TouchableOpacity>
+          
+          <View style={styles.imageViewerContainer}>
+            <ScrollView
+              ref={(ref) => {
+                if (ref && showImageViewer) {
+                  setTimeout(() => {
+                    ref.scrollTo({ 
+                      x: selectedImageIndex * Dimensions.get('window').width, 
+                      y: 0, 
+                      animated: false 
+                    });
+                  }, 100);
+                }
+              }}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={(event) => {
+                const index = Math.round(event.nativeEvent.contentOffset.x / Dimensions.get('window').width);
+                setSelectedImageIndex(index);
+              }}
+            >
+              {buildImages.map((image, index) => (
+                <View key={index} style={styles.fullScreenImageContainer}>
+                  <Image source={image} style={styles.fullScreenImage} resizeMode="contain" />
+                </View>
+              ))}
+            </ScrollView>
+            
+            <View style={styles.imageIndicatorContainer}>
+              {buildImages.map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.imageIndicator,
+                    selectedImageIndex === index && styles.activeImageIndicator
+                  ]}
+                />
+              ))}
+            </View>
+            
+            <View style={styles.imageViewerFooter}>
+              <Text style={styles.imageViewerCounter}>
+                {selectedImageIndex + 1} of {buildImages.length}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </LinearGradient>
   );
 }
@@ -273,6 +461,18 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     color: colors.textSecondary,
   },
+  dateVoteRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  ownerRow: {
+    marginTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.md,
+  },
   voteSection: {
     alignItems: 'center',
     paddingVertical: spacing.lg,
@@ -289,17 +489,87 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginBottom: spacing.md,
   },
+  galleryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  imageCounter: {
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  imageCounterText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: 'monospace',
+    fontWeight: '600',
+  },
   photoScroll: {
     marginHorizontal: -spacing.lg,
+  },
+  photoScrollContent: {
     paddingHorizontal: spacing.lg,
   },
   photoContainer: {
+    position: 'relative',
     marginRight: spacing.md,
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  firstPhoto: {
+    borderWidth: 2,
+    borderColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
   },
   photo: {
     width: 200,
     height: 150,
     borderRadius: borderRadius.md,
+  },
+  photoOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    padding: spacing.xs,
+  },
+  photoIndexBadge: {
+    backgroundColor: colors.primary,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  photoIndexText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    fontSize: 10,
+  },
+  noImagesContainer: {
+    alignItems: 'center',
+    paddingVertical: spacing.xl,
+  },
+  noImagesText: {
+    ...typography.body,
+    color: colors.textSecondary,
+    fontStyle: 'italic',
   },
   specsSection: {
     margin: spacing.md,
@@ -429,5 +699,230 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     flex: 1,
+  },
+  ownerSection: {
+    marginTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.md,
+  },
+  ownerLabel: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+    fontWeight: '600',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.md,
+  },
+  ownerInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  ownerText: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  ownerName: {
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  moreIndicator: {
+    marginLeft: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+    backgroundColor: colors.surfaceTertiary,
+    borderRadius: borderRadius.sm,
+  },
+  moreText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  userModalContent: {
+    width: '100%',
+  },
+  userModalUsernameSection: {
+    marginBottom: spacing.sm,
+    width: '100%',
+    alignItems: 'center',
+  },
+  userModalUsernameText: {
+    ...typography.h2,
+    color: colors.textPrimary,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  userModalBadgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+    justifyContent: 'flex-start',
+  },
+  userModalBadge: {
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  userModalBadgeText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: 'monospace',
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  userModalSeparator: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginBottom: 0,
+    opacity: 0.9,
+  },
+  userModalStatsRow: {
+    flexDirection: 'row',
+  },
+  userModalActionKeycap: {
+    flex: 1,
+    backgroundColor: colors.surfaceTertiary,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 1,
+    elevation: 2,
+  },
+  userModalActionKeycapLeft: {
+    borderRightWidth: 0.5,
+    borderRightColor: colors.border,
+  },
+  userModalActionKeycapRight: {
+    borderLeftWidth: 0.5,
+    borderLeftColor: colors.border,
+  },
+  userModalActionLabel: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    fontWeight: '600',
+    fontFamily: 'monospace',
+    fontSize: 11,
+  },
+  userModalActionValue: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    fontFamily: 'monospace',
+    fontSize: 16,
+  },
+  // Full-screen image viewer styles
+  imageViewerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.95)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  imageViewerClose: {
+    position: 'absolute',
+    top: 50,
+    right: 20,
+    zIndex: 100,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceTertiary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  imageViewerCloseText: {
+    fontSize: 24,
+    color: colors.textPrimary,
+    fontWeight: '300',
+    lineHeight: 24,
+  },
+  imageViewerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+  },
+  fullScreenImageContainer: {
+    width: Dimensions.get('window').width,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  fullScreenImage: {
+    width: '100%',
+    height: '70%',
+    maxWidth: 400,
+    maxHeight: 400,
+  },
+  imageIndicatorContainer: {
+    position: 'absolute',
+    bottom: 100,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  imageIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceTertiary,
+    opacity: 0.5,
+  },
+  activeImageIndicator: {
+    backgroundColor: colors.primary,
+    opacity: 1,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.5,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  imageViewerFooter: {
+    position: 'absolute',
+    bottom: 50,
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.lg,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  imageViewerCounter: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontFamily: 'monospace',
+    fontWeight: '600',
   },
 });

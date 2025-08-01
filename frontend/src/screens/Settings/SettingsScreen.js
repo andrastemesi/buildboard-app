@@ -24,6 +24,7 @@ import {
   ChangePasswordModal
 } from '../../components/Settings';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
+import { getUserBadges } from '../../utils/userBadges';
 
 const SettingsScreen = () => {
   const { user, logout, refreshProfile } = useAuth();
@@ -37,29 +38,19 @@ const SettingsScreen = () => {
     setPromotionalEmails(user?.marketing || false);
   }, [user?.marketing]);
 
-  const isKeebEnthusiast = buildLogs?.length >= 10;
-  const isFirstUser = user?.createdAt && new Date(user.createdAt) < new Date('2025-09-30');
-
   const renderBadges = () => {
-    const badges = [];
+    const badges = getUserBadges(user, buildLogs?.length);
     
-    if (isKeebEnthusiast) {
-      badges.push(
-        <View key="enthusiast" style={styles.userBadge}>
-          <Text style={styles.userBadgeText}>KEEB ENTHUSIAST</Text>
-        </View>
-      );
-    }
-    
-    if (isFirstUser) {
-      badges.push(
-        <View key="first-user" style={styles.userBadge}>
-          <Text style={styles.userBadgeText}>FIRST USER</Text>
-        </View>
-      );
-    }
-    
-    return badges;
+    return badges.map((badge) => (
+      <View 
+        key={badge.key} 
+        style={styles.userBadge}
+      >
+        <Text style={styles.userBadgeText}>
+          {badge.text}
+        </Text>
+      </View>
+    ));
   };
 
   const handleLogout = () => {

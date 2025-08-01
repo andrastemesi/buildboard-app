@@ -132,8 +132,17 @@ describe('SettingsScreen', () => {
     expect(getByText('test@example.com')).toBeTruthy();
   });
 
-  it('displays KEEB ENTHUSIAST badge when user has 10+ build logs', () => {
-    // Update mock to have 10+ build logs
+  it('displays NEW BUILDER badge when user has fewer than 5 build logs', () => {
+    // Ensure mock has fewer than 5 build logs
+    mockBuildLogContext.buildLogs = new Array(3).fill({});
+    
+    const { getByText } = render(<SettingsScreen />);
+    
+    expect(getByText('NEW BUILDER')).toBeTruthy();
+  });
+
+  it('displays KEEB ENTHUSIAST badge when user has 5-15 build logs', () => {
+    // Update mock to have 10 build logs (within 5-15 range)
     mockBuildLogContext.buildLogs = new Array(10).fill({});
 
     const { getByText } = render(<SettingsScreen />);
@@ -141,13 +150,13 @@ describe('SettingsScreen', () => {
     expect(getByText('KEEB ENTHUSIAST')).toBeTruthy();
   });
 
-  it('does not display KEEB ENTHUSIAST badge when user has fewer than 10 build logs', () => {
-    // Ensure mock has fewer than 10 build logs
-    mockBuildLogContext.buildLogs = new Array(5).fill({});
-    
-    const { queryByText } = render(<SettingsScreen />);
-    
-    expect(queryByText('KEEB ENTHUSIAST')).toBeFalsy();
+  it('displays KEEB EXPERT badge when user has 15+ build logs', () => {
+    // Update mock to have 20 build logs
+    mockBuildLogContext.buildLogs = new Array(20).fill({});
+
+    const { getByText } = render(<SettingsScreen />);
+
+    expect(getByText('KEEB EXPERT')).toBeTruthy();
   });
 
   it('displays FIRST USER badge when user created before 2025-09-30', () => {
@@ -156,13 +165,14 @@ describe('SettingsScreen', () => {
     expect(getByText('FIRST USER')).toBeTruthy();
   });
 
-  it('does not display KEEB ENTHUSIAST badge when user has fewer than 10 build logs', () => {
-    // Ensure mock has fewer than 10 build logs
-    mockBuildLogContext.buildLogs = new Array(5).fill({});
+  it('does not display KEEB ENTHUSIAST badge when user has fewer than 5 build logs', () => {
+    // Ensure mock has fewer than 5 build logs (NEW BUILDER range)
+    mockBuildLogContext.buildLogs = new Array(3).fill({});
     
     const { queryByText } = render(<SettingsScreen />);
     
     expect(queryByText('KEEB ENTHUSIAST')).toBeFalsy();
+    expect(queryByText('NEW BUILDER')).toBeTruthy();
   });
 
   it('does not display FIRST USER badge when user created after 2025-09-30', () => {

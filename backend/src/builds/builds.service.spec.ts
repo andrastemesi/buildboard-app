@@ -578,14 +578,28 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
-          user: { id: 2, username: 'builder1' },
+          user: { 
+            id: 2, 
+            username: 'builder1',
+            profilePicture: null,
+            createdAt: new Date('2021-01-01'), // More than 1000 days ago
+            support: true,
+            _count: { builds: 5 }
+          },
           _count: { votes: 5 },
           votes: [{ id: 1 }], // User has voted
         },
         {
           id: 2,
           name: 'Another Build',
-          user: { id: 3, username: 'builder2' },
+          user: { 
+            id: 3, 
+            username: 'builder2',
+            profilePicture: null,
+            createdAt: new Date('2025-10-01'),
+            support: false,
+            _count: { builds: 2 }
+          },
           _count: { votes: 2 },
           votes: [], // User hasn't voted
         },
@@ -595,7 +609,17 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
-          user: { id: 2, username: 'builder1' },
+          user: { 
+            id: 2, 
+            username: 'builder1',
+            profilePicture: null,
+            support: true,
+            buildCount: 5,
+            joinTier: '1000+',
+            isFirstUser: true,
+            createdAt: undefined,
+            _count: undefined,
+          },
           voteCount: 5,
           isVotedByUser: true,
           votes: undefined,
@@ -604,7 +628,17 @@ describe('BuildsService', () => {
         {
           id: 2,
           name: 'Another Build',
-          user: { id: 3, username: 'builder2' },
+          user: { 
+            id: 3, 
+            username: 'builder2',
+            profilePicture: null,
+            support: false,
+            buildCount: 2,
+            joinTier: 'recently',
+            isFirstUser: false,
+            createdAt: undefined,
+            _count: undefined,
+          },
           voteCount: 2,
           isVotedByUser: false,
           votes: undefined,
@@ -623,6 +657,14 @@ describe('BuildsService', () => {
             select: {
               id: true,
               username: true,
+              profilePicture: true,
+              createdAt: true,
+              support: true,
+              _count: {
+                select: {
+                  builds: true,
+                },
+              },
             },
           },
           _count: {
@@ -647,7 +689,14 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
-          user: { id: 2, username: 'builder1' },
+          user: { 
+            id: 2, 
+            username: 'builder1',
+            profilePicture: null,
+            createdAt: new Date('2021-01-01'), // More than 1000 days ago
+            support: true,
+            _count: { builds: 3 }
+          },
           _count: { votes: 5 },
         },
       ];
@@ -656,7 +705,17 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
-          user: { id: 2, username: 'builder1' },
+          user: { 
+            id: 2, 
+            username: 'builder1',
+            profilePicture: null,
+            support: true,
+            buildCount: 3,
+            joinTier: '1000+',
+            isFirstUser: true,
+            createdAt: undefined,
+            _count: undefined,
+          },
           voteCount: 5,
           isVotedByUser: false,
           votes: undefined,
@@ -675,6 +734,14 @@ describe('BuildsService', () => {
             select: {
               id: true,
               username: true,
+              profilePicture: true,
+              createdAt: true,
+              support: true,
+              _count: {
+                select: {
+                  builds: true,
+                },
+              },
             },
           },
           _count: {
@@ -920,7 +987,14 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
-          user: { id: 2, username: 'builder1' },
+          user: { 
+            id: 2, 
+            username: 'builder1',
+            profilePicture: null,
+            createdAt: new Date('2021-01-01'), // More than 1000 days ago
+            support: true,
+            _count: { builds: 1 }
+          },
           _count: { votes: null }, // Malformed count
           votes: [], // Empty votes array instead of undefined
         },
@@ -934,7 +1008,17 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
-          user: { id: 2, username: 'builder1' },
+          user: { 
+            id: 2, 
+            username: 'builder1',
+            profilePicture: null,
+            support: true,
+            buildCount: 1,
+            joinTier: '1000+',
+            isFirstUser: true,
+            createdAt: undefined,
+            _count: undefined,
+          },
           voteCount: null,
           isVotedByUser: false,
           votes: undefined,

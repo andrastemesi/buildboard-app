@@ -166,6 +166,14 @@ export class BuildsService {
           select: {
             id: true,
             username: true,
+            profilePicture: true,
+            createdAt: true,
+            support: true,
+            _count: {
+              select: {
+                builds: true,
+              },
+            },
           },
         },
         _count: {
@@ -184,13 +192,37 @@ export class BuildsService {
       },
     });
 
-    return builds.map(build => ({
-      ...build,
-      voteCount: build._count.votes,
-      isVotedByUser: userId ? (build.votes && build.votes.length > 0) : false,
-      votes: undefined,
-      _count: undefined,
-    }));
+    return builds.map(build => {
+      const daysSinceJoin = Math.floor((Date.now() - new Date(build.user.createdAt).getTime()) / (1000 * 60 * 60 * 24));
+      
+      let joinTier = 'recently';
+      if (daysSinceJoin >= 1000) joinTier = '1000+';
+      else if (daysSinceJoin >= 500) joinTier = '500+';
+      else if (daysSinceJoin >= 200) joinTier = '200+';
+      else if (daysSinceJoin >= 100) joinTier = '100+';
+      else if (daysSinceJoin >= 50) joinTier = '50+';
+      else if (daysSinceJoin >= 10) joinTier = '10+';
+      else if (daysSinceJoin >= 3) joinTier = '3+';
+
+      // Calculate if user is a "first user" (joined before 2025-09-30)
+      const isFirstUser = new Date(build.user.createdAt) < new Date('2025-09-30');
+
+      return {
+        ...build,
+        user: {
+          ...build.user,
+          buildCount: build.user._count.builds,
+          joinTier,
+          isFirstUser,
+          createdAt: undefined,
+          _count: undefined,
+        },
+        voteCount: build._count.votes,
+        isVotedByUser: userId ? (build.votes && build.votes.length > 0) : false,
+        votes: undefined,
+        _count: undefined,
+      };
+    });
   }
 
   async toggleVote(buildId: number, userId: number) {
