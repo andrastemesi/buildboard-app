@@ -28,7 +28,7 @@ const ChangeUsernameModal = ({ visible, onClose }) => {
   }, [visible, user?.username]);
 
   const validateUsername = (text) => {
-    const usernameRegex = /^[a-zA-Z](?:[a-zA-Z0-9_-]{1,28}[a-zA-Z0-9])$/;
+    const usernameRegex = /^[a-zA-Z](?:[a-zA-Z0-9_-]{1,13}[a-zA-Z0-9])$/;
     
     if (!text.trim()) {
       return 'Username is required';
@@ -36,8 +36,8 @@ const ChangeUsernameModal = ({ visible, onClose }) => {
     if (text.length < 3) {
       return 'Username must be at least 3 characters';
     }
-    if (text.length > 30) {
-      return 'Username must be less than 30 characters';
+    if (text.length > 15) {
+      return 'Username must be less than 15 characters';
     }
     if (!usernameRegex.test(text)) {
       return 'Username must start with a letter and contain only letters, numbers, underscores, and hyphens';
@@ -108,7 +108,7 @@ const ChangeUsernameModal = ({ visible, onClose }) => {
               placeholderTextColor={colors.textTertiary}
               autoCapitalize="none"
               autoCorrect={false}
-              maxLength={30}
+              maxLength={15}
               editable={!loading}
             />
             
@@ -117,8 +117,9 @@ const ChangeUsernameModal = ({ visible, onClose }) => {
             ) : (
               <View style={styles.requirementsContainer}>
                 <Text style={styles.requirementsTitle}>Username requirements:</Text>
-                <Text style={styles.requirementItem}>• 3-30 characters long</Text>
+                <Text style={styles.requirementItem}>• 3-15 characters long</Text>
                 <Text style={styles.requirementItem}>• Start with a letter</Text>
+                <Text style={styles.requirementItem}>• End with an alphanumeric character</Text>
                 <Text style={styles.requirementItem}>• Letters, numbers, underscores, and hyphens only</Text>
               </View>
             )}

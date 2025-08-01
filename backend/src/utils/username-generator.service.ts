@@ -4,16 +4,15 @@ import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
 export class UsernameGeneratorService {
   private readonly adjectives = [
-    'Awesome', 'Cool', 'Epic', 'Swift', 'Mighty', 'Clever', 'Bright', 'Sharp',
-    'Quick', 'Bold', 'Brave', 'Smart', 'Keen', 'Witty', 'Rapid', 'Stellar',
-    'Dynamic', 'Vibrant', 'Cosmic', 'Elite', 'Prime', 'Ultra', 'Mega', 'Super'
+    'Tactile', 'Linear', 'Clicky', 'Silent', 'Lubed', 'Smooth', 
+    'Crisp', 'Sharp', 'Thocky', 'Creamy', 'Holy', 'Zealous',
+    'Cherry', 'Gateron', 'Kailh', 'Custom', 'Modded', 'Alps'
   ];
 
   private readonly nouns = [
-    'KeyboardBuilder', 'SwitchMaster', 'KeyCapCrafter', 'BuildArtist', 'MechWizard',
-    'PCBGuru', 'CaseDesigner', 'TypeMaster', 'KeySmith', 'BuildExpert',
-    'TechCrafter', 'DigitalArtist', 'KeyboardNinja', 'SwitchSage', 'BuildPro',
-    'MechEnthusiast', 'KeyCrafter', 'TypeArtist', 'BuildMaster', 'SwitchCrafter'
+    'Switch', 'Keycap', 'PCB', 'Plate', 'Case', 'Stab', 
+    'Mod', 'Build', 'Keeb', 'Board', 'Stem', 'Spring',
+    'Artisan', 'Profile', 'Layout', 'Hotswap'
   ];
 
   constructor(private prisma: PrismaService) {}
@@ -29,16 +28,12 @@ export class UsernameGeneratorService {
     while (attempts < maxAttempts) {
       const adjective = this.adjectives[Math.floor(Math.random() * this.adjectives.length)];
       const noun = this.nouns[Math.floor(Math.random() * this.nouns.length)];
-      const randomNumber = Math.floor(Math.random() * 999) + 1;
+      const randomNumber = Math.floor(Math.random() * 99) + 1;
       
       const username = `${adjective}${noun}_${randomNumber}`;
 
-      // Check if username already exists
-      const existingUser = await this.prisma.user.findUnique({
-        where: { username }
-      });
-
-      if (!existingUser) {
+      // Check if username is available and valid
+      if (await this.isUsernameAvailable(username)) {
         return username;
       }
 
@@ -69,7 +64,7 @@ export class UsernameGeneratorService {
    * Validates username format and requirements
    */
   private isValidUsername(username: string): boolean {
-    const usernameRegex = /^[a-zA-Z](?:[a-zA-Z0-9_-]{1,28}[a-zA-Z0-9])$/;
+    const usernameRegex = /^[a-zA-Z](?:[a-zA-Z0-9_-]{1,13}[a-zA-Z0-9])$/;
     return usernameRegex.test(username);
   }
 }

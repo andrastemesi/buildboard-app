@@ -65,6 +65,7 @@ describe('UsernameGeneratorService', () => {
       const username = await service.generateUniqueUsername();
 
       expect(username).toBeDefined();
+      // Should be called twice - once for the taken username, once for the available one
       expect(prisma.user.findUnique).toHaveBeenCalledTimes(2);
     });
 
@@ -110,11 +111,11 @@ describe('UsernameGeneratorService', () => {
     it('should return true when username is available', async () => {
       mockPrismaService.user.findUnique.mockResolvedValue(null);
 
-      const result = await service.isUsernameAvailable('availableusername');
+      const result = await service.isUsernameAvailable('available1');
 
       expect(result).toBe(true);
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
-        where: { username: 'availableusername' },
+        where: { username: 'available1' },
       });
     });
 
@@ -175,8 +176,8 @@ describe('UsernameGeneratorService', () => {
 
       const username = await service.generateUniqueUsername();
       
-      // Test against the frontend validation regex
-      const validationRegex = /^[a-zA-Z](?:[a-zA-Z0-9_-]{1,28}[a-zA-Z0-9])$/;
+      // Test against the actual validation regex used in the service
+      const validationRegex = /^[a-zA-Z](?:[a-zA-Z0-9_-]{1,13}[a-zA-Z0-9])$/;
       expect(username).toMatch(validationRegex);
     });
 
@@ -207,20 +208,100 @@ describe('UsernameGeneratorService', () => {
       await expect(service.generateUniqueUsername()).rejects.toThrow('Prisma service unavailable');
     });
 
-    it('should handle very long collision chains gracefully', async () => {
-      // Simulate 100 collisions before success
-      const mockCalls = Array(100).fill({ id: 1, username: 'taken' });
-      mockCalls.push(null); // Finally available
-
-      mockPrismaService.user.findUnique.mockImplementation(() => {
-        const call = mockCalls.shift();
-        return Promise.resolve(call);
-      });
+    it('should fallback to timestamp-based username after max attempts', async () => {
+      // Simulate all generated usernames being taken or invalid
+      mockPrismaService.user.findUnique.mockResolvedValue({ id: 1, username: 'taken' });
 
       const username = await service.generateUniqueUsername();
 
-      expect(username).toBeDefined();
-      expect(username.length).toBeGreaterThanOrEqual(3);
+      expect(username).toMatch(/^KeyboardBuilder_\d{6}$/);
+      // Should try up to 50 times, but some may be rejected by validation before DB check
+      expect(prisma.user.findUnique).toHaveBeenCalled();
+    });
+  });
+
+  describe('username validation edge cases', () => {
+    it('should reject usernames that are too long', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      // This username is too long (16 characters total)
+      const result = await service.isUsernameAvailable('verylongusername');
+
+      expect(result).toBe(false);
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should accept usernames at the maximum length', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      // This username is exactly 15 characters (1+13+1)
+      const result = await service.isUsernameAvailable('a123456789012b');
+
+      expect(result).toBe(true);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { username: 'a123456789012b' },
+      });
+    });
+
+    it('should reject usernames that are too short', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      // This username is too short (2 characters)
+      const result = await service.isUsernameAvailable('ab');
+
+      expect(result).toBe(false);
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should accept usernames at the minimum length', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      // This username is exactly 3 characters (1+1+1)
+      const result = await service.isUsernameAvailable('abc');
+
+      expect(result).toBe(true);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { username: 'abc' },
+      });
+    });
+
+    it('should reject usernames that start with non-letter', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      const result = await service.isUsernameAvailable('1user');
+
+      expect(result).toBe(false);
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should reject usernames that end with underscore or dash', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      const result1 = await service.isUsernameAvailable('user_');
+      const result2 = await service.isUsernameAvailable('user-');
+
+      expect(result1).toBe(false);
+      expect(result2).toBe(false);
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('username generation limits', () => {
+    it('should handle when generated usernames exceed validation length', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      // Generate multiple usernames to test the validation behavior
+      const usernames = await Promise.all([
+        service.generateUniqueUsername(),
+        service.generateUniqueUsername(),
+        service.generateUniqueUsername(),
+      ]);
+
+      // All generated usernames should pass validation
+      const validationRegex = /^[a-zA-Z](?:[a-zA-Z0-9_-]{1,13}[a-zA-Z0-9])$/;
+      usernames.forEach(username => {
+        expect(username).toMatch(validationRegex);
+      });
     });
   });
 });

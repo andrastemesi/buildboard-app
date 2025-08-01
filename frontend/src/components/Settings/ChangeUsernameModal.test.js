@@ -58,8 +58,9 @@ describe('ChangeUsernameModal', () => {
     expect(getByText('New Username')).toBeTruthy();
     expect(getByPlaceholderText('Enter new username')).toBeTruthy();
     expect(getByText('Username requirements:')).toBeTruthy();
-    expect(getByText('• 3-30 characters long')).toBeTruthy();
+    expect(getByText('• 3-15 characters long')).toBeTruthy();
     expect(getByText('• Start with a letter')).toBeTruthy();
+    expect(getByText('• End with an alphanumeric character')).toBeTruthy();
     expect(getByText('• Letters, numbers, underscores, and hyphens only')).toBeTruthy();
     expect(getByText('Cancel')).toBeTruthy();
     expect(getByText('Save')).toBeTruthy();
@@ -137,7 +138,7 @@ describe('ChangeUsernameModal', () => {
     const input = getByPlaceholderText('Enter new username');
     const saveButton = getByTestId('save-button');
 
-    fireEvent.changeText(input, 'newValidUsername');
+    fireEvent.changeText(input, 'newValidUser');
 
     expect(saveButton.props.disabled).toBe(false);
   });
@@ -150,12 +151,12 @@ describe('ChangeUsernameModal', () => {
     const input = getByPlaceholderText('Enter new username');
     const saveButton = getByText('Save');
 
-    fireEvent.changeText(input, 'newValidUsername');
+    fireEvent.changeText(input, 'newValidUser');
     fireEvent.press(saveButton);
 
     await waitFor(() => {
       expect(mockAuthContext.updateProfile).toHaveBeenCalledWith({
-        username: 'newValidUsername',
+        username: 'newValidUser',
       });
     });
   });
@@ -168,7 +169,7 @@ describe('ChangeUsernameModal', () => {
     const input = getByPlaceholderText('Enter new username');
     const saveButton = getByText('Save');
 
-    fireEvent.changeText(input, 'newValidUsername');
+    fireEvent.changeText(input, 'newValidUser');
     fireEvent.press(saveButton);
 
     await waitFor(() => {
@@ -190,11 +191,30 @@ describe('ChangeUsernameModal', () => {
     const input = getByPlaceholderText('Enter new username');
     const saveButton = getByText('Save');
 
-    fireEvent.changeText(input, 'newValidUsername');
+    fireEvent.changeText(input, 'newValidUser');
     fireEvent.press(saveButton);
 
     await waitFor(() => {
       expect(getByText('Username already taken')).toBeTruthy();
+    });
+  });
+
+  it('shows fallback error message when error has no message', async () => {
+    // Mock an error object without a message property
+    mockAuthContext.updateProfile.mockRejectedValue({});
+
+    const { getByPlaceholderText, getByText } = render(
+      <ChangeUsernameModal {...defaultProps} />
+    );
+
+    const input = getByPlaceholderText('Enter new username');
+    const saveButton = getByText('Save');
+
+    fireEvent.changeText(input, 'newValidUser');
+    fireEvent.press(saveButton);
+
+    await waitFor(() => {
+      expect(getByText('Failed to update username')).toBeTruthy();
     });
   });
 
@@ -276,11 +296,11 @@ describe('ChangeUsernameModal', () => {
     const input = getByPlaceholderText('Enter new username');
     const saveButton = getByTestId('save-button');
 
-    // Set to overly long username (31 characters)
-    fireEvent.changeText(input, 'a'.repeat(31));
+    // Set to overly long username (16 characters)
+    fireEvent.changeText(input, 'a'.repeat(16));
     fireEvent.press(saveButton);
 
-    expect(getByText('Username must be less than 30 characters')).toBeTruthy();
+    expect(getByText('Username must be less than 15 characters')).toBeTruthy();
   });
 
   it('validates username with invalid format - starts with number', () => {
@@ -338,7 +358,7 @@ describe('ChangeUsernameModal', () => {
     expect(modal.props.visible).toBe(false);
   });
 
-  it('disables input when loading', () => {
+  it('disables input when loading', async () => {
     const { getByPlaceholderText, getByText } = render(
       <ChangeUsernameModal {...defaultProps} />
     );
@@ -349,7 +369,7 @@ describe('ChangeUsernameModal', () => {
     expect(input.props.editable).toBe(true);
 
     // Fill valid data and trigger loading state
-    fireEvent.changeText(input, 'newValidUsername');
+    fireEvent.changeText(input, 'newValidUser');
     
     // Mock a slow response to keep loading state
     mockAuthContext.updateProfile.mockImplementation(() => new Promise(resolve => setTimeout(resolve, 1000)));
@@ -357,7 +377,9 @@ describe('ChangeUsernameModal', () => {
     fireEvent.press(getByText('Save'));
 
     // Check loading state appears
-    expect(getByText('Updating username...')).toBeTruthy();
+    await waitFor(() => {
+      expect(getByText('Updating username...')).toBeTruthy();
+    });
   });
 
   it('resets username when modal opens with user data', async () => {
