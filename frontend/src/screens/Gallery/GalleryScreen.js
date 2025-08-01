@@ -6,10 +6,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
+import UserChip from '../../components/Shared/UserChip';
 
 const numColumns = 2;
 const screenWidth = Dimensions.get('window').width;
-const imageSize = (screenWidth - 48) / numColumns; // 48 = padding + margins
+const imageSize = (screenWidth - 24) / numColumns; // 24 = padding + margins
 
 export default function GalleryScreen({ navigation }) {
   const { galleryBuilds, loading, fetchGalleryBuilds } = useBuildLogs();
@@ -21,9 +22,9 @@ export default function GalleryScreen({ navigation }) {
   );
 
   const renderBuildItem = ({ item }) => (
-          <TouchableOpacity
-            style={styles.item}
-            onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
+    <TouchableOpacity
+      style={styles.item}
+      onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
       activeOpacity={0.8}
       testID={`gallery-build-item-${item.id}`}
     >
@@ -33,34 +34,41 @@ export default function GalleryScreen({ navigation }) {
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
+        {/* Image Section - Centered Focus */}
         <View style={styles.imageContainer}>
           <Image 
-            source={require('../../../assets/icon.png')} 
+            source={require('../../../assets/sciento.png')} 
             style={styles.image}
             resizeMode="cover"
           />
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.7)']}
-            style={styles.imageOverlay}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-          >
-            <View style={styles.overlayContent}>
-              <Text style={styles.overlayText}>View Details</Text>
+          
+          {/* Vote Count - Top Right */}
+          <View style={styles.voteKeycap}>
+            <Text style={styles.voteKeycapText}>
+              ↑{item.voteCount || 0}
+            </Text>
+          </View>
+          
+          {/* Owner - Bottom Right */}
+          {item.user && (
+            <View style={styles.ownerOverlay}>
+              <Text style={styles.ownerOverlayText} numberOfLines={1}>
+                by {item.user.username}
+              </Text>
             </View>
-          </LinearGradient>
-          <View style={styles.voteCountBadge}>
-            <Text style={styles.voteCountText}>
-              {item.voteCount || 0} ❤️
-            </Text>
-          </View>
-          <View style={styles.photoCountBadge}>
-            <Text style={styles.photoCountText}>
-              {item.photos?.length || 0} 📸
-            </Text>
-          </View>
+          )}
+          
+          {/* Additional Photos Indicator */}
+          {item.photos?.length > 1 && (
+            <View style={styles.photoCountBubble}>
+              <Text style={styles.photoCountBubbleText}>
+                +{item.photos.length - 1}
+              </Text>
+            </View>
+          )}
         </View>
         
+        {/* Build Info Section - Organized */}
         <View style={styles.buildInfo}>
           <Text style={styles.buildTitle} numberOfLines={1}>
             {item.name}
@@ -68,11 +76,6 @@ export default function GalleryScreen({ navigation }) {
           <Text style={styles.buildSubtitle} numberOfLines={1}>
             {item.customCase || 'N/A'}
           </Text>
-          <View style={styles.specsContainer}>
-            <Text style={styles.buildSpecs} numberOfLines={1}>
-              {item.customSwitches || 'N/A'} • {item.customKeycaps || 'N/A'}
-            </Text>
-          </View>
         </View>
       </LinearGradient>
     </TouchableOpacity>
@@ -218,95 +221,119 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   listContainer: {
-    padding: spacing.md,
+    padding: spacing.sm,
   },
   item: {
     flex: 1,
-    margin: spacing.sm,
-    borderRadius: borderRadius.lg,
+    margin: spacing.xs,
+    borderRadius: 24,
     overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
   },
   itemGradient: {
-    borderRadius: borderRadius.lg,
+    borderRadius: 22,
     overflow: 'hidden',
   },
   imageContainer: {
     position: 'relative',
     width: '100%',
     height: imageSize,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    overflow: 'hidden',
   },
   image: {
     width: '100%',
     height: '100%',
   },
-  imageOverlay: {
+  photoCountBubble: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'flex-end',
-    padding: spacing.md,
-  },
-  overlayContent: {
-    alignItems: 'center',
-  },
-  overlayText: {
-    color: colors.textPrimary,
-    ...typography.bodySmall,
-    fontWeight: '600',
-  },
-  voteCountBadge: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
-    backgroundColor: colors.surfaceTertiary,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-  },
-  voteCountText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  photoCountBadge: {
-    position: 'absolute',
-    top: spacing.sm,
+    bottom: spacing.sm,
     right: spacing.sm,
-    backgroundColor: colors.surfaceTertiary,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
+    backgroundColor: colors.primary,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 4,
+    elevation: 4,
   },
-  photoCountText: {
+  photoCountBubbleText: {
     ...typography.caption,
-    color: colors.textSecondary,
-    fontWeight: '600',
+    color: colors.textPrimary,
+    fontWeight: '700',
+    fontSize: 10,
   },
   buildInfo: {
-    padding: spacing.md,
+    padding: spacing.sm,
   },
   buildTitle: {
     ...typography.h4,
     color: colors.textPrimary,
+    fontWeight: '700',
+    fontSize: 14,
+    lineHeight: 16,
     marginBottom: spacing.xs,
   },
   buildSubtitle: {
     ...typography.bodySmall,
     color: colors.textSecondary,
-    marginBottom: spacing.xs,
   },
-  specsContainer: {
-    backgroundColor: colors.surfaceTertiary,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.md,
+  ownerOverlay: {
+    position: 'absolute',
+    bottom: spacing.sm,
+    right: spacing.sm,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+    borderRadius: borderRadius.sm,
+    maxWidth: imageSize - spacing.sm * 2 - spacing.xs * 2,
   },
-  buildSpecs: {
+  ownerOverlayText: {
     ...typography.caption,
-    color: colors.textTertiary,
-    textAlign: 'center',
+    color: colors.textPrimary,
+    fontSize: 10,
+    fontWeight: '500',
+    opacity: 0.9,
+  },
+  voteKeycap: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    backgroundColor: colors.surfaceTertiary,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.success,
+    borderRightWidth: 1,
+    borderRightColor: colors.border + '80',
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+    minWidth: 38,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 1,
+    elevation: 2,
+  },
+  voteKeycapText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: 'monospace',
+    fontWeight: '700',
+    fontSize: 9,
   },
   emptyState: {
     flex: 1,

@@ -74,6 +74,10 @@ describe('GalleryScreen – integration', () => {
       customKeycaps: 'GMK Frost Witch',
       photos: [require('../../../assets/icon.png'), require('../../../assets/icon.png')],
       createdAt: '2023-10-01T00:00:00.000Z',
+      voteCount: 5,
+      user: {
+        username: 'keebfan123'
+      }
     },
     {
       id: '2',
@@ -86,12 +90,15 @@ describe('GalleryScreen – integration', () => {
       customKeycaps: 'PBT Dye Sub',
       photos: [require('../../../assets/icon.png')],
       createdAt: '2023-11-01T00:00:00.000Z',
+      voteCount: 2,
+      user: {
+        username: 'mechmaster'
+      }
     },
   ];
 
   it('renders header and empty state', () => {
     const { getByText } = renderWithContext(GalleryScreen, { buildLogs: [] });
-    expect(getByText('Keebs Gallery')).toBeTruthy();
     expect(getByText('Keebs Gallery')).toBeTruthy();
     expect(getByText('The Gallery is Empty')).toBeTruthy();
     expect(getByText('Be the first to share a build!')).toBeTruthy();
@@ -107,13 +114,11 @@ describe('GalleryScreen – integration', () => {
   it('renders builds in gallery', () => {
     const { getByText } = renderWithContext(GalleryScreen, { buildLogs: sampleBuilds });
     expect(getByText('Keebs Gallery')).toBeTruthy();
-    expect(getByText('Keebs Gallery')).toBeTruthy();
     expect(getByText('Frost65 - Winter Edition')).toBeTruthy();
     expect(getByText('Tofu65 - Black')).toBeTruthy();
     expect(getByText('Frost65')).toBeTruthy();
     expect(getByText('Tofu65')).toBeTruthy();
-    expect(getByText('Gateron Ink Black V2 • GMK Frost Witch')).toBeTruthy();
-    expect(getByText('Cherry MX Red • PBT Dye Sub')).toBeTruthy();
+    // The new UI shows case names as subtitles instead of switches/keycaps
   });
 
   it('navigates to BuildLogDetail when a build is pressed', () => {
@@ -124,8 +129,10 @@ describe('GalleryScreen – integration', () => {
 
   it('shows correct photo count badge', () => {
     const { getByText } = renderWithContext(GalleryScreen, { buildLogs: sampleBuilds });
-    expect(getByText('2 📸')).toBeTruthy();
-    expect(getByText('1 📸')).toBeTruthy();
+    // Updated to match the new UI which shows "+1" for additional photos
+    expect(getByText('+1')).toBeTruthy();
+    // The first build has 2 photos, so shows +1 for the additional photo
+    // The second build has 1 photo, so no badge is shown
   });
 
   it('renders FlatList with empty data', () => {
@@ -144,4 +151,67 @@ describe('GalleryScreen – integration', () => {
     const { getByText } = renderWithContext(GalleryScreen, { buildLogs: sampleBuilds });
     expect(getByText('Keebs Gallery')).toBeTruthy();
   });
-}); 
+
+  it('displays vote counts for builds', () => {
+    const { getByText } = renderWithContext(GalleryScreen, { buildLogs: sampleBuilds });
+    expect(getByText('↑5')).toBeTruthy();
+    expect(getByText('↑2')).toBeTruthy();
+  });
+
+  it('shows owner information overlay', () => {
+    const { getByText } = renderWithContext(GalleryScreen, { buildLogs: sampleBuilds });
+    expect(getByText('by keebfan123')).toBeTruthy();
+    expect(getByText('by mechmaster')).toBeTruthy();
+  });
+
+  it('handles builds without vote counts', () => {
+    const buildsWithoutVotes = [
+      {
+        ...sampleBuilds[0],
+        voteCount: undefined,
+      }
+    ];
+    const { getByText } = renderWithContext(GalleryScreen, { buildLogs: buildsWithoutVotes });
+    expect(getByText('↑0')).toBeTruthy(); // Should default to 0
+  });
+
+  it('does not show photo count badge for single photo builds', () => {
+    const { queryByText } = renderWithContext(GalleryScreen, { buildLogs: [sampleBuilds[1]] });
+    // Second build has only 1 photo, so no +X badge should appear
+    expect(queryByText('+1')).toBeNull();
+  });
+
+  it('shows loading state correctly', () => {
+    const navigation = { navigate: jest.fn() };
+    const utils = render(
+      <ToastProvider>
+        <BuildLogContext.Provider value={{ 
+          buildLogs: [],
+          galleryBuilds: [],
+          loading: true,
+          addBuildLog: jest.fn(),
+          editBuildLog: jest.fn(),
+          deleteBuildLog: jest.fn(),
+          fetchBuildLogs: jest.fn(),
+          fetchGalleryBuilds: jest.fn()
+        }}>
+          <GalleryScreen navigation={navigation} />
+        </BuildLogContext.Provider>
+      </ToastProvider>
+    );
+    
+    expect(utils.getByText('Loading gallery...')).toBeTruthy();
+    expect(utils.getByText('Keebs Gallery')).toBeTruthy();
+  });
+
+  it('shows "N/A" when customCase is missing', () => {
+    const buildWithoutCase = [
+      {
+        ...sampleBuilds[0],
+        customCase: '', // This will trigger the 'N/A' fallback
+      }
+    ];
+    const { getByText } = renderWithContext(GalleryScreen, { buildLogs: buildWithoutCase });
+    expect(getByText('N/A')).toBeTruthy();
+  });
+});
