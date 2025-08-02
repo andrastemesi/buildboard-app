@@ -243,7 +243,9 @@ export default function GalleryScreen({ navigation }) {
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                   >
-                    <Text style={styles.sortChipText}>🕐 Newest</Text>
+                    <Text style={styles.sortChipText}>
+                      {sortOptions.find(option => option.id === selectedSort)?.icon} {sortOptions.find(option => option.id === selectedSort)?.label}
+                    </Text>
                     <Text style={styles.sortChipArrow}>▼</Text>
                   </LinearGradient>
                 </View>
