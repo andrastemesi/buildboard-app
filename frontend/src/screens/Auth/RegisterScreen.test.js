@@ -78,12 +78,14 @@ describe('RegisterScreen', () => {
 
       expect(getByTestId('auth-screen')).toBeTruthy();
       expect(getByTestId('auth-screen-title')).toHaveTextContent('Create Account');
-      expect(getByTestId('auth-text-input-email')).toBeTruthy();
+      expect(getByTestId('email-input')).toBeTruthy();
       expect(getByTestId('auth-text-input-password')).toBeTruthy();
       expect(getByTestId('auth-button')).toBeTruthy();
       expect(getByText('Register')).toBeTruthy();
       expect(getByTestId('auth-switch-button')).toBeTruthy();
       expect(getByText("Already have an account? Login")).toBeTruthy();
+      expect(getByText('Email')).toBeTruthy();
+      expect(getByText('No spam, ever.')).toBeTruthy();
     });
 
     it('should render email input with correct props', () => {
@@ -91,10 +93,19 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const emailInput = getByTestId('auth-text-input-email');
+      const emailInput = getByTestId('email-input');
       expect(emailInput.props.placeholder).toBe('Enter your email');
       expect(emailInput.props.autoCapitalize).toBe('none');
       expect(emailInput.props.keyboardType).toBe('email-address');
+    });
+
+    it('should render custom email label with no spam text', () => {
+      const { getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      expect(getByText('Email')).toBeTruthy();
+      expect(getByText('No spam, ever.')).toBeTruthy();
     });
 
     it('should render password input with correct props', () => {
@@ -114,7 +125,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const emailInput = getByTestId('auth-text-input-email');
+      const emailInput = getByTestId('email-input');
       fireEvent.changeText(emailInput, 'test@example.com');
 
       expect(emailInput.props.value).toBe('test@example.com');
@@ -136,7 +147,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const emailInput = getByTestId('auth-text-input-email');
+      const emailInput = getByTestId('email-input');
       const passwordInput = getByTestId('auth-text-input-password');
 
       fireEvent.changeText(emailInput, 'user@test.com');
@@ -153,7 +164,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const emailInput = getByTestId('auth-text-input-email');
+      const emailInput = getByTestId('email-input');
       const passwordInput = getByTestId('auth-text-input-password');
       const registerButton = getByTestId('auth-button');
 
@@ -194,7 +205,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const emailInput = getByTestId('auth-text-input-email');
+      const emailInput = getByTestId('email-input');
       const passwordInput = getByTestId('auth-text-input-password');
       const registerButton = getByTestId('auth-button');
 
@@ -217,7 +228,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const emailInput = getByTestId('auth-text-input-email');
+      const emailInput = getByTestId('email-input');
       const passwordInput = getByTestId('auth-text-input-password');
       const registerButton = getByTestId('auth-button');
 
@@ -368,7 +379,7 @@ describe('RegisterScreen', () => {
       expect(authScreen).toBeTruthy();
       
       // All form elements should be present
-      expect(getByTestId('auth-text-input-email')).toBeTruthy();
+      expect(getByTestId('email-input')).toBeTruthy();
       expect(getByTestId('auth-text-input-password')).toBeTruthy();
       expect(getByTestId('auth-button')).toBeTruthy();
       expect(getByTestId('auth-switch-button')).toBeTruthy();
@@ -425,7 +436,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const emailInput = getByTestId('auth-text-input-email');
+      const emailInput = getByTestId('email-input');
       const passwordInput = getByTestId('auth-text-input-password');
       const registerButton = getByTestId('auth-button');
 

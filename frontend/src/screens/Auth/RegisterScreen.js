@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { View, Text, StyleSheet, TextInput } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthScreen from '../../components/Auth/AuthScreen';
@@ -6,6 +7,7 @@ import AuthTextInput from '../../components/Auth/AuthTextInput';
 import AuthButton from '../../components/Auth/AuthButton';
 import AuthSwitchButton from '../../components/Auth/AuthSwitchButton';
 import { Keyboard } from 'react-native';
+import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 
 const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -23,16 +25,28 @@ const RegisterScreen = ({ navigation }) => {
     }
   };
 
+  const EmailLabel = () => (
+    <View style={styles.emailLabelContainer}>
+      <Text style={styles.emailLabel}>Email</Text>
+      <Text style={styles.noSpamText}>No spam, ever.</Text>
+    </View>
+  );
+
   return (
     <AuthScreen title="Create Account">
-      <AuthTextInput
-        label="Email"
-        placeholder="Enter your email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
+      <View style={styles.emailContainer}>
+        <EmailLabel />
+        <TextInput
+          testID="email-input"
+          style={styles.emailInput}
+          placeholder="Enter your email"
+          placeholderTextColor={colors.textTertiary}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+      </View>
       <AuthTextInput
         label="Password"
         placeholder="Enter your password"
@@ -49,5 +63,37 @@ const RegisterScreen = ({ navigation }) => {
     </AuthScreen>
   );
 };
+
+const styles = StyleSheet.create({
+  emailContainer: {
+    marginBottom: spacing.md,
+  },
+  emailLabelContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  emailInput: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    ...typography.body,
+    color: colors.textPrimary,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  emailLabel: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginRight: spacing.sm,
+  },
+  noSpamText: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    fontWeight: '400',
+    fontStyle: 'italic',
+    opacity: 0.9,
+  },
+});
 
 export default RegisterScreen;
