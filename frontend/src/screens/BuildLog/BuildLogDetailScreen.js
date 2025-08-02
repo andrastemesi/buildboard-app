@@ -460,7 +460,8 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginBottom: 0,
     flex: 1,
-    lineHeight: 32,
+    // Remove the lineHeight override to use the one from typography.h1
+    // This ensures proper scaling with accessibility settings
   },
   titleContainer: {
     flexDirection: 'row',
