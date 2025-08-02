@@ -43,6 +43,11 @@ backend/
 │   │   ├── users.controller.ts  # User profile and settings endpoints.
 │   │   ├── users.service.ts     # Business logic for user operations.
 │   │   └── users.*.spec.ts      # Unit tests for users module.
+│   ├── builds/             # Builds module for keyboard build management.
+│   │   ├── dto/            # Data Transfer Objects for build endpoints.
+│   │   ├── builds.controller.ts # CRUD operations and gallery endpoints.
+│   │   ├── builds.service.ts    # Business logic including voting and pagination.
+│   │   └── builds.*.spec.ts     # Unit tests for builds module.
 │   ├── utils/              # Utility services and helpers.
 │   │   ├── username-generator.service.ts  # Generates unique usernames.
 │   │   └── *.spec.ts       # Unit tests for utility services.
@@ -168,10 +173,63 @@ The `/builds` endpoints provide full CRUD (Create, Read, Update, Delete) functio
 -   `POST /builds`: **(Protected)** Creates a new build for the logged-in user.
     -   **Body:** `{ "name": "My First Build", "description": "Details about the build..." }`
 -   `GET /builds`: **(Protected)** Retrieves a list of all builds created by the logged-in user.
--   `GET /builds/gallery`: **(Public)** Retrieves a list of all builds from all users, for public display.
+-   `GET /builds/gallery`: **(Public)** Retrieves a paginated list of all builds from all users, for public display with advanced sorting options.
 -   `GET /builds/:id`: **(Protected)** Retrieves a single build by its ID. The API ensures the build belongs to the logged-in user.
 -   `PATCH /builds/:id`: **(Protected)** Updates a build's details. The API ensures the build belongs to the logged-in user.
 -   `DELETE /builds/:id`: **(Protected)** Deletes a build. The API ensures the build belongs to the logged-in user.
+-   `POST /builds/:id/vote`: **(Protected)** Toggles a vote for a build (adds vote if not voted, removes vote if already voted).
+
+#### Gallery Endpoint Advanced Features
+
+The `/builds/gallery` endpoint implements cursor-based pagination with multiple sorting options for optimal performance and user experience:
+
+**Query Parameters:**
+-   `sort` (string, optional, default: 'newest'): Sorting method for results
+    -   `'newest'`: Sorts by creation date (newest first)
+    -   `'top'`: Sorts by vote count (highest voted first)
+    -   `'trending'`: Sorts by trending algorithm (currently same as newest)
+-   `limit` (number, optional, default: 10, max: 100): Number of results per page
+-   `cursor` (string, optional): Pagination cursor for fetching next page
+
+**Response Format:**
+```json
+{
+  "builds": [
+    {
+      "id": 1,
+      "name": "My Build",
+      "voteCount": 15,
+      "isVotedByUser": true,
+      "user": {
+        "id": 2,
+        "username": "SwiftRaven42",
+        "profilePicture": null,
+        "support": true,
+        "buildCount": 5,
+        "joinTier": "1000+",
+        "isFirstUser": true
+      }
+    }
+  ],
+  "pagination": {
+    "limit": 10,
+    "totalCount": 150,
+    "hasNextPage": true,
+    "cursor": "eyJpZCI6MX0="
+  }
+}
+```
+
+**Example Usage:**
+-   `GET /builds/gallery?sort=top&limit=20`
+-   `GET /builds/gallery?sort=newest&cursor=eyJpZCI6MX0=`
+-   `GET /builds/gallery?sort=trending&limit=5`
+
+**Cursor Pagination Implementation:**
+-   **Newest/Trending Sort:** Uses simple ID-based cursor (`"12"`)
+-   **Top Sort:** Uses composite cursor (`"15:12"` for voteCount:id)
+-   Provides consistent, efficient pagination without offset-based performance issues
+-   Handles real-time data changes gracefully (no duplicate or skipped results)
 
 ### Catalog API
 
@@ -317,11 +375,15 @@ A dedicated service (`username-generator.service.ts`) generates unique usernames
    - Users service tests (`users.service.spec.ts`): Profile management and password changes
    - Username generator tests (`username-generator.service.spec.ts`): Username generation and validation
    - Enhanced controller tests (`users.controller.spec.ts`): All Settings endpoints
+   - Builds service tests (`builds.service.spec.ts`): CRUD operations, voting system, and cursor pagination
+   - Builds controller tests (`builds.controller.spec.ts`): Gallery endpoints with sorting and pagination
 
 2. **Integration Tests**:
    - End-to-end API testing (`test/users.e2e-spec.ts`)
    - Complete user profile management workflow
    - Authentication and authorization validation
+   - Builds end-to-end testing (`test/builds.e2e-spec.ts`)
+   - Gallery pagination and voting workflow testing
 
 #### Test Infrastructure
 - Separate test database (`buildboard_test`) for isolated testing
@@ -340,6 +402,58 @@ Database schema changes were implemented through Prisma migrations:
 - Added username and profilePicture fields to User table
 - Applied migrations to both development and test databases
 - Generated unique usernames for existing users during migration
+
+## 11. Gallery and Voting System Implementation
+
+### 11.1. Voting System Architecture
+The voting system allows users to vote on builds in the gallery with the following features:
+- **Toggle Voting**: Users can add or remove votes with a single endpoint
+- **Real-time Vote Counts**: Vote counts are stored directly on the Build model for performance
+- **Atomic Operations**: Uses Prisma transactions to ensure data consistency
+- **Cascade Deletion**: Votes are automatically cleaned up when builds are deleted
+
+#### Database Schema
+- **Vote Model**: Links users to builds with a composite unique constraint
+- **Build.voteCount**: Denormalized field for efficient sorting and display
+- **Cascade Relationships**: Ensures referential integrity
+
+#### API Implementation
+- `POST /builds/:id/vote`: Toggles vote status (add/remove) atomically
+- Returns current vote status: `{ "voted": true/false, "message": "Vote added/removed" }`
+- Uses database transactions to maintain consistency between Vote records and Build.voteCount
+
+### 11.2. Cursor-Based Pagination System
+Implemented advanced cursor-based pagination to replace offset-based pagination for better performance and user experience:
+
+#### Benefits Over Offset Pagination
+- **Performance**: No performance degradation with large datasets
+- **Consistency**: No duplicate or missing results when data changes
+- **Real-time Safe**: Handles concurrent data modifications gracefully
+- **Scalability**: Efficient at any page depth
+
+#### Implementation Details
+- **Simple Cursors**: For ID-based sorting (newest, trending) - uses build ID as cursor
+- **Composite Cursors**: For vote-based sorting (top) - uses "voteCount:id" format
+- **Stateless**: Each cursor contains all information needed for the next query
+- **Backward Compatible**: Gracefully handles missing or invalid cursors
+
+#### Sorting Algorithms
+1. **Newest**: Orders by creation time (ID descending) - most recent builds first
+2. **Top**: Orders by vote count descending, then ID descending for ties
+3. **Trending**: Currently implements same logic as newest (extensible for future algorithms)
+
+### 11.3. User Profile Enhancements in Gallery
+The gallery response includes enriched user profile information:
+- **Join Tiers**: Categorizes users by account age (3+, 10+, 50+, 100+, 200+, 500+, 1000+ days)
+- **First User Status**: Special status for users who joined before 2025-09-30
+- **Build Count**: Total number of builds created by each user
+- **Support Status**: Indicates if user has support/premium status
+
+### 11.4. Authentication Integration
+- **Optional Authentication**: Gallery works for both authenticated and anonymous users
+- **Vote Status**: Authenticated users see their personal vote status on each build
+- **Personal Voting**: Only authenticated users can vote on builds
+- **User Context**: Vote toggles are personalized per authenticated user
 
 ---
 This document will be updated as the project evolves.

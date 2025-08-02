@@ -9,6 +9,8 @@
 **Core User Journeys:**
 - **Create a Build:** Document a new keyboard build by filling out a detailed form.
 - **View Builds:** See a list of all saved builds.
+- **Browse Gallery:** Explore builds from the community with different sorting options (newest, top-voted, trending).
+- **Vote on Builds:** Like/unlike builds in the gallery to show appreciation.
 - **View Build Details:** Tap on a build to see its full specifications and photos.
 - **Edit a Build:** Modify the details of an existing build.
 - **Delete a Build:** Remove a build from the collection.
@@ -23,8 +25,9 @@
 - **Framework:** React Native
 - **Runtime:** Expo (using `expo-dev-client` for the testable build)
 - **Language:** JavaScript
-- **State Management:** React Context API (`src/context/BuildLogContext.js`, `src/context/AuthContext.js`)
+- **State Management:** React Context API (`src/context/BuildLogContext.js`, `src/context/AuthContext.js`, `src/context/GalleryContext.js`)
 - **Navigation:** React Navigation
+- **Infinite Scrolling:** Custom implementation with cursor-based pagination
 - **E2E Testing:** Maestro
 
 ---
@@ -32,15 +35,15 @@
 ## 3. Key File Structure
 
 - `src/screens/`: Contains the main application screens, organized by feature (i.e., `BuildLog`, `Gallery`, `Share`, `Settings`).
-- `src/components/`: Contains reusable components. `Shared/` holds components used across multiple screens, like `CustomModal.js`. `Settings/` contains Settings-specific components.
-- `src/context/`: Manages global state, including build logs (`BuildLogContext.js`) and authentication (`AuthContext.js`).
+- `src/components/`: Contains reusable components. `Shared/` holds components used across multiple screens, like `CustomModal.js`. `Settings/` contains Settings-specific components. `Gallery/` contains Gallery-specific components for voting and build cards.
+- `src/context/`: Manages global state, including build logs (`BuildLogContext.js`), authentication (`AuthContext.js`), and gallery data (`GalleryContext.js`).
 - `src/constants/`: Holds static data for the application, such as `componentsList.js`, which provides the options for the build form dropdowns.
-- `src/api/`: Contains API client modules for backend communication (`client.js`, `user.js`).
+- `src/api/`: Contains API client modules for backend communication (`client.js`, `user.js`, `gallery.js`).
 - `e2e/`: Contains all assets for End-to-End testing.
   - `run-local-tests.sh`: The primary automation script for setting up and running the full E2E test suite locally.
   - `README.md`: Detailed documentation for the E2E testing setup.
 - `.maestro/`: The root directory for all Maestro test flows.
-  - `tests/`: Contains the actual, runnable test flows (e.g., `create-build.yml`).
+  - `tests/`: Contains the actual, runnable test flows (e.g., `create-build.yml`, `gallery-interaction.yml`).
   - `helpers/`: Contains reusable, non-runnable helper flows (e.g., `init.yml`, `setup.yml`).
 
 ---
@@ -165,7 +168,132 @@ The Settings Screen provides comprehensive user profile management functionality
 
 ---
 
-## 6. Project Status (as of last interaction)
+## 6. Gallery Screen Implementation
+
+### 6.1. Overview
+The Gallery Screen provides a community-focused experience where users can browse, discover, and interact with builds from all users. It features advanced sorting options, infinite scrolling, and a voting system to encourage community engagement.
+
+### 6.2. Architecture & Components
+
+#### Main Screen
+- **Location**: `src/screens/Gallery/GalleryScreen.js`
+- **Features**: 
+  - Infinite scrolling with cursor-based pagination
+  - Multiple sorting options (newest, top-voted, trending)
+  - Voting functionality for authenticated users
+  - Pull-to-refresh functionality
+  - Loading states and error handling
+
+#### Gallery Components
+- **Location**: `src/components/Gallery/`
+- **BuildCard Component**: Displays individual build information with vote button
+- **SortingHeader Component**: Provides sorting options interface
+- **VoteButton Component**: Interactive voting component with heart animation
+- **LoadingIndicator Component**: Shows loading states during data fetching
+
+#### Gallery Context
+- **Location**: `src/context/GalleryContext.js`
+- **State Management**: Manages gallery data, pagination state, and voting interactions
+- **API Integration**: Handles gallery API calls and cursor-based pagination
+- **Caching Strategy**: Implements intelligent caching for better performance
+
+### 6.3. Pagination System
+
+#### Cursor-Based Pagination
+- **Performance**: Eliminates offset-based pagination performance issues
+- **Consistency**: Prevents duplicate or missing items during real-time updates
+- **Implementation**: Uses build IDs and composite cursors for different sorting methods
+- **Infinite Scroll**: Seamlessly loads more content as users scroll
+
+#### Sorting Options
+- **Newest**: Displays recently created builds first (default)
+- **Top**: Sorts by vote count, showing most popular builds
+- **Trending**: Algorithm-based sorting for discovering popular recent builds
+
+### 6.4. Voting System
+
+#### User Interaction
+- **Toggle Voting**: Tap to vote/unvote builds
+- **Visual Feedback**: Heart animation and color changes
+- **Real-time Updates**: Vote counts update immediately
+- **Authentication Required**: Only logged-in users can vote
+
+#### State Management
+- **Optimistic Updates**: UI updates immediately for better UX
+- **Error Handling**: Reverts changes if API calls fail
+- **Sync with Backend**: Maintains consistency with server state
+
+### 6.5. User Experience Features
+
+#### Visual Design
+- **Build Cards**: Clean, card-based layout showing build details
+- **User Profiles**: Displays builder information, join tier, and build count
+- **Vote Indicators**: Visual heart icons with vote counts
+- **Loading States**: Skeleton screens and loading indicators
+
+#### Performance Optimizations
+- **Lazy Loading**: Images and content load as needed
+- **Memory Management**: Efficient list rendering with pagination
+- **Network Optimization**: Batched API requests and intelligent caching
+- **Smooth Scrolling**: Optimized FlatList implementation
+
+### 6.6. API Integration
+
+#### Gallery API Client
+- **Location**: `src/api/gallery.js`
+- **Endpoints**: Handles gallery fetching, sorting, and voting
+- **Error Handling**: Comprehensive error handling with user feedback
+- **Request Optimization**: Debounced requests and pagination management
+
+#### Authentication Integration
+- **Vote Authorization**: Validates user authentication for voting
+- **Anonymous Access**: Allows browsing without login
+- **User Context**: Shows personalized vote status for authenticated users
+
+### 6.7. State Management Architecture
+
+#### GalleryContext Features
+- **Pagination State**: Manages cursors, loading states, and page data
+- **Sorting State**: Tracks current sorting method and handles changes
+- **Vote State**: Manages voting interactions and optimistic updates
+- **Error State**: Handles and displays error messages
+
+#### Performance Considerations
+- **Efficient Updates**: Minimal re-renders through optimized state structure
+- **Memory Usage**: Proper cleanup and memory management
+- **Background Sync**: Maintains data freshness when app returns to foreground
+
+### 6.8. Testing Strategy
+
+#### Component Testing
+- **Unit Tests**: Individual component behavior and state management
+- **Integration Tests**: Gallery context and API integration
+- **User Interaction Tests**: Voting, scrolling, and sorting functionality
+
+#### E2E Testing
+- **Gallery Navigation**: Browse and interact with gallery content
+- **Voting Workflow**: Complete voting interaction flow
+- **Sorting Tests**: Verify different sorting options work correctly
+- **Pagination Tests**: Infinite scroll and data loading validation
+
+### 6.9. Future Enhancements
+
+#### Planned Features
+- **Advanced Filtering**: Filter by components, price range, or builder
+- **Search Functionality**: Search builds by name or components
+- **Bookmarking**: Save favorite builds for later viewing
+- **Build Comparison**: Compare multiple builds side-by-side
+- **Social Features**: Comments, following builders, and build collections
+
+#### Performance Improvements
+- **Image Optimization**: Better image loading and caching
+- **Offline Support**: Cached gallery content for offline viewing
+- **Push Notifications**: Notifications for new popular builds
+- **Analytics**: Track user engagement and popular content
+
+---
+
+## 7. Project Status (as of last interaction)
 
 - **Milestone 3 (Implement Core User Journey Tests):** Complete. The test suite is functional, robust, and well-structured.
 - **Settings Feature Implementation:** Complete. Full frontend-backend integration with comprehensive testing.
