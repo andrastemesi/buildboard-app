@@ -214,7 +214,7 @@ describe('RegisterScreen', () => {
       fireEvent.press(registerButton);
 
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Buildboard!', 'success');
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
       });
     });
   });
@@ -289,7 +289,7 @@ describe('RegisterScreen', () => {
         expect(mockShowToast).toHaveBeenCalledWith('Registration failed', 'error');
       });
 
-      expect(mockShowToast).not.toHaveBeenCalledWith('Welcome to Buildboard!', 'success');
+      expect(mockShowToast).not.toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
     });
   });
 
@@ -402,7 +402,7 @@ describe('RegisterScreen', () => {
       });
 
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Buildboard!', 'success');
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
       });
     });
 
@@ -425,7 +425,7 @@ describe('RegisterScreen', () => {
 
       resolveRegister();
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Buildboard!', 'success');
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
       });
     });
 
@@ -452,7 +452,7 @@ describe('RegisterScreen', () => {
 
       // Wait for success toast
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Buildboard!', 'success');
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
       });
     });
   });

@@ -19,7 +19,7 @@ const RegisterScreen = ({ navigation }) => {
     Keyboard.dismiss();
     try {
       await register(email, password);
-      showToast('Welcome to Buildboard!', 'success');
+      showToast('Welcome to Keebuilder!', 'success');
     } catch (error) {
       showToast(error.message, 'error');
     }
