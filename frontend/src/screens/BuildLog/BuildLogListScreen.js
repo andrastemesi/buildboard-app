@@ -28,7 +28,7 @@ export default function BuildLogListScreen({ navigation }) {
       >
         <View style={styles.itemHeader}>
           <View style={styles.buildNameButton}>
-            <Text style={styles.itemTitle}>{item.name}</Text>
+            <Text style={styles.itemTitle} numberOfLines={2} ellipsizeMode="tail">{item.name}</Text>
           </View>
           <View style={styles.dateKeycap}>
             <Text style={styles.itemDate}>
@@ -48,15 +48,15 @@ export default function BuildLogListScreen({ navigation }) {
         <View style={styles.itemSpecs}>
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Case</Text>
-            <Text style={styles.specValue}>{item.customCase || 'N/A'}</Text>
+            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">{item.customCase || 'N/A'}</Text>
           </View>
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Switches</Text>
-            <Text style={styles.specValue}>{item.customSwitches || 'N/A'}</Text>
+            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">{item.customSwitches || 'N/A'}</Text>
           </View>
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Keycaps</Text>
-            <Text style={styles.specValue}>{item.customKeycaps || 'N/A'}</Text>
+            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">{item.customKeycaps || 'N/A'}</Text>
           </View>
         </View>
         
@@ -69,9 +69,7 @@ export default function BuildLogListScreen({ navigation }) {
                 resizeMode="cover"
               />
             </View>
-            <View style={styles.photoCountBadge}>
-              <Text style={styles.photoCountBadgeText}>+2</Text>
-            </View>
+            <Text style={styles.photoCountText}>+2</Text>
           </View>
           <TouchableOpacity 
             style={styles.viewButtonKeycap}
@@ -411,7 +409,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
     overflow: 'hidden',
-    paddingRight: spacing.xs,
+    paddingRight: spacing.sm,
   },
   photoPreviewContainer: {
     width: 48,
@@ -422,22 +420,13 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: borderRadius.sm,
   },
-  photoCountBadge: {
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-    marginLeft: spacing.xs,
-  },
-  photoCountBadgeText: {
+  photoCountText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     fontFamily: 'monospace',
+    marginLeft: spacing.xs,
   },
   noPhotoContainer: {
     width: 48,
