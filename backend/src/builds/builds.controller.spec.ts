@@ -138,36 +138,86 @@ describe('BuildsController', () => {
   describe('getGallery', () => {
     it('should return gallery builds for authenticated user', async () => {
       const req = { user: { userId: 1 } };
-      const result = [
-        {
-          id: 1,
-          name: 'Test Build',
-          user: { id: 2, username: 'builder1' },
-          voteCount: 5,
-          isVotedByUser: true,
-        },
-      ];
+      const result = {
+        builds: [
+          {
+            id: 1,
+            name: 'Test Build',
+            user: { id: 2, username: 'builder1' },
+            voteCount: 5,
+            isVotedByUser: true,
+          },
+        ],
+        pagination: {
+          limit: 10,
+          totalCount: 1,
+          hasNextPage: false,
+          cursor: '1',
+        }
+      };
       mockBuildsService.findAllPublic.mockResolvedValue(result);
 
       expect(await controller.getGallery(req)).toBe(result);
-      expect(service.findAllPublic).toHaveBeenCalledWith(req.user.userId);
+      expect(service.findAllPublic).toHaveBeenCalledWith(req.user.userId, 'newest', 10, undefined);
     });
 
     it('should return gallery builds for unauthenticated user', async () => {
       const req = {};
-      const result = [
-        {
-          id: 1,
-          name: 'Test Build',
-          user: { id: 2, username: 'builder1' },
-          voteCount: 5,
-          isVotedByUser: false,
-        },
-      ];
+      const result = {
+        builds: [
+          {
+            id: 1,
+            name: 'Test Build',
+            user: { id: 2, username: 'builder1' },
+            voteCount: 5,
+            isVotedByUser: false,
+          },
+        ],
+        pagination: {
+          limit: 10,
+          totalCount: 1,
+          hasNextPage: false,
+          cursor: '1',
+        }
+      };
       mockBuildsService.findAllPublic.mockResolvedValue(result);
 
       expect(await controller.getGallery(req)).toBe(result);
-      expect(service.findAllPublic).toHaveBeenCalledWith(undefined);
+      expect(service.findAllPublic).toHaveBeenCalledWith(undefined, 'newest', 10, undefined);
+    });
+
+    it('should handle query parameters correctly', async () => {
+      const req = { user: { userId: 1 } };
+      const result = {
+        builds: [],
+        pagination: {
+          limit: 20,
+          totalCount: 0,
+          hasNextPage: false,
+          cursor: null,
+        }
+      };
+      mockBuildsService.findAllPublic.mockResolvedValue(result);
+
+      expect(await controller.getGallery(req, 'top', '20', 'cursor123')).toBe(result);
+      expect(service.findAllPublic).toHaveBeenCalledWith(req.user.userId, 'top', 20, 'cursor123');
+    });
+
+    it('should use default parameters when invalid values provided', async () => {
+      const req = { user: { userId: 1 } };
+      const result = {
+        builds: [],
+        pagination: {
+          limit: 10,
+          totalCount: 0,
+          hasNextPage: false,
+          cursor: null,
+        }
+      };
+      mockBuildsService.findAllPublic.mockResolvedValue(result);
+
+      expect(await controller.getGallery(req, 'invalid_sort', 'invalid_limit')).toBe(result);
+      expect(service.findAllPublic).toHaveBeenCalledWith(req.user.userId, 'newest', 10, undefined);
     });
   });
 

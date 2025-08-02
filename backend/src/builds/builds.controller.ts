@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, NotFoundException, Query } from '@nestjs/common';
 import { BuildsService } from './builds.service';
 import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
@@ -11,9 +11,20 @@ export class BuildsController {
 
   @UseGuards(OptionalJwtAuthGuard)
   @Get('gallery')
-  getGallery(@Request() req) {
+  getGallery(
+    @Request() req,
+    @Query('sort') sort: string = 'newest',
+    @Query('limit') limit: string = '10',
+    @Query('cursor') cursor?: string
+  ) {
     const userId = req.user?.userId;
-    return this.buildsService.findAllPublic(userId);
+    const limitNum = parseInt(limit) || 10;
+    
+    // Validate sort parameter
+    const validSorts = ['newest', 'top', 'trending'];
+    const sortBy = validSorts.includes(sort) ? sort : 'newest';
+    
+    return this.buildsService.findAllPublic(userId, sortBy, limitNum, cursor);
   }
 
   @UseGuards(JwtAuthGuard)

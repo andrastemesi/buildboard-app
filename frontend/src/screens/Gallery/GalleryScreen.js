@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
@@ -14,7 +13,14 @@ const imageWidth = (screenWidth - 24) / numColumns; // 24 = padding + margins
 const imageHeight = (imageWidth * 3) / 4; // 4:3 aspect ratio
 
 export default function GalleryScreen({ navigation }) {
-  const { galleryBuilds, loading, fetchGalleryBuilds } = useBuildLogs();
+  const { 
+    galleryBuilds, 
+    loading, 
+    refreshing, 
+    loadingMore, 
+    galleryPagination, 
+    fetchGalleryBuilds
+  } = useBuildLogs();
   const [sortDropdownVisible, setSortDropdownVisible] = useState(false);
   const [selectedSort, setSelectedSort] = useState('newest');
 
@@ -24,11 +30,28 @@ export default function GalleryScreen({ navigation }) {
     { id: 'trending', label: 'Trending', icon: '📈' },
   ];
 
-  useFocusEffect(
-    React.useCallback(() => {
-      fetchGalleryBuilds();
-    }, [])
-  );
+  // Fetch data on mount and when sort changes
+  useEffect(() => {
+    fetchGalleryBuilds(selectedSort, false, false);
+  }, [selectedSort]);
+
+  // Handle pull-to-refresh
+  const handleRefresh = () => {
+    fetchGalleryBuilds(selectedSort, true, false);
+  };
+
+  // Handle infinite scroll (load more)
+  const handleLoadMore = () => {
+    if (!loadingMore && galleryPagination.hasNextPage) {
+      fetchGalleryBuilds(selectedSort, false, true);
+    }
+  };
+
+  // Handle sort change
+  const handleSortChange = (newSort) => {
+    setSelectedSort(newSort);
+    setSortDropdownVisible(false);
+  };
 
   const renderBuildItem = ({ item }) => (
     <TouchableOpacity
@@ -126,8 +149,7 @@ export default function GalleryScreen({ navigation }) {
                 key={option.id}
                 style={styles.dropdownOption}
                 onPress={() => {
-                  setSelectedSort(option.id);
-                  setSortDropdownVisible(false);
+                  handleSortChange(option.id);
                 }}
                 activeOpacity={0.7}
               >
@@ -275,11 +297,16 @@ export default function GalleryScreen({ navigation }) {
           </View>
         </View>
 
-        <TouchableOpacity 
-          style={{ flex: 1 }} 
-          activeOpacity={1} 
-          onPress={() => setSortDropdownVisible(false)}
-        >
+        {/* Dropdown overlay - closes dropdown when clicked outside */}
+        {sortDropdownVisible && (
+          <TouchableOpacity 
+            style={styles.dropdownOverlay}
+            activeOpacity={1} 
+            onPress={() => setSortDropdownVisible(false)}
+          />
+        )}
+
+        <View style={styles.listWrapper}>
           {galleryBuilds.length === 0 ? (
             <EmptyState />
           ) : (
@@ -290,9 +317,27 @@ export default function GalleryScreen({ navigation }) {
               renderItem={renderBuildItem}
               contentContainerStyle={styles.listContainer}
               showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor={colors.primary}
+                  colors={[colors.primary]}
+                />
+              }
+              onEndReached={handleLoadMore}
+              onEndReachedThreshold={0.1}
+              ListFooterComponent={() => 
+                loadingMore ? (
+                  <View style={styles.loadingMore}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <Text style={styles.loadingMoreText}>Loading more...</Text>
+                  </View>
+                ) : null
+              }
             />
           )}
-        </TouchableOpacity>
+        </View>
       </LinearGradient>
     </SafeAreaView>
   );
@@ -607,6 +652,18 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: '600',
   },
+  // Loading more styles
+  loadingMore: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
+    gap: spacing.sm,
+  },
+  loadingMoreText: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+  },
   // Filter chip styles
   filterChipDisabled: {
     opacity: 0.6,
@@ -616,5 +673,18 @@ const styles = StyleSheet.create({
   filterChipText: {
     color: colors.textSecondary,
     opacity: 0.7,
+  },
+  // Dropdown overlay styles
+  dropdownOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 999, // Below dropdown (1001) but above everything else
+    backgroundColor: 'transparent',
+  },
+  listWrapper: {
+    flex: 1,
   },
 });

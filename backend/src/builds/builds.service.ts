@@ -159,8 +159,69 @@ export class BuildsService {
     });
   }
 
-  async findAllPublic(userId?: number) {
+  async findAllPublic(userId?: number, sortBy: string = 'newest', limit: number = 10, cursor?: string) {
+    let whereClause: any = {};
+    
+    // Use cursor-based pagination for all sorting types
+    if (cursor) {
+      if (sortBy === 'newest' || sortBy === 'trending') {
+        // Simple cursor: Get builds with ID less than cursor (older builds)
+        const cursorId = parseInt(cursor);
+        whereClause = {
+          id: {
+            lt: cursorId,
+          },
+        };
+      } else if (sortBy === 'top') {
+        // Composite cursor: Parse "voteCount:id" format
+        const [voteCountStr, idStr] = cursor.split(':');
+        const cursorVoteCount = parseInt(voteCountStr);
+        const cursorId = parseInt(idStr);
+        
+        whereClause = {
+          OR: [
+            {
+              voteCount: {
+                lt: cursorVoteCount,
+              },
+            },
+            {
+              AND: [
+                {
+                  voteCount: cursorVoteCount,
+                },
+                {
+                  id: {
+                    lt: cursorId,
+                  },
+                },
+              ],
+            },
+          ],
+        };
+      }
+    }
+    
+    // Build order by clause based on sort parameter
+    let orderBy: any = { id: 'desc' }; // Default to newest by ID
+    
+    if (sortBy === 'top') {
+      orderBy = [
+        { voteCount: 'desc' },
+        { id: 'desc' } // Secondary sort by ID for consistency
+      ];
+    } else if (sortBy === 'trending') {
+      // For now, trending uses same logic as newest (by ID/creation order)
+      orderBy = { id: 'desc' };
+    }
+    
+    // Get total count for pagination metadata
+    const totalCount = await this.prisma.build.count();
+    
     const builds = await this.prisma.build.findMany({
+      where: whereClause,
+      take: limit,
+      orderBy,
       include: {
         user: {
           select: {
@@ -176,11 +237,6 @@ export class BuildsService {
             },
           },
         },
-        _count: {
-          select: {
-            votes: true,
-          },
-        },
         votes: userId ? {
           where: {
             userId,
@@ -192,7 +248,7 @@ export class BuildsService {
       },
     });
 
-    return builds.map(build => {
+    const processedBuilds = builds.map(build => {
       const daysSinceJoin = Math.floor((Date.now() - new Date(build.user.createdAt).getTime()) / (1000 * 60 * 60 * 24));
       
       let joinTier = 'recently';
@@ -217,12 +273,32 @@ export class BuildsService {
           createdAt: undefined,
           _count: undefined,
         },
-        voteCount: build._count.votes,
+        voteCount: build.voteCount,
         isVotedByUser: userId ? (build.votes && build.votes.length > 0) : false,
         votes: undefined,
-        _count: undefined,
       };
     });
+
+    // Return paginated response with metadata
+    let nextCursor: string | null = null;
+    if (builds.length > 0) {
+      const lastBuild = builds[builds.length - 1];
+      if (sortBy === 'newest' || sortBy === 'trending') {
+        nextCursor = lastBuild.id.toString();
+      } else if (sortBy === 'top') {
+        nextCursor = `${lastBuild.voteCount}:${lastBuild.id}`;
+      }
+    }
+
+    return {
+      builds: processedBuilds,
+      pagination: {
+        limit,
+        totalCount: totalCount || 0,
+        hasNextPage: builds.length === limit, // If we got full page, assume more exists
+        cursor: nextCursor,
+      }
+    };
   }
 
   async toggleVote(buildId: number, userId: number) {
@@ -246,24 +322,44 @@ export class BuildsService {
     });
 
     if (existingVote) {
-      // Remove vote
-      await this.prisma.vote.delete({
-        where: {
-          userId_buildId: {
+      // Remove vote and decrement voteCount
+      await this.prisma.$transaction([
+        this.prisma.vote.delete({
+          where: {
+            userId_buildId: {
+              userId,
+              buildId,
+            },
+          },
+        }),
+        this.prisma.build.update({
+          where: { id: buildId },
+          data: {
+            voteCount: {
+              decrement: 1,
+            },
+          },
+        }),
+      ]);
+      return { voted: false, message: 'Vote removed' };
+    } else {
+      // Add vote and increment voteCount
+      await this.prisma.$transaction([
+        this.prisma.vote.create({
+          data: {
             userId,
             buildId,
           },
-        },
-      });
-      return { voted: false, message: 'Vote removed' };
-    } else {
-      // Add vote
-      await this.prisma.vote.create({
-        data: {
-          userId,
-          buildId,
-        },
-      });
+        }),
+        this.prisma.build.update({
+          where: { id: buildId },
+          data: {
+            voteCount: {
+              increment: 1,
+            },
+          },
+        }),
+      ]);
       return { voted: true, message: 'Vote added' };
     }
   }

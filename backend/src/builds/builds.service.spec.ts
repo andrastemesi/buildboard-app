@@ -13,6 +13,7 @@ const mockPrismaService = {
     findUnique: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    count: jest.fn(),
   },
   case: {
     findFirst: jest.fn(),
@@ -34,6 +35,7 @@ const mockPrismaService = {
     create: jest.fn(),
     delete: jest.fn(),
   },
+  $transaction: jest.fn(),
 };
 
 describe('BuildsService', () => {
@@ -578,6 +580,7 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
+          voteCount: 5,
           user: { 
             id: 2, 
             username: 'builder1',
@@ -586,12 +589,12 @@ describe('BuildsService', () => {
             support: true,
             _count: { builds: 5 }
           },
-          _count: { votes: 5 },
           votes: [{ id: 1 }], // User has voted
         },
         {
           id: 2,
           name: 'Another Build',
+          voteCount: 2,
           user: { 
             id: 3, 
             username: 'builder2',
@@ -600,58 +603,68 @@ describe('BuildsService', () => {
             support: false,
             _count: { builds: 2 }
           },
-          _count: { votes: 2 },
           votes: [], // User hasn't voted
         },
       ];
 
-      const expectedResult = [
-        {
-          id: 1,
-          name: 'Test Build',
-          user: { 
-            id: 2, 
-            username: 'builder1',
-            profilePicture: null,
-            support: true,
-            buildCount: 5,
-            joinTier: '1000+',
-            isFirstUser: true,
-            createdAt: undefined,
-            _count: undefined,
+      const expectedResult = {
+        builds: [
+          {
+            id: 1,
+            name: 'Test Build',
+            user: { 
+              id: 2, 
+              username: 'builder1',
+              profilePicture: null,
+              support: true,
+              buildCount: 5,
+              joinTier: '1000+',
+              isFirstUser: true,
+              createdAt: undefined,
+              _count: undefined,
+            },
+            voteCount: 5,
+            isVotedByUser: true,
+            votes: undefined,
           },
-          voteCount: 5,
-          isVotedByUser: true,
-          votes: undefined,
-          _count: undefined,
-        },
-        {
-          id: 2,
-          name: 'Another Build',
-          user: { 
-            id: 3, 
-            username: 'builder2',
-            profilePicture: null,
-            support: false,
-            buildCount: 2,
-            joinTier: 'recently',
-            isFirstUser: false,
-            createdAt: undefined,
-            _count: undefined,
+          {
+            id: 2,
+            name: 'Another Build',
+            user: { 
+              id: 3, 
+              username: 'builder2',
+              profilePicture: null,
+              support: false,
+              buildCount: 2,
+              joinTier: 'recently',
+              isFirstUser: false,
+              createdAt: undefined,
+              _count: undefined,
+            },
+            voteCount: 2,
+            isVotedByUser: false,
+            votes: undefined,
           },
-          voteCount: 2,
-          isVotedByUser: false,
-          votes: undefined,
-          _count: undefined,
-        },
-      ];
+        ],
+        pagination: {
+          limit: 10,
+          totalCount: 2,
+          hasNextPage: false,
+          cursor: '2',
+        }
+      };
 
+      mockPrismaService.build.count.mockResolvedValue(2);
       mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
 
-      const result = await service.findAllPublic(userId);
+      const result = await service.findAllPublic(userId, 'newest', 10);
 
       expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalled();
       expect(prisma.build.findMany).toHaveBeenCalledWith({
+        where: {},
+        take: 10,
+        orderBy: { id: 'desc' },
         include: {
           user: {
             select: {
@@ -665,11 +678,6 @@ describe('BuildsService', () => {
                   builds: true,
                 },
               },
-            },
-          },
-          _count: {
-            select: {
-              votes: true,
             },
           },
           votes: {
@@ -689,6 +697,7 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
+          voteCount: 5,
           user: { 
             id: 2, 
             username: 'builder1',
@@ -697,38 +706,49 @@ describe('BuildsService', () => {
             support: true,
             _count: { builds: 3 }
           },
-          _count: { votes: 5 },
         },
       ];
 
-      const expectedResult = [
-        {
-          id: 1,
-          name: 'Test Build',
-          user: { 
-            id: 2, 
-            username: 'builder1',
-            profilePicture: null,
-            support: true,
-            buildCount: 3,
-            joinTier: '1000+',
-            isFirstUser: true,
-            createdAt: undefined,
-            _count: undefined,
+      const expectedResult = {
+        builds: [
+          {
+            id: 1,
+            name: 'Test Build',
+            user: { 
+              id: 2, 
+              username: 'builder1',
+              profilePicture: null,
+              support: true,
+              buildCount: 3,
+              joinTier: '1000+',
+              isFirstUser: true,
+              createdAt: undefined,
+              _count: undefined,
+            },
+            voteCount: 5,
+            isVotedByUser: false,
+            votes: undefined,
           },
-          voteCount: 5,
-          isVotedByUser: false,
-          votes: undefined,
-          _count: undefined,
-        },
-      ];
+        ],
+        pagination: {
+          limit: 10,
+          totalCount: 1,
+          hasNextPage: false,
+          cursor: '1',
+        }
+      };
 
+      mockPrismaService.build.count.mockResolvedValue(1);
       mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
 
       const result = await service.findAllPublic();
 
       expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalled();
       expect(prisma.build.findMany).toHaveBeenCalledWith({
+        where: {},
+        take: 10,
+        orderBy: { id: 'desc' },
         include: {
           user: {
             select: {
@@ -742,11 +762,6 @@ describe('BuildsService', () => {
                   builds: true,
                 },
               },
-            },
-          },
-          _count: {
-            select: {
-              votes: true,
             },
           },
           votes: false,
@@ -764,7 +779,7 @@ describe('BuildsService', () => {
 
       mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
       mockPrismaService.vote.findUnique.mockResolvedValue(null); // No existing vote
-      mockPrismaService.vote.create.mockResolvedValue(mockVote);
+      mockPrismaService.$transaction.mockResolvedValue([mockVote, mockBuild]);
 
       const result = await service.toggleVote(buildId, userId);
 
@@ -778,12 +793,10 @@ describe('BuildsService', () => {
           },
         },
       });
-      expect(prisma.vote.create).toHaveBeenCalledWith({
-        data: {
-          userId,
-          buildId,
-        },
-      });
+      expect(prisma.$transaction).toHaveBeenCalledWith(expect.arrayContaining([
+        expect.anything(), // vote.create call
+        expect.anything(), // build.update call
+      ]));
     });
 
     it('should remove vote when user has already voted', async () => {
@@ -794,7 +807,7 @@ describe('BuildsService', () => {
 
       mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
       mockPrismaService.vote.findUnique.mockResolvedValue(mockExistingVote);
-      mockPrismaService.vote.delete.mockResolvedValue(mockExistingVote);
+      mockPrismaService.$transaction.mockResolvedValue([mockExistingVote, mockBuild]);
 
       const result = await service.toggleVote(buildId, userId);
 
@@ -808,14 +821,10 @@ describe('BuildsService', () => {
           },
         },
       });
-      expect(prisma.vote.delete).toHaveBeenCalledWith({
-        where: {
-          userId_buildId: {
-            userId,
-            buildId,
-          },
-        },
-      });
+      expect(prisma.$transaction).toHaveBeenCalledWith(expect.arrayContaining([
+        expect.anything(), // vote.delete call
+        expect.anything(), // build.update call
+      ]));
     });
 
     it('should throw NotFoundException when build does not exist', async () => {
@@ -838,7 +847,7 @@ describe('BuildsService', () => {
 
       mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
       mockPrismaService.vote.findUnique.mockResolvedValue(null);
-      mockPrismaService.vote.create.mockRejectedValue(new Error('Database error'));
+      mockPrismaService.$transaction.mockRejectedValue(new Error('Database error'));
 
       await expect(service.toggleVote(buildId, userId)).rejects.toThrow('Database error');
     });
@@ -851,7 +860,7 @@ describe('BuildsService', () => {
 
       mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
       mockPrismaService.vote.findUnique.mockResolvedValue(mockExistingVote);
-      mockPrismaService.vote.delete.mockRejectedValue(new Error('Delete failed'));
+      mockPrismaService.$transaction.mockRejectedValue(new Error('Delete failed'));
 
       await expect(service.toggleVote(buildId, userId)).rejects.toThrow('Delete failed');
     });
@@ -974,11 +983,21 @@ describe('BuildsService', () => {
     });
 
     it('should handle empty findAllPublic result', async () => {
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.findMany.mockResolvedValue([]);
 
       const result = await service.findAllPublic();
 
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        builds: [],
+        pagination: {
+          limit: 10,
+          totalCount: 0,
+          hasNextPage: false,
+          cursor: null,
+        }
+      });
+      expect(prisma.build.count).toHaveBeenCalled();
       expect(prisma.build.findMany).toHaveBeenCalled();
     });
 
@@ -987,6 +1006,7 @@ describe('BuildsService', () => {
         {
           id: 1,
           name: 'Test Build',
+          voteCount: 0, // Use direct voteCount instead of _count.votes
           user: { 
             id: 2, 
             username: 'builder1',
@@ -995,36 +1015,43 @@ describe('BuildsService', () => {
             support: true,
             _count: { builds: 1 }
           },
-          _count: { votes: null }, // Malformed count
           votes: [], // Empty votes array instead of undefined
         },
       ];
 
+      mockPrismaService.build.count.mockResolvedValue(1);
       mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
 
       const result = await service.findAllPublic(1);
 
-      expect(result).toEqual([
-        {
-          id: 1,
-          name: 'Test Build',
-          user: { 
-            id: 2, 
-            username: 'builder1',
-            profilePicture: null,
-            support: true,
-            buildCount: 1,
-            joinTier: '1000+',
-            isFirstUser: true,
-            createdAt: undefined,
-            _count: undefined,
+      expect(result).toEqual({
+        builds: [
+          {
+            id: 1,
+            name: 'Test Build',
+            user: { 
+              id: 2, 
+              username: 'builder1',
+              profilePicture: null,
+              support: true,
+              buildCount: 1,
+              joinTier: '1000+',
+              isFirstUser: true,
+              createdAt: undefined,
+              _count: undefined,
+            },
+            voteCount: 0,
+            isVotedByUser: false,
+            votes: undefined,
           },
-          voteCount: null,
-          isVotedByUser: false,
-          votes: undefined,
-          _count: undefined,
-        },
-      ]);
+        ],
+        pagination: {
+          limit: 10,
+          totalCount: 1,
+          hasNextPage: false,
+          cursor: '1',
+        }
+      });
     });
   });
 }); 

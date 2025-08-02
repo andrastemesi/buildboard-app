@@ -6,6 +6,17 @@ import apiClient from '../api/client';
 
 const AuthContext = createContext();
 
+// Callback registry for profile updates
+let profileUpdateCallbacks = [];
+
+export const registerProfileUpdateCallback = (callback) => {
+  profileUpdateCallbacks.push(callback);
+  // Return unregister function
+  return () => {
+    profileUpdateCallbacks = profileUpdateCallbacks.filter(cb => cb !== callback);
+  };
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
@@ -75,6 +86,16 @@ export const AuthProvider = ({ children }) => {
     try {
       const updatedUser = await updateUserProfile(profileData);
       setUser(updatedUser);
+      
+      // Notify all registered callbacks about the profile update
+      profileUpdateCallbacks.forEach(callback => {
+        try {
+          callback(updatedUser.id, updatedUser);
+        } catch (error) {
+          console.error('Error in profile update callback:', error);
+        }
+      });
+      
       return updatedUser;
     } catch (error) {
       if (error.response && error.response.status === 409) {

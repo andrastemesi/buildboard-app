@@ -119,9 +119,11 @@ model Build {
   stabilizersId Int?
   customStabilizers String?
 
+  voteCount Int      @default(0)
   votes     Vote[]
 
   // A build must have at least one custom or one catalog part for each component type
+  @@index([voteCount, id]) // Composite index for cursor-based "Top" pagination and voteCount queries
   @@map("builds")
 }
 
