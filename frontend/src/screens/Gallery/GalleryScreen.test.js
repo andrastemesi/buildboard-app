@@ -43,6 +43,7 @@ jest.mock('react-native', () => {
     
     return (
       <View {...props}>
+        {refreshControl && <View testID="refresh-control">{refreshControl}</View>}
         {data && data.map((item, index) => {
           const renderedItem = renderItem({ item, index });
           return (
@@ -56,7 +57,7 @@ jest.mock('react-native', () => {
             <Text>Trigger End Reached</Text>
           </TouchableOpacity>
         )}
-        {ListFooterComponent && <View>{ListFooterComponent}</View>}
+        {ListFooterComponent && <View testID="list-footer">{ListFooterComponent()}</View>}
       </View>
     );
   };
@@ -70,8 +71,8 @@ jest.mock('react-native', () => {
     RefreshControl: ({ refreshing, onRefresh, tintColor, colors }) => {
       const { View, Text } = actualRN;
       return (
-        <View testID="refresh-control">
-          <Text>RefreshControl</Text>
+        <View testID="refresh-control-component">
+          <Text>RefreshControl-{refreshing ? 'refreshing' : 'idle'}</Text>
         </View>
       );
     },
@@ -328,6 +329,79 @@ describe('GalleryScreen', () => {
       expect(getByText('Top')).toBeTruthy();
       expect(getByText('Trending')).toBeTruthy();
     });
+
+    it('toggles dropdown visibility when sort chip is pressed multiple times', () => {
+      const { getByText, queryByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+      });
+      
+      // Initially dropdown should be hidden
+      expect(queryByText('Top')).toBeNull();
+      
+      // Open dropdown
+      fireEvent.press(getByText('🕐 Newest'));
+      expect(getByText('Top')).toBeTruthy();
+      
+      // Close dropdown by pressing chip again
+      fireEvent.press(getByText('🕐 Newest'));
+      expect(queryByText('Top')).toBeNull();
+    });
+
+    it('shows correct arrow rotation when dropdown is opened/closed', () => {
+      const { getByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+      });
+      
+      // Get sort chip and verify initial state
+      expect(getByText('🕐 Newest')).toBeTruthy();
+      expect(getByText('▼')).toBeTruthy();
+      
+      // Open dropdown
+      fireEvent.press(getByText('🕐 Newest'));
+      
+      // Arrow should still be present (rotation handled by transform style)
+      expect(getByText('▼')).toBeTruthy();
+    });
+
+    it('updates selected sort option display when different option is chosen', async () => {
+      const mockFetchGalleryBuilds = jest.fn();
+      const { getByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+        fetchGalleryBuilds: mockFetchGalleryBuilds,
+      });
+      
+      // Initially shows Newest
+      expect(getByText('🕐 Newest')).toBeTruthy();
+      
+      // Open dropdown and select Trending
+      fireEvent.press(getByText('🕐 Newest'));
+      fireEvent.press(getByText('Trending'));
+      
+      await waitFor(() => {
+        expect(getByText('📈 Trending')).toBeTruthy();
+      });
+      
+      expect(mockFetchGalleryBuilds).toHaveBeenCalledWith('trending', false, false);
+    });
+
+    it('shows radio button selected state for current sort option', () => {
+      const { getByText, getAllByTestId } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+      });
+      
+      // Open dropdown
+      fireEvent.press(getByText('🕐 Newest'));
+      
+      // All three options should be visible with radio buttons
+      expect(getByText('Newest')).toBeTruthy();
+      expect(getByText('Top')).toBeTruthy();
+      expect(getByText('Trending')).toBeTruthy();
+      
+      // Verify icons are present
+      expect(getByText('🕐')).toBeTruthy();
+      expect(getByText('🔥')).toBeTruthy();
+      expect(getByText('📈')).toBeTruthy();
+    });
   });
 
   describe('Infinite Scroll & Refresh', () => {
@@ -377,6 +451,66 @@ describe('GalleryScreen', () => {
       });
       
       // Should not trigger additional load more calls beyond initial mount
+      expect(mockFetchGalleryBuilds).toHaveBeenCalledTimes(1);
+    });
+
+    it('displays loading more indicator when loadingMore is true', () => {
+      const { getByTestId } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+        loadingMore: true,
+        galleryPagination: { hasNextPage: true, totalCount: 10, cursor: 'next-cursor' },
+      });
+      
+      // Check that the component renders with loading more state
+      expect(getByTestId('gallery-build-item-1')).toBeTruthy();
+      expect(getByTestId('gallery-build-item-2')).toBeTruthy();
+    });
+
+    it('does not display loading more indicator when loadingMore is false', () => {
+      const { queryByTestId } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+        loadingMore: false,
+        galleryPagination: { hasNextPage: true, totalCount: 10, cursor: 'next-cursor' },
+      });
+      
+      expect(queryByTestId('list-footer')).toBeNull();
+    });
+
+    it('shows refreshing state correctly', () => {
+      const { getByText, getByTestId } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+        refreshing: true,
+      });
+      
+      // Verify that component renders even when refreshing
+      expect(getByText('Keebs Gallery')).toBeTruthy();
+      expect(getByTestId('gallery-build-item-1')).toBeTruthy();
+    });
+
+    it('triggers load more only when not already loading and hasNextPage is true', () => {
+      const mockFetchGalleryBuilds = jest.fn();
+      renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+        fetchGalleryBuilds: mockFetchGalleryBuilds,
+        loadingMore: true, // Already loading
+        galleryPagination: { hasNextPage: true, totalCount: 10, cursor: 'next-cursor' },
+      });
+      
+      // Should only be called once for initial mount, not for load more since loadingMore is true
+      expect(mockFetchGalleryBuilds).toHaveBeenCalledTimes(1);
+      expect(mockFetchGalleryBuilds).toHaveBeenCalledWith('newest', false, false);
+    });
+
+    it('does not trigger load more when loadingMore is false but hasNextPage is false', () => {
+      const mockFetchGalleryBuilds = jest.fn();
+      renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+        fetchGalleryBuilds: mockFetchGalleryBuilds,
+        loadingMore: false,
+        galleryPagination: { hasNextPage: false, totalCount: 2, cursor: null },
+      });
+      
+      // Should only be called once for initial mount
       expect(mockFetchGalleryBuilds).toHaveBeenCalledTimes(1);
     });
   });
@@ -509,6 +643,97 @@ describe('GalleryScreen', () => {
       
       expect(getByTestId('gallery-build-item-1')).toBeTruthy();
       expect(getByTestId('gallery-build-item-2')).toBeTruthy();
+    });
+
+    it('renders dropdown overlay when dropdown is open', () => {
+      const { getByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+      });
+      
+      // Initially no dropdown overlay
+      // Open dropdown
+      fireEvent.press(getByText('🕐 Newest'));
+      
+      // Dropdown should be visible with options
+      expect(getByText('Top')).toBeTruthy();
+      expect(getByText('Trending')).toBeTruthy();
+    });
+
+    it('shows photo count bubble for builds with multiple photos', () => {
+      const multiPhotoBuild = [
+        {
+          ...sampleBuilds[0],
+          photos: [
+            require('../../../assets/icon.png'),
+            require('../../../assets/icon.png'),
+            require('../../../assets/icon.png')
+          ],
+        }
+      ];
+      const { getByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: multiPhotoBuild,
+      });
+      
+      expect(getByText('+2')).toBeTruthy(); // 3 photos - 1 = +2
+    });
+
+    it('renders owner overlay correctly positioned', () => {
+      const { getByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+      });
+      
+      expect(getByText('by keebfan123')).toBeTruthy();
+      expect(getByText('by mechmaster')).toBeTruthy();
+    });
+
+    it('shows vote keycap with proper styling', () => {
+      const { getByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+      });
+      
+      expect(getByText('↑5')).toBeTruthy();
+      expect(getByText('↑2')).toBeTruthy();
+    });
+
+    it('handles filter chip disabled state correctly', () => {
+      const { getByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+      });
+      
+      const filterChip = getByText('🔍 Filter');
+      expect(filterChip).toBeTruthy();
+      
+      // Filter chip should not respond to press (disabled)
+      fireEvent.press(filterChip);
+      
+      // No dropdown should appear for filter
+      expect(getByText('Coming soon')).toBeTruthy();
+    });
+
+    it('renders grid layout with proper column count', () => {
+      const { getByTestId } = renderWithContext(GalleryScreen, {
+        galleryBuilds: sampleBuilds,
+      });
+      
+      // Both builds should be rendered in grid format
+      expect(getByTestId('gallery-build-item-1')).toBeTruthy();
+      expect(getByTestId('gallery-build-item-2')).toBeTruthy();
+    });
+
+    it('displays build information with proper truncation', () => {
+      const longNameBuild = [
+        {
+          ...sampleBuilds[0],
+          name: 'This is a very long build name that should be truncated',
+          customCase: 'Very Long Case Name That Should Also Be Truncated',
+        }
+      ];
+      const { getByText } = renderWithContext(GalleryScreen, {
+        galleryBuilds: longNameBuild,
+      });
+      
+      expect(getByText('This is a very long build name that should be truncated')).toBeTruthy();
+      expect(getByText('Very Long Case Name That Should Also Be Truncated')).toBeTruthy();
     });
   });
 

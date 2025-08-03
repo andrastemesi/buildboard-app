@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Image } from 'react-native';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Image, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
@@ -10,10 +10,37 @@ import { colors, typography, spacing, borderRadius, shadows } from '../../consta
 export default function BuildLogListScreen({ navigation }) {
   const { buildLogs, loading, fetchBuildLogs } = useBuildLogs();
   const flatListRef = useRef(null);
+  const [lastFetchTime, setLastFetchTime] = useState(Date.now());
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     fetchBuildLogs();
+    setLastFetchTime(Date.now());
   }, []);
+
+  // Smart focus-based refresh: only refresh if data is stale (5+ minutes old)
+  useFocusEffect(
+    useCallback(() => {
+      const timeSinceLastFetch = Date.now() - lastFetchTime;
+      const STALE_TIME = 5 * 60 * 1000; // 5 minutes
+      
+      if (timeSinceLastFetch > STALE_TIME) {
+        fetchBuildLogs();
+        setLastFetchTime(Date.now());
+      }
+    }, [lastFetchTime, fetchBuildLogs])
+  );
+
+  // Handle pull-to-refresh
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await fetchBuildLogs();
+      setLastFetchTime(Date.now());
+    } finally {
+      setRefreshing(false);
+    }
+  }, [fetchBuildLogs]);
 
   // Sort builds by most recently created first
   const sortedBuildLogs = buildLogs.sort((a, b) => {
@@ -76,7 +103,11 @@ export default function BuildLogListScreen({ navigation }) {
                 resizeMode="cover"
               />
             </View>
-            <Text style={styles.photoCountText}>+2</Text>
+          </View>
+          <View style={styles.voteKeycap}>
+            <Text style={styles.voteKeycapText}>
+              ↑{item.voteCount || 0}
+            </Text>
           </View>
           <TouchableOpacity 
             style={styles.viewButtonKeycap}
@@ -224,6 +255,14 @@ export default function BuildLogListScreen({ navigation }) {
               style={styles.list}
               contentContainerStyle={styles.listContent}
               showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor={colors.primary}
+                  colors={[colors.primary]}
+                />
+              }
             />
           </>
         )}
@@ -283,7 +322,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   addButtonContainer: {
-    padding: spacing.sm,
   },
   addButton: {
     borderRadius: borderRadius.lg,
@@ -399,15 +437,13 @@ const styles = StyleSheet.create({
   },
   itemFooter: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
     alignItems: 'center',
     paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
   photoPreviewKeycap: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: colors.surfaceTertiary,
     borderRadius: borderRadius.sm,
     shadowColor: '#000',
@@ -416,7 +452,6 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
     overflow: 'hidden',
-    paddingRight: spacing.sm,
   },
   photoPreviewContainer: {
     width: 48,
@@ -427,13 +462,33 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: borderRadius.sm,
   },
-  photoCountText: {
+  voteKeycap: {
+    backgroundColor: colors.surfaceTertiary,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.success,
+    borderRightWidth: 1,
+    borderRightColor: colors.border + '80',
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.sm,
+    minWidth: 38,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 4,
+  },
+  voteKeycapText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontSize: 12,
-    fontWeight: '700',
     fontFamily: 'monospace',
-    marginLeft: spacing.xs,
+    fontWeight: '700',
+    fontSize: 10,
   },
   noPhotoContainer: {
     width: 48,

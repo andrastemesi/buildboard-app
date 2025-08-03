@@ -65,6 +65,15 @@ jest.mock('react-native', () => ({
   ScrollView: 'ScrollView',
   Image: 'Image',
   TextInput: 'TextInput',
+  RefreshControl: ({ refreshing, onRefresh, tintColor, testID }) => {
+    const React = require('react');
+    return React.createElement('View', { 
+      testID: testID || 'refresh-control',
+      'data-refreshing': refreshing,
+      onPress: onRefresh,
+      style: { backgroundColor: tintColor }
+    }, `RefreshControl-${refreshing ? 'refreshing' : 'idle'}`);
+  },
   Switch: ({ value, onValueChange, testID, accessibilityRole }) => {
     const React = require('react');
     return React.createElement('button', { 

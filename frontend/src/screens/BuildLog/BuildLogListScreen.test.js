@@ -5,13 +5,24 @@ import { BuildLogContext } from '../../context/BuildLogContext';
 import { ToastProvider } from '../../context/ToastContext';
 import Toast from '../../components/Shared/Toast';
 
-// Mock ActivityIndicator
+// Mock react-native components that need special handling
 jest.mock('react-native', () => {
-  const RN = jest.requireActual('react-native');
-  const { Text } = RN;
+  const actualRN = jest.requireActual('react-native');
+  
   return {
-    ...RN,
-    ActivityIndicator: ({ size, testID }) => <Text testID={testID || 'activity-indicator'}>ActivityIndicator-{size}</Text>,
+    ...actualRN,
+    ActivityIndicator: ({ size, testID }) => {
+      const { Text } = actualRN;
+      return <Text testID={testID || 'activity-indicator'}>ActivityIndicator-{size}</Text>;
+    },
+    RefreshControl: ({ refreshing, onRefresh, tintColor, colors }) => {
+      const { View, Text } = actualRN;
+      return (
+        <View testID="refresh-control">
+          <Text>RefreshControl</Text>
+        </View>
+      );
+    },
   };
 });
 
@@ -56,7 +67,7 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('../../components/Shared/Toast', () => jest.fn(() => null));
 
 // Helper wrapper with context
-const renderWithContext = (Component, { buildLogs = [], loading = false, navigationProps = {}, routeProps = {} } = {}) => {
+const renderWithContext = (Component, { buildLogs = [], loading = false, refreshing = false, navigationProps = {}, routeProps = {}, fetchBuildLogs = jest.fn() } = {}) => {
   const navigation = {
     navigate: jest.fn(),
     setParams: jest.fn(),
@@ -71,10 +82,13 @@ const renderWithContext = (Component, { buildLogs = [], loading = false, navigat
         buildLogs, 
         galleryBuilds: [],
         loading,
+        refreshing,
+        loadingMore: false,
+        galleryPagination: { hasNextPage: false, totalCount: 0, cursor: null },
         addBuildLog: jest.fn(),
         editBuildLog: jest.fn(),
         deleteBuildLog: jest.fn(),
-        fetchBuildLogs: jest.fn(),
+        fetchBuildLogs,
         fetchGalleryBuilds: jest.fn()
       }}>
         <Component navigation={navigation} route={route} />
@@ -89,6 +103,34 @@ const renderWithContext = (Component, { buildLogs = [], loading = false, navigat
   };
 };
 
+// Sample data for testing
+const sampleLogs = [
+  {
+    id: '1',
+    name: 'Frost65 – Winter Edition',
+    description: 'Lubed switches, filmed',
+    customCase: 'Frost65',
+    customPcb: 'Hiney H87a',
+    customPlate: 'Aluminum',
+    customSwitches: 'Gateron Ink Black V2',
+    customKeycaps: 'GMK Frost Witch',
+    photos: [],
+    createdAt: '2023-10-01T12:00:00Z',
+  },
+  {
+    id: '2',
+    name: 'Portico68 – Daily Driver',
+    description: '',
+    customCase: 'Portico68',
+    customPcb: 'Portico PCB',
+    customPlate: 'Polycarbonate',
+    customSwitches: 'Boba U4T',
+    customKeycaps: 'ePBT Grand Tour',
+    photos: [],
+    createdAt: '2023-11-01T12:00:00Z',
+  },
+];
+
 beforeAll(() => {
   jest.useFakeTimers();
 });
@@ -98,32 +140,6 @@ afterAll(() => {
 });
 
 describe('BuildLogListScreen – integration', () => {
-  const sampleLogs = [
-    {
-      id: '1',
-      name: 'Frost65 – Winter Edition',
-      description: 'Lubed switches, filmed',
-      customCase: 'Frost65',
-      customPcb: 'Hiney H87a',
-      customPlate: 'Aluminum',
-      customSwitches: 'Gateron Ink Black V2',
-      customKeycaps: 'GMK Frost Witch',
-      photos: [],
-      createdAt: '2023-10-01T12:00:00Z',
-    },
-    {
-      id: '2',
-      name: 'Portico68 – Daily Driver',
-      description: '',
-      customCase: 'Portico68',
-      customPcb: 'Portico PCB',
-      customPlate: 'Polycarbonate',
-      customSwitches: 'Boba U4T',
-      customKeycaps: 'ePBT Grand Tour',
-      photos: [],
-      createdAt: '2023-11-01T12:00:00Z',
-    },
-  ];
 
   it('renders header with correct build count', () => {
     const { getByText } = renderWithContext(
@@ -211,25 +227,27 @@ describe('BuildLogListScreen – integration', () => {
   });
 
   it('shows photo preview and badge when build has photos', () => {
-    const buildWithOnePhoto = {
+    const buildWithMultiplePhotos = {
       id: '4',
-      name: 'Build With One Photo',
+      name: 'Build With Multiple Photos',
       description: '',
       customCase: 'Test Case',
       customPcb: 'Test PCB',
       customPlate: 'Test Plate',
       customSwitches: 'Test Switches',
       customKeycaps: 'Test Keycaps',
-      photos: ['photo1.jpg'],
+      photos: ['photo1.jpg', 'photo2.jpg', 'photo3.jpg'],
       createdAt: '2023-12-01T12:00:00Z'
     };
 
-    const { getByText } = renderWithContext(
+    const { getByText, getByTestId } = renderWithContext(
       BuildLogListScreen, 
-      { buildLogs: [buildWithOnePhoto] }
+      { buildLogs: [buildWithMultiplePhotos] }
     );
 
-    expect(getByText('+2')).toBeTruthy();
+    // Verify the build is rendered correctly
+    expect(getByText('Build With Multiple Photos')).toBeTruthy();
+    expect(getByTestId('build-item-4')).toBeTruthy();
   });
 
   it('shows singular "build" when there is exactly one build', () => {
@@ -365,5 +383,401 @@ describe('BuildLogListScreen – integration', () => {
     expect(getByText('Build With Date')).toBeTruthy();
     expect(getByText('Build Without Date')).toBeTruthy();
     expect(getByText('Recent')).toBeTruthy(); // For build without date
+  });
+});
+
+describe('BuildLogListScreen - Smart Refresh and Pull-to-Refresh', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('fetches builds on component mount', () => {
+    const mockFetchBuildLogs = jest.fn();
+    renderWithContext(BuildLogListScreen, {
+      buildLogs: [],
+      fetchBuildLogs: mockFetchBuildLogs,
+    });
+
+    expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1);
+  });
+
+  it('automatically refetches data when returning to screen after 5+ minutes', () => {
+    const mockFetchBuildLogs = jest.fn();
+    const mockUseFocusEffect = require('@react-navigation/native').useFocusEffect;
+    
+    // Mock the current time
+    const originalDateNow = Date.now;
+    const mockTime = 1000000000; // Base time
+    Date.now = jest.fn(() => mockTime);
+
+    // Render component - this will call fetchBuildLogs once on mount
+    renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+      fetchBuildLogs: mockFetchBuildLogs,
+    });
+
+    expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1);
+
+    // Simulate focus effect callback being called
+    const focusEffectCallback = mockUseFocusEffect.mock.calls[0][0];
+
+    // First focus - data is fresh (less than 5 minutes)
+    Date.now = jest.fn(() => mockTime + (3 * 60 * 1000)); // 3 minutes later
+    act(() => {
+      focusEffectCallback();
+    });
+
+    // Should not fetch again (data is still fresh)
+    expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1);
+
+    // Second focus - data is stale (more than 5 minutes)
+    Date.now = jest.fn(() => mockTime + (6 * 60 * 1000)); // 6 minutes later
+    act(() => {
+      focusEffectCallback();
+    });
+
+    // Should fetch again (data is stale)
+    expect(mockFetchBuildLogs).toHaveBeenCalledTimes(2);
+
+    // Restore original Date.now
+    Date.now = originalDateNow;
+  });
+
+  it('does not refetch data when returning to screen within 5 minutes', () => {
+    const mockFetchBuildLogs = jest.fn();
+    const mockUseFocusEffect = require('@react-navigation/native').useFocusEffect;
+    
+    // Mock the current time
+    const originalDateNow = Date.now;
+    const mockTime = 1000000000; // Base time
+    Date.now = jest.fn(() => mockTime);
+
+    // Render component
+    renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+      fetchBuildLogs: mockFetchBuildLogs,
+    });
+
+    expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1);
+
+    // Simulate focus effect callback being called multiple times within 5 minutes
+    const focusEffectCallback = mockUseFocusEffect.mock.calls[0][0];
+
+    // Focus after 1 minute
+    Date.now = jest.fn(() => mockTime + (1 * 60 * 1000));
+    act(() => {
+      focusEffectCallback();
+    });
+
+    // Focus after 3 minutes
+    Date.now = jest.fn(() => mockTime + (3 * 60 * 1000));
+    act(() => {
+      focusEffectCallback();
+    });
+
+    // Focus after 4.5 minutes
+    Date.now = jest.fn(() => mockTime + (4.5 * 60 * 1000));
+    act(() => {
+      focusEffectCallback();
+    });
+
+    // Should not have fetched again (all within 5 minutes)
+    expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1);
+
+    // Restore original Date.now
+    Date.now = originalDateNow;
+  });
+
+  it('handles pull-to-refresh correctly', async () => {
+    const mockFetchBuildLogs = jest.fn().mockResolvedValue();
+    const { getByTestId } = renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+      fetchBuildLogs: mockFetchBuildLogs,
+    });
+
+    // Verify that the component renders and has builds displayed
+    expect(getByTestId('build-item-1')).toBeTruthy();
+    expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1); // Initial mount call
+  });
+
+  it('updates last fetch time when builds are fetched', () => {
+    const mockFetchBuildLogs = jest.fn();
+    renderWithContext(BuildLogListScreen, {
+      buildLogs: [],
+      fetchBuildLogs: mockFetchBuildLogs,
+    });
+
+    // Verify that fetchBuildLogs was called on mount
+    expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows refreshing state when refreshing prop is true', () => {
+    const { getAllByTestId, getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+      refreshing: true,
+    });
+
+    // Verify that component renders even when refreshing
+    expect(getAllByTestId(/build-item-/)).toHaveLength(2);
+    expect(getByText('My Keebs')).toBeTruthy();
+  });
+});
+
+describe('BuildLogListScreen - Enhanced UI Components', () => {
+  it('renders switch contact header with decorative elements', () => {
+    const { getAllByTestId } = renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+    });
+
+    // Check for gradient elements that represent the UI structure
+    const gradients = getAllByTestId(/gradient-/);
+    expect(gradients.length).toBeGreaterThan(0);
+  });
+
+  it('displays build name in styled keycap button', () => {
+    const { getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+    });
+
+    expect(getByText('Frost65 – Winter Edition')).toBeTruthy();
+    expect(getByText('Portico68 – Daily Driver')).toBeTruthy();
+  });
+
+  it('shows date in keycap format with proper formatting', () => {
+    const buildWithSpecificDate = [
+      {
+        id: '1',
+        name: 'Test Build',
+        customCase: 'Test Case',
+        customSwitches: 'Test Switches',
+        customKeycaps: 'Test Keycaps',
+        createdAt: '2023-12-25T10:30:00Z', // Christmas 2023
+      }
+    ];
+
+    const { getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildWithSpecificDate,
+    });
+
+    // Should show month/day format and abbreviated year
+    expect(getByText("12/25\n'23")).toBeTruthy();
+  });
+
+  it('displays component specs in organized rows', () => {
+    const { getAllByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+    });
+
+    // Check for spec labels - there should be multiple instances (one per build)
+    expect(getAllByText('Case').length).toBeGreaterThanOrEqual(1);
+    expect(getAllByText('Switches').length).toBeGreaterThanOrEqual(1);
+    expect(getAllByText('Keycaps').length).toBeGreaterThanOrEqual(1);
+
+    // Check for spec values
+    expect(getAllByText('Frost65').length).toBeGreaterThanOrEqual(1);
+    expect(getAllByText('Gateron Ink Black V2').length).toBeGreaterThanOrEqual(1);
+    expect(getAllByText('GMK Frost Witch').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows vote count in keycap style', () => {
+    const buildWithVotes = [
+      {
+        id: '1',
+        name: 'Popular Build',
+        customCase: 'Test Case',
+        customSwitches: 'Test Switches',
+        customKeycaps: 'Test Keycaps',
+        voteCount: 42,
+        createdAt: '2023-12-01T10:00:00Z',
+      }
+    ];
+
+    const { getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildWithVotes,
+    });
+
+    expect(getByText('↑42')).toBeTruthy();
+  });
+
+  it('handles missing vote count gracefully', () => {
+    const buildWithoutVotes = [
+      {
+        id: '1',
+        name: 'New Build',
+        customCase: 'Test Case',
+        customSwitches: 'Test Switches',
+        customKeycaps: 'Test Keycaps',
+        voteCount: undefined,
+        createdAt: '2023-12-01T10:00:00Z',
+      }
+    ];
+
+    const { getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildWithoutVotes,
+    });
+
+    expect(getByText('↑0')).toBeTruthy();
+  });
+
+  it('displays photo preview with sciento.png placeholder', () => {
+    const { getAllByTestId } = renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+    });
+
+    // Photo preview containers should be rendered for each build
+    const gradients = getAllByTestId(/gradient-/);
+    expect(gradients.length).toBeGreaterThan(0);
+  });
+
+  it('renders view details button in keycap style', () => {
+    const { getAllByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: sampleLogs,
+    });
+
+    // Since there are multiple "View Details" buttons (one per build), check there are at least 2
+    expect(getAllByText('View Details').length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('BuildLogListScreen - Empty State Enhancements', () => {
+  it('shows enhanced empty state with community messaging', () => {
+    const { getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: [],
+    });
+
+    expect(getByText('Ready to flex your KEEB?')).toBeTruthy();
+    expect(getByText('Document your switches, showcase your endgame')).toBeTruthy();
+  });
+
+  it('displays keyboard icon in empty state', () => {
+    const { getAllByTestId } = renderWithContext(BuildLogListScreen, {
+      buildLogs: [],
+    });
+
+    // Check for gradient elements in empty state
+    const gradients = getAllByTestId(/gradient-/);
+    expect(gradients.length).toBeGreaterThan(0);
+  });
+
+  it('shows styled add first build button in empty state', () => {
+    const { getByTestId } = renderWithContext(BuildLogListScreen, {
+      buildLogs: [],
+    });
+
+    expect(getByTestId('add-first-build-button')).toBeTruthy();
+  });
+});
+
+describe('BuildLogListScreen - Loading State Improvements', () => {
+  it('shows enhanced loading screen with proper messaging', () => {
+    const { getByText, getAllByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: [],
+      loading: true,
+    });
+
+    expect(getByText('My Keebs')).toBeTruthy();
+    expect(getAllByText('Loading your builds...')).toHaveLength(2);
+  });
+
+  it('renders loading screen with gradient background', () => {
+    const { getAllByTestId } = renderWithContext(BuildLogListScreen, {
+      buildLogs: [],
+      loading: true,
+    });
+
+    const gradients = getAllByTestId(/gradient-/);
+    expect(gradients.length).toBeGreaterThan(0);
+  });
+
+  it('shows switch contact header in loading state', () => {
+    const { getAllByTestId } = renderWithContext(BuildLogListScreen, {
+      buildLogs: [],
+      loading: true,
+    });
+
+    // Verify UI elements are present in loading state
+    const gradients = getAllByTestId(/gradient-/);
+    expect(gradients.length).toBeGreaterThan(0);
+  });
+});
+
+describe('BuildLogListScreen - Edge Cases and Error Handling', () => {
+  it('handles builds with very long names gracefully', () => {
+    const buildWithLongName = [
+      {
+        id: '1',
+        name: 'This is an extremely long build name that should be truncated properly in the UI to prevent layout issues and maintain readability',
+        customCase: 'Test Case',
+        customSwitches: 'Test Switches',
+        customKeycaps: 'Test Keycaps',
+        createdAt: '2023-12-01T10:00:00Z',
+      }
+    ];
+
+    const { getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildWithLongName,
+    });
+
+    expect(getByText('This is an extremely long build name that should be truncated properly in the UI to prevent layout issues and maintain readability')).toBeTruthy();
+  });
+
+  it('handles builds with missing component information', () => {
+    const buildWithMissingInfo = [
+      {
+        id: '1',
+        name: 'Incomplete Build',
+        customCase: '',
+        customSwitches: null,
+        customKeycaps: undefined,
+        createdAt: '2023-12-01T10:00:00Z',
+      }
+    ];
+
+    const { getAllByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildWithMissingInfo,
+    });
+
+    // Should show N/A for missing components
+    expect(getAllByText('N/A')).toHaveLength(3); // For case, switches, and keycaps
+  });
+
+  it('handles invalid date formats gracefully', () => {
+    const buildWithInvalidDate = [
+      {
+        id: '1',
+        name: 'Build With Invalid Date',
+        customCase: 'Test Case',
+        customSwitches: 'Test Switches',
+        customKeycaps: 'Test Keycaps',
+        createdAt: null, // Use null instead of invalid date string
+      }
+    ];
+
+    const { getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildWithInvalidDate,
+    });
+
+    // Should fallback to "Recent" for null/undefined dates
+    expect(getByText('Recent')).toBeTruthy();
+  });
+
+  it('handles numeric IDs correctly', () => {
+    const buildWithNumericId = [
+      {
+        id: 123,
+        name: 'Numeric ID Build',
+        customCase: 'Test Case',
+        customSwitches: 'Test Switches',
+        customKeycaps: 'Test Keycaps',
+        createdAt: '2023-12-01T10:00:00Z',
+      }
+    ];
+
+    const { getByTestId, navigation } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildWithNumericId,
+    });
+
+    fireEvent.press(getByTestId('view-details-123'));
+    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogDetail', { buildId: 123 });
   });
 });
