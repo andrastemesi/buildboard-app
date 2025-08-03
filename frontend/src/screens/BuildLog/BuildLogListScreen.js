@@ -15,6 +15,13 @@ export default function BuildLogListScreen({ navigation }) {
     fetchBuildLogs();
   }, []);
 
+  // Sort builds by most recently created first
+  const sortedBuildLogs = buildLogs.sort((a, b) => {
+    const dateA = new Date(a.createdAt || 0);
+    const dateB = new Date(b.createdAt || 0);
+    return dateB - dateA; // Newest first
+  });
+
   const renderBuildItem = ({ item }) => (
     <View
       style={styles.item}
@@ -183,11 +190,11 @@ export default function BuildLogListScreen({ navigation }) {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>My Keebs</Text>
           <Text style={styles.headerSubtitle}>
-            {buildLogs.length} build{buildLogs.length !== 1 ? 's' : ''} in your collection
+            {sortedBuildLogs.length} build{sortedBuildLogs.length !== 1 ? 's' : ''} in your collection
           </Text>
         </View>
 
-        {buildLogs.length === 0 ? (
+        {sortedBuildLogs.length === 0 ? (
           <EmptyState />
         ) : (
           <>
@@ -211,7 +218,7 @@ export default function BuildLogListScreen({ navigation }) {
 
             <FlatList
               ref={flatListRef}
-              data={buildLogs}
+              data={sortedBuildLogs}
               keyExtractor={item => item.id.toString()}
               renderItem={renderBuildItem}
               style={styles.list}

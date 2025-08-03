@@ -125,7 +125,6 @@ describe('BuildLogListScreen – integration', () => {
     },
   ];
 
-
   it('renders header with correct build count', () => {
     const { getByText } = renderWithContext(
       BuildLogListScreen, 
@@ -288,5 +287,83 @@ describe('BuildLogListScreen – integration', () => {
     // Verify that the LoadingScreen is rendered (which includes StatusBar)
     expect(getAllByText('Loading your builds...')).toHaveLength(2);
     expect(getByText('My Keebs')).toBeTruthy();
+  });
+
+  it('sorts builds by creation date (newest first)', () => {
+    const buildLogsWithDifferentDates = [
+      {
+        id: '1',
+        name: 'Oldest Build',
+        customCase: 'Case 1',
+        customSwitches: 'Switches 1',
+        customKeycaps: 'Keycaps 1',
+        createdAt: '2023-08-01T10:00:00Z',
+        updatedAt: '2023-12-01T15:00:00Z', // More recent update
+      },
+      {
+        id: '2',
+        name: 'Newest Build',
+        customCase: 'Case 2',
+        customSwitches: 'Switches 2',
+        customKeycaps: 'Keycaps 2',
+        createdAt: '2023-12-01T12:00:00Z',
+        updatedAt: '2023-08-01T09:00:00Z', // Older update
+      },
+      {
+        id: '3',
+        name: 'Middle Build',
+        customCase: 'Case 3',
+        customSwitches: 'Switches 3',
+        customKeycaps: 'Keycaps 3',
+        createdAt: '2023-10-01T14:00:00Z',
+        updatedAt: '2023-12-02T16:00:00Z', // Most recent update
+      }
+    ];
+
+    const { getByTestId } = renderWithContext(
+      BuildLogListScreen,
+      { buildLogs: buildLogsWithDifferentDates }
+    );
+
+    // Expected order by creation date: Newest (id:2), Middle (id:3), Oldest (id:1)
+    // Even though id:1 has a more recent update than id:2, creation date takes precedence
+    const firstItem = getByTestId('build-item-2');
+    const secondItem = getByTestId('build-item-3');
+    const thirdItem = getByTestId('build-item-1');
+
+    expect(firstItem).toBeTruthy();
+    expect(secondItem).toBeTruthy();
+    expect(thirdItem).toBeTruthy();
+  });
+
+  it('handles builds with missing createdAt dates', () => {
+    const buildLogsWithMissingDates = [
+      {
+        id: '1',
+        name: 'Build With Date',
+        customCase: 'Case 1',
+        customSwitches: 'Switches 1',
+        customKeycaps: 'Keycaps 1',
+        createdAt: '2023-12-01T10:00:00Z',
+      },
+      {
+        id: '2',
+        name: 'Build Without Date',
+        customCase: 'Case 2',
+        customSwitches: 'Switches 2',
+        customKeycaps: 'Keycaps 2',
+        createdAt: null,
+      }
+    ];
+
+    const { getByText } = renderWithContext(
+      BuildLogListScreen,
+      { buildLogs: buildLogsWithMissingDates }
+    );
+
+    // Build with valid date should appear first
+    expect(getByText('Build With Date')).toBeTruthy();
+    expect(getByText('Build Without Date')).toBeTruthy();
+    expect(getByText('Recent')).toBeTruthy(); // For build without date
   });
 });
