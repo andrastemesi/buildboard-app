@@ -147,8 +147,164 @@ describe('LoginScreen', () => {
     });
   });
 
+  describe('Input Validation', () => {
+    it('should show error toast when email is empty', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('auth-text-input-password');
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(loginButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when email is only whitespace', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, '   ');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(loginButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when password is empty', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.press(loginButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Password is required.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when password is only whitespace', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, '   ');
+      fireEvent.press(loginButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Password is required.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast for invalid email format', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'invalid-email');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(loginButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast for email without @ symbol', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'testexample.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(loginButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast for email without domain', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(loginButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+
+    it('should validate email format correctly with valid emails', async () => {
+      const validEmails = [
+        'test@example.com',
+        'user.name@domain.co.uk',
+        'user+tag@example.org',
+        'user123@test-domain.com'
+      ];
+
+      for (const email of validEmails) {
+        const { getByTestId } = render(
+          <LoginScreen navigation={mockNavigation} />
+        );
+
+        const emailInput = getByTestId('auth-text-input-email');
+        const passwordInput = getByTestId('auth-text-input-password');
+        const loginButton = getByTestId('auth-button');
+
+        fireEvent.changeText(emailInput, email);
+        fireEvent.changeText(passwordInput, 'password123');
+        fireEvent.press(loginButton);
+
+        expect(mockLogin).toHaveBeenCalledWith(email, 'password123');
+        expect(mockShowToast).not.toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+        
+        jest.clearAllMocks();
+      }
+    });
+
+    it('should dismiss keyboard even when validation fails', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const loginButton = getByTestId('auth-button');
+      fireEvent.press(loginButton);
+
+      expect(Keyboard.dismiss).toHaveBeenCalled();
+    });
+  });
+
   describe('Login Functionality', () => {
-    it('should call login with correct credentials when login button is pressed', async () => {
+    it('should call login with correct credentials when login button is pressed and validation passes', async () => {
       const { getByTestId } = render(
         <LoginScreen navigation={mockNavigation} />
       );
@@ -165,7 +321,7 @@ describe('LoginScreen', () => {
       expect(mockLogin).toHaveBeenCalledWith('test@example.com', 'password123');
     });
 
-    it('should call login with empty fields if no input provided', async () => {
+    it('should not call login when validation fails', async () => {
       const { getByTestId } = render(
         <LoginScreen navigation={mockNavigation} />
       );
@@ -173,7 +329,7 @@ describe('LoginScreen', () => {
       const loginButton = getByTestId('auth-button');
       fireEvent.press(loginButton);
 
-      expect(mockLogin).toHaveBeenCalledWith('', '');
+      expect(mockLogin).not.toHaveBeenCalled();
     });
 
     it('should dismiss keyboard when login button is pressed', async () => {
@@ -189,7 +345,7 @@ describe('LoginScreen', () => {
   });
 
   describe('Error Handling', () => {
-    it('should show toast with error message when login fails', async () => {
+    it('should show toast with error message when login fails with valid input', async () => {
       const errorMessage = 'Invalid email or password';
       mockLogin.mockRejectedValue(new Error(errorMessage));
 
@@ -210,8 +366,8 @@ describe('LoginScreen', () => {
       });
     });
 
-    it('should show toast with different error messages', async () => {
-      const errorMessage = 'Network connection failed';
+    it('should prioritize frontend validation over backend calls', async () => {
+      const errorMessage = 'Backend error';
       mockLogin.mockRejectedValue(new Error(errorMessage));
 
       const { getByTestId } = render(
@@ -221,19 +377,24 @@ describe('LoginScreen', () => {
       const loginButton = getByTestId('auth-button');
       fireEvent.press(loginButton);
 
-      await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith(errorMessage, 'error');
-      });
+      // Should show frontend validation error, not backend error
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
     });
 
-    it('should handle login errors gracefully without crashing', async () => {
+    it('should handle login errors gracefully without crashing when validation passes', async () => {
       mockLogin.mockRejectedValue(new Error('Server error'));
 
       const { getByTestId } = render(
         <LoginScreen navigation={mockNavigation} />
       );
 
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
       const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
       
       expect(() => {
         fireEvent.press(loginButton);
@@ -242,6 +403,24 @@ describe('LoginScreen', () => {
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalled();
       });
+    });
+
+    it('should show frontend validation errors immediately without backend call', async () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'invalid-email');
+      fireEvent.changeText(passwordInput, 'validpassword');
+      fireEvent.press(loginButton);
+
+      // Should show email validation error first
+      expect(mockShowToast).toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+      expect(mockLogin).not.toHaveBeenCalled();
     });
   });
 
@@ -339,14 +518,19 @@ describe('LoginScreen', () => {
   });
 
   describe('Async Behavior', () => {
-    it('should handle successful login without showing toast', async () => {
+    it('should handle successful login without showing toast when validation passes', async () => {
       mockLogin.mockResolvedValue();
 
       const { getByTestId } = render(
         <LoginScreen navigation={mockNavigation} />
       );
 
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
       const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
       fireEvent.press(loginButton);
 
       await waitFor(() => {
@@ -356,7 +540,7 @@ describe('LoginScreen', () => {
       expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it('should handle async login calls properly', async () => {
+    it('should handle async login calls properly when validation passes', async () => {
       let resolveLogin;
       const loginPromise = new Promise((resolve) => {
         resolveLogin = resolve;
@@ -367,7 +551,12 @@ describe('LoginScreen', () => {
         <LoginScreen navigation={mockNavigation} />
       );
 
+      const emailInput = getByTestId('auth-text-input-email');
+      const passwordInput = getByTestId('auth-text-input-password');
       const loginButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
       fireEvent.press(loginButton);
 
       expect(mockLogin).toHaveBeenCalled();
@@ -377,6 +566,25 @@ describe('LoginScreen', () => {
       await waitFor(() => {
         expect(mockShowToast).not.toHaveBeenCalled();
       });
+    });
+
+    it('should not make async calls when validation fails', async () => {
+      mockLogin.mockResolvedValue();
+
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const loginButton = getByTestId('auth-button');
+      fireEvent.press(loginButton);
+
+      // Validation should fail immediately, no async call should be made
+      expect(mockLogin).not.toHaveBeenCalled();
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      
+      // Even after waiting, login should not have been called
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(mockLogin).not.toHaveBeenCalled();
     });
   });
 });
