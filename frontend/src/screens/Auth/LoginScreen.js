@@ -13,8 +13,35 @@ const LoginScreen = ({ navigation }) => {
   const { login } = useAuth();
   const { showToast } = useToast();
 
+  const validateInput = () => {
+    if (!email.trim()) {
+      showToast('Email is required.', 'error');
+      return false;
+    }
+    
+    if (!password.trim()) {
+      showToast('Password is required.', 'error');
+      return false;
+    }
+    
+    // Basic email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      showToast('Please enter a valid email address.', 'error');
+      return false;
+    }
+    
+    return true;
+  };
+
   const handleLogin = async () => {
     Keyboard.dismiss();
+    
+    // Validate input before making backend call
+    if (!validateInput()) {
+      return;
+    }
+    
     try {
       await login(email, password);
     } catch (error) {

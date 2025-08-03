@@ -47,9 +47,10 @@ describe('AuthController', () => {
         updatedAt: new Date()
       });
 
-      await controller.register(registerDto);
+      const mockRequest = { ip: '127.0.0.1' } as any;
+      await controller.register(registerDto, mockRequest);
 
-      expect(mockAuthService.register).toHaveBeenCalledWith(registerDto);
+      expect(mockAuthService.register).toHaveBeenCalledWith(registerDto, mockRequest);
     });
   });
 
@@ -61,9 +62,10 @@ describe('AuthController', () => {
       // Mock the service to return a token
       mockAuthService.login.mockResolvedValue(expectedToken);
       
-      const result = await controller.login(loginDto);
+      const mockRequest = { ip: '127.0.0.1' } as any;
+      const result = await controller.login(loginDto, mockRequest);
 
-      expect(mockAuthService.login).toHaveBeenCalledWith(loginDto);
+      expect(mockAuthService.login).toHaveBeenCalledWith(loginDto, mockRequest);
       expect(result).toEqual(expectedToken);
     });
   });

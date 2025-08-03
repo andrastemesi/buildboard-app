@@ -15,8 +15,41 @@ const RegisterScreen = ({ navigation }) => {
   const { register } = useAuth();
   const { showToast } = useToast();
 
+  const validateInput = () => {
+    if (!email.trim()) {
+      showToast('Email is required.', 'error');
+      return false;
+    }
+    
+    if (!password.trim()) {
+      showToast('Password is required.', 'error');
+      return false;
+    }
+    
+    // Basic email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      showToast('Please enter a valid email address.', 'error');
+      return false;
+    }
+    
+    // Password length validation
+    if (password.length < 8) {
+      showToast('Password must be at least 8 characters long.', 'error');
+      return false;
+    }
+    
+    return true;
+  };
+
   const handleRegister = async () => {
     Keyboard.dismiss();
+    
+    // Validate input before making backend call
+    if (!validateInput()) {
+      return;
+    }
+    
     try {
       await register(email, password);
       showToast('Welcome to Keebuilder!', 'success');

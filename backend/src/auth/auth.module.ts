@@ -7,6 +7,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
 import { UsernameGeneratorService } from '../utils/username-generator.service';
+import { AntiAbuseService } from './services/anti-abuse.service';
 
 @Module({
   imports: [
@@ -23,6 +24,6 @@ import { UsernameGeneratorService } from '../utils/username-generator.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, UsernameGeneratorService],
+  providers: [AuthService, JwtStrategy, UsernameGeneratorService, AntiAbuseService],
 })
 export class AuthModule {}

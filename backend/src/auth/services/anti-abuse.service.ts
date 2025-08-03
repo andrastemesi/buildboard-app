@@ -1,0 +1,217 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Request } from 'express';
+
+interface RateLimitInfo {
+  count: number;
+  resetTime: number;
+  blocked: boolean;
+}
+
+@Injectable()
+export class AntiAbuseService {
+  private readonly logger = new Logger(AntiAbuseService.name);
+  private readonly attempts = new Map<string, RateLimitInfo>();
+  private readonly suspiciousIPs = new Set<string>();
+  
+  // Clean up old entries every 5 minutes
+  private readonly cleanupInterval = setInterval(() => {
+    this.cleanup();
+  }, 5 * 60 * 1000);
+
+
+
+  /**
+   * Check if an IP has created too many successful accounts
+   */
+  checkSuccessfulRegistrations(req: Request): boolean {
+    const ip = this.getClientIP(req);
+    const key = `successful_reg:${ip}`;
+    
+    return this.checkRateLimit(key, {
+      maxAttempts: 2,
+      windowMs: 3 * 60 * 1000, // 3 minute
+      blockDurationMs: 60 * 60 * 1000, // 1 hour block for account creation spam
+    });
+  }
+
+  /**
+   * Record a successful registration
+   */
+  recordSuccessfulRegistration(req: Request, email: string): void {
+    const ip = this.getClientIP(req);
+    this.logger.log(`Successful registration from ${ip} for email ${email}`);
+    
+    // This will count against the successful registration limit
+    const key = `successful_reg:${ip}`;
+    const now = Date.now();
+    const info = this.attempts.get(key);
+
+    if (!info) {
+      this.attempts.set(key, {
+        count: 1,
+        resetTime: now + 60 * 1000, // 1 minute window
+        blocked: false,
+      });
+    } else if (now < info.resetTime) {
+      info.count++;
+    } else {
+      // Reset window
+      this.attempts.set(key, {
+        count: 1,
+        resetTime: now + 60 * 1000,
+        blocked: false,
+      });
+    }
+  }
+
+  /**
+   * Check email-based login rate limit (more restrictive per email)
+   */
+  checkEmailLoginAttempt(email: string): boolean {
+    const emailKey = `login:email:${email.toLowerCase()}`;
+    return this.checkRateLimit(emailKey, {
+      maxAttempts: 20,
+      windowMs: 60 * 60 * 1000, // 1 hour
+      blockDurationMs: 30 * 60 * 1000, // 30 minutes brute force block
+    });
+  }
+
+  /**
+   * Mark an IP as suspicious after failed attempts
+   */
+  markSuspicious(req: Request, reason: string): void {
+    const ip = this.getClientIP(req);
+    this.suspiciousIPs.add(ip);
+    this.logger.warn(`Marked IP ${ip} as suspicious: ${reason}`);
+    
+    // Auto-remove after 30 minutes
+    setTimeout(() => {
+      this.suspiciousIPs.delete(ip);
+    }, 30 * 60 * 1000);
+  }
+
+  /**
+   * Check if an IP is marked as suspicious
+   */
+  isSuspicious(req: Request): boolean {
+    const ip = this.getClientIP(req);
+    return this.suspiciousIPs.has(ip);
+  }
+
+  /**
+   * Log failed registration attempts for monitoring
+   */
+  logFailedRegistration(req: Request, email: string, reason: string): void {
+    const ip = this.getClientIP(req);
+    this.logger.warn(`Failed registration attempt from ${ip} for email ${email}: ${reason}`);
+    
+    // Track failed attempts for suspicious detection
+    const key = `failed_reg:${ip}`;
+    const now = Date.now();
+    const attempts = this.attempts.get(key);
+    
+    if (!attempts) {
+      this.attempts.set(key, {
+        count: 1,
+        resetTime: now + 60 * 60 * 1000, // 1 hour window for failed attempts
+        blocked: false,
+      });
+    } else {
+      attempts.count++;
+    }
+    
+    // After 20 failed registrations in 1 hour, mark as suspicious
+    const currentAttempts = this.attempts.get(key);
+    if (currentAttempts && currentAttempts.count >= 20) {
+      this.markSuspicious(req, 'Multiple failed registration attempts');
+    }
+  }
+
+  /**
+   * Log failed login attempts for monitoring
+   */
+  logFailedLogin(req: Request, email: string, reason: string): void {
+    const ip = this.getClientIP(req);
+    this.logger.warn(`Failed login attempt from ${ip} for email ${email}: ${reason}`);
+  }
+
+  private checkRateLimit(key: string, options: {
+    maxAttempts: number;
+    windowMs: number;
+    blockDurationMs: number;
+  }): boolean {
+    const now = Date.now();
+    const info = this.attempts.get(key);
+
+    if (!info) {
+      // First attempt
+      this.attempts.set(key, {
+        count: 1,
+        resetTime: now + options.windowMs,
+        blocked: false,
+      });
+      return true;
+    }
+
+    // Check if we're in a blocked state
+    if (info.blocked && now < info.resetTime) {
+      return false;
+    }
+
+    // Reset if window has expired
+    if (now >= info.resetTime) {
+      this.attempts.set(key, {
+        count: 1,
+        resetTime: now + options.windowMs,
+        blocked: false,
+      });
+      return true;
+    }
+
+    // Increment count
+    info.count++;
+
+    // Check if we've exceeded the limit
+    if (info.count > options.maxAttempts) {
+      info.blocked = true;
+      info.resetTime = now + options.blockDurationMs;
+      this.logger.warn(`Rate limit exceeded for key: ${key}. Blocked for ${options.blockDurationMs / 1000} seconds.`);
+      return false;
+    }
+
+    return true;
+  }
+
+  private getClientIP(req: Request): string {
+    return (
+      req.headers['x-forwarded-for'] as string ||
+      req.headers['x-real-ip'] as string ||
+      req.connection.remoteAddress ||
+      req.socket.remoteAddress ||
+      req.ip ||
+      'unknown'
+    );
+  }
+
+  private cleanup(): void {
+    const now = Date.now();
+    let cleaned = 0;
+
+    for (const [key, info] of this.attempts.entries()) {
+      if (now >= info.resetTime && !info.blocked) {
+        this.attempts.delete(key);
+        cleaned++;
+      }
+    }
+
+    if (cleaned > 0) {
+      this.logger.debug(`Cleaned up ${cleaned} expired rate limit entries`);
+    }
+  }
+
+  onModuleDestroy(): void {
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+    }
+  }
+}
