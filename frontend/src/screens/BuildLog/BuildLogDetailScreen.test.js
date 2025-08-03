@@ -349,6 +349,42 @@ describe('BuildLogDetailScreen – integration', () => {
     expect(getByTestId('delete-build-button')).toBeTruthy();
   });
 
+  it('shows vote count text for own builds instead of vote button', () => {
+    const ownBuildWithVotes = {
+      ...sampleBuilds[0],
+      voteCount: 12
+    };
+
+    const { getByText, queryByTestId } = renderWithContext(
+      (p) => <BuildLogDetailScreen {...p} />,
+      { buildLogs: [ownBuildWithVotes] }
+    );
+    
+    // Should show vote count as text for own build
+    expect(getByText('12 upvotes')).toBeTruthy();
+    
+    // Should NOT show interactive vote button for own build
+    expect(queryByTestId('build-vote-button')).toBeNull();
+  });
+
+  it('shows 0 upvotes text when own build has no votes', () => {
+    const ownBuildWithoutVotes = {
+      ...sampleBuilds[0],
+      voteCount: 0
+    };
+
+    const { getByText, queryByTestId } = renderWithContext(
+      (p) => <BuildLogDetailScreen {...p} />,
+      { buildLogs: [ownBuildWithoutVotes] }
+    );
+    
+    // Should show 0 upvotes for own build with no votes
+    expect(getByText('0 upvotes')).toBeTruthy();
+    
+    // Should NOT show interactive vote button for own build
+    expect(queryByTestId('build-vote-button')).toBeNull();
+  });
+
   it('shows and hides user modal for gallery builds', () => {
     const galleryBuild = {
       id: '2',

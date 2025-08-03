@@ -156,7 +156,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           {/* Date and Vote Count Row */}
           <View style={styles.dateVoteRow}>
             <Text style={styles.date}>{formatDate(build.createdAt)}</Text>
-            {!isOwnBuild && (
+            {!isOwnBuild ? (
               <VoteButton
                 voteCount={build.voteCount || 0}
                 isVoted={build.isVotedByUser || false}
@@ -164,6 +164,10 @@ export default function BuildLogDetailScreen({ route, navigation }) {
                 size="medium"
                 testID="build-vote-button"
               />
+            ) : (
+              <Text style={styles.voteCountText}>
+                {build.voteCount || 0} upvotes
+              </Text>
             )}
           </View>
           
@@ -451,6 +455,7 @@ const styles = StyleSheet.create({
   header: {
     margin: spacing.md,
     padding: spacing.lg,
+    paddingBottom: spacing.sm,
     borderRadius: borderRadius.lg,
     borderWidth: 1,
     borderColor: colors.border,
@@ -487,17 +492,22 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     color: colors.textSecondary,
   },
+  voteCountText: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
   dateVoteRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   ownerRow: {
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
   },
   voteSection: {
     alignItems: 'center',
@@ -523,8 +533,8 @@ const styles = StyleSheet.create({
   galleryHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
+    alignItems: 'baseline',
+    marginBottom: spacing.sm,
   },
   imageCounter: {
     backgroundColor: colors.surfaceTertiary,
