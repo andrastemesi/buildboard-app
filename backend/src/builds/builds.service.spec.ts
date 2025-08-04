@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BuildsService } from './builds.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
 
@@ -68,11 +68,15 @@ describe('BuildsService', () => {
       const userId = 1;
       const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
 
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue(expectedResult);
 
       const result = await service.create(createBuildDto, userId);
 
       expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
       expect(prisma.build.create).toHaveBeenCalledWith({
         data: {
           userId,
@@ -95,11 +99,15 @@ describe('BuildsService', () => {
       const userId = 1;
       const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
 
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue(expectedResult);
 
       const result = await service.create(createBuildDto, userId);
 
       expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
       expect(prisma.build.create).toHaveBeenCalledWith({
         data: {
           userId,
@@ -126,16 +134,163 @@ describe('BuildsService', () => {
       mockPrismaService.plate.findFirst.mockResolvedValue(null);
       mockPrismaService.switches.findFirst.mockResolvedValue(null);
       mockPrismaService.keycaps.findFirst.mockResolvedValue(null);
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue(expectedResult);
 
       const result = await service.create(createBuildDto, userId);
 
       expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
       expect(prisma.case.findFirst).toHaveBeenCalled();
       expect(prisma.pcb.findFirst).toHaveBeenCalled();
       expect(prisma.plate.findFirst).toHaveBeenCalled();
       expect(prisma.switches.findFirst).toHaveBeenCalled();
       expect(prisma.keycaps.findFirst).toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when user has reached 30 builds limit', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'Test Build', description: 'Test Description' };
+      const userId = 1;
+
+      // Mock that user already has 30 builds
+      mockPrismaService.build.count.mockResolvedValue(30);
+
+      await expect(service.create(createBuildDto, userId)).rejects.toThrow(
+        new BadRequestException('You have reached the maximum limit of 30 builds')
+      );
+
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
+      expect(prisma.build.create).not.toHaveBeenCalled();
+    });
+
+    it('should create a build when user has less than 30 builds', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'Test Build', description: 'Test Description' };
+      const userId = 1;
+      const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
+
+      // Mock that user has 29 builds (under the limit)
+      mockPrismaService.build.count.mockResolvedValue(29);
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          ...createBuildDto,
+        },
+      });
+    });
+
+    it('should throw BadRequestException when user has exactly 30 builds', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'Test Build', description: 'Test Description' };
+      const userId = 1;
+
+      // Mock that user has exactly 30 builds (at the limit)
+      mockPrismaService.build.count.mockResolvedValue(30);
+
+      await expect(service.create(createBuildDto, userId)).rejects.toThrow(
+        new BadRequestException('You have reached the maximum limit of 30 builds')
+      );
+
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
+      expect(prisma.build.create).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when user has more than 30 builds', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'Test Build', description: 'Test Description' };
+      const userId = 1;
+
+      // Mock that user somehow has 35 builds (over the limit)
+      mockPrismaService.build.count.mockResolvedValue(35);
+
+      await expect(service.create(createBuildDto, userId)).rejects.toThrow(
+        new BadRequestException('You have reached the maximum limit of 30 builds')
+      );
+
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
+      expect(prisma.build.create).not.toHaveBeenCalled();
+    });
+
+    it('should create a build when user has exactly 29 builds (edge case under limit)', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'Test Build', description: 'Test Description' };
+      const userId = 1;
+      const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
+
+      // Mock that user has exactly 29 builds (one under the limit)
+      mockPrismaService.build.count.mockResolvedValue(29);
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          ...createBuildDto,
+        },
+      });
+    });
+
+    it('should create a build when user has 0 builds', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'First Build', description: 'User\'s first build' };
+      const userId = 1;
+      const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
+
+      // Mock that user has 0 builds (new user)
+      mockPrismaService.build.count.mockResolvedValue(0);
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId },
+      });
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          ...createBuildDto,
+        },
+      });
+    });
+
+    it('should check build count for the correct user', async () => {
+      const createBuildDto: CreateBuildDto = { name: 'Test Build', description: 'Test Description' };
+      const userId = 123;
+      const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
+
+      // Mock that user 123 has 5 builds
+      mockPrismaService.build.count.mockResolvedValue(5);
+      mockPrismaService.build.create.mockResolvedValue(expectedResult);
+
+      const result = await service.create(createBuildDto, userId);
+
+      expect(result).toEqual(expectedResult);
+      expect(prisma.build.count).toHaveBeenCalledWith({
+        where: { userId: 123 }, // Should check for the specific user
+      });
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: {
+          userId: 123,
+          ...createBuildDto,
+        },
+      });
     });
   });
 

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -75,6 +75,15 @@ export class BuildsService {
   }
 
   async create(createBuildDto: CreateBuildDto, userId: number) {
+    // Check if user has reached the build limit (30 builds)
+    const buildCount = await this.prisma.build.count({
+      where: { userId },
+    });
+
+    if (buildCount >= 30) {
+      throw new BadRequestException('You have reached the maximum limit of 30 builds');
+    }
+
     const processedData = await this.processComponentIds(createBuildDto);
     
     return this.prisma.build.create({

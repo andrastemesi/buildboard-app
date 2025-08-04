@@ -781,3 +781,123 @@ describe('BuildLogListScreen - Edge Cases and Error Handling', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('BuildLogDetail', { buildId: 123 });
   });
 });
+
+describe('BuildLogListScreen - Build Limit Threshold Tests', () => {
+  it('shows enabled add button and normal header when user has 29 builds (under limit)', () => {
+    // Create 29 builds to test just under the limit
+    const buildsUnderLimit = Array.from({ length: 29 }, (_, i) => ({
+      id: `${i + 1}`,
+      name: `Build ${i + 1}`,
+      customCase: 'Test Case',
+      customSwitches: 'Test Switches',
+      customKeycaps: 'Test Keycaps',
+      createdAt: '2023-12-01T10:00:00Z',
+    }));
+
+    const { getByText, navigation } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildsUnderLimit,
+    });
+
+    // Should show count
+    expect(getByText('29 builds in your collection')).toBeTruthy();
+    
+    // Should show enabled add button
+    expect(getByText('+ Add New Build')).toBeTruthy();
+    
+    // Button should be functional
+    fireEvent.press(getByText('+ Add New Build'));
+    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogEdit');
+  });
+
+  it('shows disabled add button and limit message when user has exactly 30 builds', () => {
+    // Create exactly 30 builds to test at the limit
+    const buildsAtLimit = Array.from({ length: 30 }, (_, i) => ({
+      id: `${i + 1}`,
+      name: `Build ${i + 1}`,
+      customCase: 'Test Case',
+      customSwitches: 'Test Switches',
+      customKeycaps: 'Test Keycaps',
+      createdAt: '2023-12-01T10:00:00Z',
+    }));
+
+    const { getByText, navigation } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildsAtLimit,
+    });
+
+    // Should show count at limit
+    expect(getByText('30 builds in your collection')).toBeTruthy();
+    
+    // Should show disabled add button with limit message
+    expect(getByText('Max 30 Builds Reached')).toBeTruthy();
+    
+    // Button should not be functional - try pressing and verify no navigation
+    fireEvent.press(getByText('Max 30 Builds Reached'));
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('applies disabled button styles when at build limit', () => {
+    const buildsAtLimit = Array.from({ length: 30 }, (_, i) => ({
+      id: `${i + 1}`,
+      name: `Build ${i + 1}`,
+      customCase: 'Test Case',
+      customSwitches: 'Test Switches',
+      customKeycaps: 'Test Keycaps',
+      createdAt: '2023-12-01T10:00:00Z',
+    }));
+
+    const { getByTestId } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildsAtLimit,
+    });
+
+    const addButton = getByTestId('add-new-build-button');
+    
+    // Button should be disabled
+    expect(addButton.props.disabled).toBe(true);
+    expect(addButton.props.activeOpacity).toBe(1);
+  });
+
+  it('shows correct plural/singular text for build counts near limit', () => {
+    // Test singular at 1 build
+    const { getByText: getByTextSingular } = renderWithContext(BuildLogListScreen, {
+      buildLogs: [{ id: '1', name: 'Single Build', customCase: 'Case', customSwitches: 'Switches', customKeycaps: 'Keycaps' }],
+    });
+    expect(getByTextSingular('1 build in your collection')).toBeTruthy();
+
+    // Test plural at 29 builds
+    const buildsAt29 = Array.from({ length: 29 }, (_, i) => ({
+      id: `${i + 1}`,
+      name: `Build ${i + 1}`,
+      customCase: 'Test Case',
+      customSwitches: 'Test Switches',
+      customKeycaps: 'Test Keycaps',
+    }));
+    
+    const { getByText: getByTextPlural } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildsAt29,
+    });
+    expect(getByTextPlural('29 builds in your collection')).toBeTruthy();
+  });
+
+  it('applies disabled styling when button is disabled at limit', () => {
+    const buildsAtLimit = Array.from({ length: 30 }, (_, i) => ({
+      id: `${i + 1}`,
+      name: `Build ${i + 1}`,
+      customCase: 'Test Case',
+      customSwitches: 'Test Switches',
+      customKeycaps: 'Test Keycaps',
+    }));
+
+    const { getByTestId, getByText } = renderWithContext(BuildLogListScreen, {
+      buildLogs: buildsAtLimit,
+    });
+
+    const addButton = getByTestId('add-new-build-button');
+    
+    // Button should be disabled
+    expect(addButton.props.disabled).toBe(true);
+    expect(addButton.props.activeOpacity).toBe(1);
+    
+    // Should show the disabled text
+    expect(getByText('Max 30 Builds Reached')).toBeTruthy();
+  });
+});

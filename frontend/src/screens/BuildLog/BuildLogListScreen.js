@@ -49,6 +49,9 @@ export default function BuildLogListScreen({ navigation }) {
     return dateB - dateA; // Newest first
   });
 
+  // Check if user has reached the build limit
+  const hasReachedBuildLimit = sortedBuildLogs.length >= 30;
+
   const renderBuildItem = ({ item }) => (
     <View
       style={styles.item}
@@ -231,18 +234,21 @@ export default function BuildLogListScreen({ navigation }) {
           <>
             <View style={styles.addButtonContainer}>
               <TouchableOpacity 
-                style={styles.addButton}
-                onPress={() => navigation.navigate('BuildLogEdit')}
-                activeOpacity={0.8}
+                style={[styles.addButton, hasReachedBuildLimit && styles.addButtonDisabled]}
+                onPress={hasReachedBuildLimit ? null : () => navigation.navigate('BuildLogEdit')}
+                activeOpacity={hasReachedBuildLimit ? 1 : 0.8}
                 testID="add-new-build-button"
+                disabled={hasReachedBuildLimit}
               >
                 <LinearGradient
-                  colors={colors.gradientPrimary}
+                  colors={hasReachedBuildLimit ? [colors.surfaceTertiary, colors.surfaceTertiary] : colors.gradientPrimary}
                   style={styles.addButtonGradient}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                 >
-                  <Text style={styles.addButtonText}>+ Add New Build</Text>
+                  <Text style={[styles.addButtonText, hasReachedBuildLimit && styles.addButtonTextDisabled]}>
+                    {hasReachedBuildLimit ? 'Max 30 Builds Reached' : '+ Add New Build'}
+                  </Text>
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -327,6 +333,9 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
   },
+  addButtonDisabled: {
+    opacity: 0.6,
+  },
   addButtonGradient: {
     paddingVertical: spacing.lg,
     alignItems: 'center',
@@ -335,6 +344,9 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
+  },
+  addButtonTextDisabled: {
+    color: colors.textSecondary,
   },
   list: {
     flex: 1,

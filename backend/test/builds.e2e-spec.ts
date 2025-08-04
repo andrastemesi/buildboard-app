@@ -78,6 +78,7 @@ describe('Builds E2E', () => {
             customSwitches: null,
             keycapsId: null,
             customKeycaps: null,
+            voteCount: 0,
             createdAt: expect.any(String),
             updatedAt: expect.any(String),
           });
@@ -98,6 +99,32 @@ describe('Builds E2E', () => {
           .send({ description: 'Missing name' }) // name is required
           .expect(400);
       });
+
+    it('should return 400 when user has reached 30 builds limit', async () => {
+      if (!user) throw new Error("Test user not created");
+      
+      // Create exactly 30 builds for the user
+      const builds = Array.from({ length: 30 }, (_, i) => ({
+        name: `Build ${i + 1}`,
+        description: `Test build number ${i + 1}`,
+        userId: user!.id,
+      }));
+      
+      // Insert builds directly into database for faster test execution
+      await prisma.build.createMany({
+        data: builds,
+      });
+
+      // Try to create the 31st build
+      return request(app.getHttpServer())
+        .post('/builds')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ name: 'Build 31', description: 'This should fail' })
+        .expect(400)
+        .then(res => {
+          expect(res.body.message).toContain('maximum limit of 30 builds');
+        });
+    });
   });
 
   describe('/builds (GET)', () => {
@@ -159,8 +186,17 @@ describe('Builds E2E', () => {
       await prisma.vote.create({
         data: { userId: user.id, buildId: otherBuild.id }
       });
+      await prisma.build.update({
+        where: { id: otherBuild.id },
+        data: { voteCount: { increment: 1 } }
+      });
+      
       await prisma.vote.create({
         data: { userId: otherUser.id, buildId: mainBuild.id }
+      });
+      await prisma.build.update({
+        where: { id: mainBuild.id },
+        data: { voteCount: { increment: 1 } }
       });
 
       return request(app.getHttpServer())
@@ -168,11 +204,12 @@ describe('Builds E2E', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200)
         .then(res => {
-          expect(Array.isArray(res.body)).toBe(true);
-          expect(res.body.length).toBe(2);
+          expect(res.body).toHaveProperty('builds');
+          expect(Array.isArray(res.body.builds)).toBe(true);
+          expect(res.body.builds.length).toBe(2);
           
           // Check that both builds have vote information
-          res.body.forEach(build => {
+          res.body.builds.forEach(build => {
             expect(build).toHaveProperty('voteCount');
             expect(build).toHaveProperty('isVotedByUser');
             expect(build).toHaveProperty('user');
@@ -180,12 +217,12 @@ describe('Builds E2E', () => {
           });
 
           // Find the other user's build that we voted on
-          const votedBuild = res.body.find(b => b.name === 'Other User Build');
+          const votedBuild = res.body.builds.find(b => b.name === 'Other User Build');
           expect(votedBuild.voteCount).toBe(1);
           expect(votedBuild.isVotedByUser).toBe(true);
 
           // Find our own build
-          const ownBuild = res.body.find(b => b.name === 'Main User Build');
+          const ownBuild = res.body.builds.find(b => b.name === 'Main User Build');
           expect(ownBuild.voteCount).toBe(1);
           expect(ownBuild.isVotedByUser).toBe(false); // We didn't vote on our own build
         });
@@ -205,10 +242,11 @@ describe('Builds E2E', () => {
         .get('/builds/gallery')
         .expect(200)
         .then(res => {
-          expect(Array.isArray(res.body)).toBe(true);
-          expect(res.body.length).toBe(1);
-          expect(res.body[0]).toHaveProperty('voteCount', 0);
-          expect(res.body[0]).toHaveProperty('isVotedByUser', false);
+          expect(res.body).toHaveProperty('builds');
+          expect(Array.isArray(res.body.builds)).toBe(true);
+          expect(res.body.builds.length).toBe(1);
+          expect(res.body.builds[0]).toHaveProperty('voteCount', 0);
+          expect(res.body.builds[0]).toHaveProperty('isVotedByUser', false);
         });
     });
 
@@ -239,8 +277,9 @@ describe('Builds E2E', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200)
         .then(res => {
-          expect(Array.isArray(res.body)).toBe(true);
-          const votedBuild = res.body.find(b => b.id === build.id);
+          expect(res.body).toHaveProperty('builds');
+          expect(Array.isArray(res.body.builds)).toBe(true);
+          const votedBuild = res.body.builds.find(b => b.id === build.id);
           expect(votedBuild).toBeDefined();
           expect(votedBuild.voteCount).toBe(1);
           expect(votedBuild.isVotedByUser).toBe(true);
@@ -488,17 +527,29 @@ describe('Builds E2E', () => {
         data: { name: 'Build for Duplicate Test', userId: otherUser.id }
       });
 
-      // First vote
+      // First vote - should add a vote
       await request(app.getHttpServer())
         .post(`/builds/${build.id}/vote`)
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(201);
 
-      // Verify only one vote exists in the database
-      const voteCount = await prisma.vote.count({
+      // Verify one vote exists in the database
+      let voteCount = await prisma.vote.count({
         where: { userId: user.id, buildId: build.id }
       });
-      expect(voteCount).toBe(0); // Should be 0 because the first vote was removed by the toggle
+      expect(voteCount).toBe(1);
+
+      // Second vote on same build - should remove the vote (toggle behavior)
+      await request(app.getHttpServer())
+        .post(`/builds/${build.id}/vote`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(201);
+
+      // Verify vote was removed
+      voteCount = await prisma.vote.count({
+        where: { userId: user.id, buildId: build.id }
+      });
+      expect(voteCount).toBe(0); // Should be 0 because the vote was removed by the toggle
     });
   });
 

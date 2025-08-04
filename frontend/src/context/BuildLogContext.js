@@ -91,7 +91,12 @@ export function BuildLogProvider({ children }) {
       setBuildLogs((prev) => [...prev, response.data]);
       showToast('Build created successfully!', 'success');
     } catch (error) {
-      showToast('Failed to create build', 'error');
+      // Check if the error is due to build limit
+      if (error.response?.status === 400 && error.response?.data?.message?.includes('maximum limit')) {
+        showToast('You have reached the maximum limit of 30 builds', 'error');
+      } else {
+        showToast('Failed to create build', 'error');
+      }
     } finally {
       setBuildActionLoading(false);
     }
