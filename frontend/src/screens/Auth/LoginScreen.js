@@ -1,0 +1,79 @@
+import React, { useState } from 'react';
+import { Keyboard } from 'react-native';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import AuthScreen from '../../components/Auth/AuthScreen';
+import AuthTextInput from '../../components/Auth/AuthTextInput';
+import AuthButton from '../../components/Auth/AuthButton';
+import AuthSwitchButton from '../../components/Auth/AuthSwitchButton';
+
+const LoginScreen = ({ navigation }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const { login } = useAuth();
+  const { showToast } = useToast();
+
+  const validateInput = () => {
+    if (!email.trim()) {
+      showToast('Email is required.', 'error');
+      return false;
+    }
+    
+    if (!password.trim()) {
+      showToast('Password is required.', 'error');
+      return false;
+    }
+    
+    // Basic email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      showToast('Please enter a valid email address.', 'error');
+      return false;
+    }
+    
+    return true;
+  };
+
+  const handleLogin = async () => {
+    Keyboard.dismiss();
+    
+    // Validate input before making backend call
+    if (!validateInput()) {
+      return;
+    }
+    
+    try {
+      await login(email, password);
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  };
+
+  return (
+    <AuthScreen title="Welcome Back">
+      <AuthTextInput
+        label="Email"
+        placeholder="Enter your email"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
+      <AuthTextInput
+        label="Password"
+        placeholder="Enter your password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoCapitalize="none"
+      />
+      <AuthButton title="Login" onPress={handleLogin} />
+      <AuthSwitchButton
+        title="Don't have an account? Register"
+        onPress={() => navigation.navigate('Register')}
+      />
+    </AuthScreen>
+  );
+};
+
+export default LoginScreen;

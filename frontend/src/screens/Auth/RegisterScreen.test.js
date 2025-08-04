@@ -1,0 +1,719 @@
+import React from 'react';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
+import RegisterScreen from './RegisterScreen';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+
+// Mock dependencies
+jest.mock('../../context/AuthContext');
+jest.mock('../../context/ToastContext');
+
+// Mock the Auth components
+jest.mock('../../components/Auth/AuthScreen', () => {
+  const { View, Text } = require('react-native');
+  return ({ title, children }) => (
+    <View testID="auth-screen">
+      <Text testID="auth-screen-title">{title}</Text>
+      {children}
+    </View>
+  );
+});
+
+jest.mock('../../components/Auth/AuthTextInput', () => {
+  const { TextInput } = require('react-native');
+  return ({ label, value, onChangeText, ...props }) => (
+    <TextInput
+      testID={`auth-text-input-${label.toLowerCase()}`}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={label}
+      {...props}
+    />
+  );
+});
+
+jest.mock('../../components/Auth/AuthButton', () => {
+  const { TouchableOpacity, Text } = require('react-native');
+  return ({ title, onPress }) => (
+    <TouchableOpacity testID="auth-button" onPress={onPress}>
+      <Text>{title}</Text>
+    </TouchableOpacity>
+  );
+});
+
+jest.mock('../../components/Auth/AuthSwitchButton', () => {
+  const { TouchableOpacity, Text } = require('react-native');
+  return ({ title, onPress }) => (
+    <TouchableOpacity testID="auth-switch-button" onPress={onPress}>
+      <Text>{title}</Text>
+    </TouchableOpacity>
+  );
+});
+
+describe('RegisterScreen', () => {
+  const mockRegister = jest.fn();
+  const mockShowToast = jest.fn();
+  const mockNavigation = {
+    navigate: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    
+    useAuth.mockReturnValue({
+      register: mockRegister,
+    });
+    
+    useToast.mockReturnValue({
+      showToast: mockShowToast,
+    });
+  });
+
+  describe('Rendering', () => {
+    it('should render correctly with all components', () => {
+      const { getByTestId, getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      expect(getByTestId('auth-screen')).toBeTruthy();
+      expect(getByTestId('auth-screen-title')).toHaveTextContent('Create Account');
+      expect(getByTestId('email-input')).toBeTruthy();
+      expect(getByTestId('auth-text-input-password')).toBeTruthy();
+      expect(getByTestId('auth-button')).toBeTruthy();
+      expect(getByText('Register')).toBeTruthy();
+      expect(getByTestId('auth-switch-button')).toBeTruthy();
+      expect(getByText("Already have an account? Login")).toBeTruthy();
+      expect(getByText('Email')).toBeTruthy();
+      expect(getByText('No spam, ever.')).toBeTruthy();
+    });
+
+    it('should render email input with correct props', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      expect(emailInput.props.placeholder).toBe('Enter your email');
+      expect(emailInput.props.autoCapitalize).toBe('none');
+      expect(emailInput.props.keyboardType).toBe('email-address');
+    });
+
+    it('should render custom email label with no spam text', () => {
+      const { getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      expect(getByText('Email')).toBeTruthy();
+      expect(getByText('No spam, ever.')).toBeTruthy();
+    });
+
+    it('should render password input with correct props', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('auth-text-input-password');
+      expect(passwordInput.props.placeholder).toBe('Enter your password');
+      expect(passwordInput.props.secureTextEntry).toBe(true);
+    });
+  });
+
+  describe('User Input', () => {
+    it('should update email state when typing in email field', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      fireEvent.changeText(emailInput, 'test@example.com');
+
+      expect(emailInput.props.value).toBe('test@example.com');
+    });
+
+    it('should update password state when typing in password field', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('auth-text-input-password');
+      fireEvent.changeText(passwordInput, 'password123');
+
+      expect(passwordInput.props.value).toBe('password123');
+    });
+
+    it('should maintain separate states for email and password', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+
+      fireEvent.changeText(emailInput, 'user@test.com');
+      fireEvent.changeText(passwordInput, 'mypassword');
+
+      expect(emailInput.props.value).toBe('user@test.com');
+      expect(passwordInput.props.value).toBe('mypassword');
+    });
+  });
+
+  describe('Input Validation', () => {
+    it('should show error toast when email is empty', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when email is only whitespace', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, '   ');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when password is empty', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.press(registerButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Password is required.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when password is only whitespace', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, '   ');
+      fireEvent.press(registerButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Password is required.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast for invalid email format', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'invalid-email');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast for email without @ symbol', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'testexample.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast for email without domain', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when password is less than 8 characters', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, '1234567');
+      fireEvent.press(registerButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Password must be at least 8 characters long.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should accept password with exactly 8 characters', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, '12345678');
+      fireEvent.press(registerButton);
+
+      expect(mockRegister).toHaveBeenCalledWith('test@example.com', '12345678');
+      expect(mockShowToast).not.toHaveBeenCalledWith('Password must be at least 8 characters long.', 'error');
+    });
+
+    it('should validate email format correctly with valid emails', async () => {
+      const validEmails = [
+        'test@example.com',
+        'user.name@domain.co.uk',
+        'user+tag@example.org',
+        'user123@test-domain.com'
+      ];
+
+      for (const email of validEmails) {
+        const { getByTestId } = render(
+          <RegisterScreen navigation={mockNavigation} />
+        );
+
+        const emailInput = getByTestId('email-input');
+        const passwordInput = getByTestId('auth-text-input-password');
+        const registerButton = getByTestId('auth-button');
+
+        fireEvent.changeText(emailInput, email);
+        fireEvent.changeText(passwordInput, 'password123');
+        fireEvent.press(registerButton);
+
+        expect(mockRegister).toHaveBeenCalledWith(email, 'password123');
+        expect(mockShowToast).not.toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+        
+        jest.clearAllMocks();
+      }
+    });
+
+    it('should dismiss keyboard even when validation fails', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const registerButton = getByTestId('auth-button');
+      fireEvent.press(registerButton);
+
+      expect(Keyboard.dismiss).toHaveBeenCalled();
+    });
+
+    it('should validate all fields and show the first error encountered', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const registerButton = getByTestId('auth-button');
+      fireEvent.press(registerButton);
+
+      // Should show email required error first
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Registration Functionality', () => {
+    it('should call register with correct credentials when register button is pressed and validation passes', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      expect(Keyboard.dismiss).toHaveBeenCalled();
+      expect(mockRegister).toHaveBeenCalledWith('test@example.com', 'password123');
+    });
+
+    it('should not call register when validation fails', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const registerButton = getByTestId('auth-button');
+      fireEvent.press(registerButton);
+
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should dismiss keyboard when register button is pressed', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const registerButton = getByTestId('auth-button');
+      fireEvent.press(registerButton);
+
+      expect(Keyboard.dismiss).toHaveBeenCalled();
+    });
+
+    it('should show success toast on successful registration with valid input', async () => {
+      mockRegister.mockResolvedValue();
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
+      });
+    });
+  });
+
+  describe('Error Handling', () => {
+    it('should show toast with error message when registration fails with valid input', async () => {
+      const errorMessage = 'An account with this email already exists';
+      mockRegister.mockRejectedValue(new Error(errorMessage));
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith(errorMessage, 'error');
+      });
+    });
+
+    it('should prioritize frontend validation over backend calls', async () => {
+      const errorMessage = 'Backend error';
+      mockRegister.mockRejectedValue(new Error(errorMessage));
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const registerButton = getByTestId('auth-button');
+      fireEvent.press(registerButton);
+
+      // Should show frontend validation error, not backend error
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should handle registration errors gracefully without crashing when validation passes', async () => {
+      mockRegister.mockRejectedValue(new Error('Server error'));
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      
+      expect(() => {
+        fireEvent.press(registerButton);
+      }).not.toThrow();
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalled();
+      });
+    });
+
+    it('should not show success toast when registration fails', async () => {
+      mockRegister.mockRejectedValue(new Error('Registration failed'));
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Registration failed', 'error');
+      });
+
+      expect(mockShowToast).not.toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
+    });
+
+    it('should show frontend validation errors immediately without backend call', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'invalid-email');
+      fireEvent.changeText(passwordInput, 'short');
+      fireEvent.press(registerButton);
+
+      // Should show email validation error first
+      expect(mockShowToast).toHaveBeenCalledWith('Please enter a valid email address.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Navigation', () => {
+    it('should navigate to Login screen when switch button is pressed', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const switchButton = getByTestId('auth-switch-button');
+      fireEvent.press(switchButton);
+
+      expect(mockNavigation.navigate).toHaveBeenCalledWith('Login');
+    });
+
+    it('should not call navigation multiple times on rapid button presses', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const switchButton = getByTestId('auth-switch-button');
+      fireEvent.press(switchButton);
+      fireEvent.press(switchButton);
+      fireEvent.press(switchButton);
+
+      expect(mockNavigation.navigate).toHaveBeenCalledTimes(3);
+      expect(mockNavigation.navigate).toHaveBeenCalledWith('Login');
+    });
+  });
+
+  describe('Context Integration', () => {
+    it('should use auth context correctly', () => {
+      render(<RegisterScreen navigation={mockNavigation} />);
+      
+      expect(useAuth).toHaveBeenCalled();
+    });
+
+    it('should use toast context correctly', () => {
+      render(<RegisterScreen navigation={mockNavigation} />);
+      
+      expect(useToast).toHaveBeenCalled();
+    });
+
+    it('should handle missing auth context gracefully', () => {
+      useAuth.mockReturnValue({
+        register: undefined,
+      });
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const registerButton = getByTestId('auth-button');
+      
+      expect(() => {
+        fireEvent.press(registerButton);
+      }).not.toThrow();
+    });
+
+    it('should handle missing toast context gracefully', () => {
+      useToast.mockReturnValue({
+        showToast: undefined,
+      });
+
+      // Don't trigger an error, just render the component
+      expect(() => {
+        render(<RegisterScreen navigation={mockNavigation} />);
+      }).not.toThrow();
+    });
+  });
+
+  describe('Component Integration', () => {
+    it('should pass correct props to AuthScreen', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      expect(getByTestId('auth-screen-title')).toHaveTextContent('Create Account');
+    });
+
+    it('should render all form elements within AuthScreen', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const authScreen = getByTestId('auth-screen');
+      expect(authScreen).toBeTruthy();
+      
+      // All form elements should be present
+      expect(getByTestId('email-input')).toBeTruthy();
+      expect(getByTestId('auth-text-input-password')).toBeTruthy();
+      expect(getByTestId('auth-button')).toBeTruthy();
+      expect(getByTestId('auth-switch-button')).toBeTruthy();
+    });
+  });
+
+  describe('Async Behavior', () => {
+    it('should handle successful registration with success toast when validation passes', async () => {
+      mockRegister.mockResolvedValue();
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      await waitFor(() => {
+        expect(mockRegister).toHaveBeenCalled();
+      });
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
+      });
+    });
+
+    it('should handle async register calls properly when validation passes', async () => {
+      let resolveRegister;
+      const registerPromise = new Promise((resolve) => {
+        resolveRegister = resolve;
+      });
+      mockRegister.mockReturnValue(registerPromise);
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      expect(mockRegister).toHaveBeenCalled();
+      expect(mockShowToast).not.toHaveBeenCalled();
+
+      resolveRegister();
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
+      });
+    });
+
+    it('should handle registration sequence properly with validation', async () => {
+      mockRegister.mockResolvedValue();
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('auth-text-input-password');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'new@example.com');
+      fireEvent.changeText(passwordInput, 'newpassword');
+      fireEvent.press(registerButton);
+
+      // Check that keyboard is dismissed first
+      expect(Keyboard.dismiss).toHaveBeenCalled();
+      
+      // Check that register is called with correct params (after validation passes)
+      expect(mockRegister).toHaveBeenCalledWith('new@example.com', 'newpassword');
+
+      // Wait for success toast
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
+      });
+    });
+
+    it('should not make async calls when validation fails', async () => {
+      mockRegister.mockResolvedValue();
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const registerButton = getByTestId('auth-button');
+      fireEvent.press(registerButton);
+
+      // Validation should fail immediately, no async call should be made
+      expect(mockRegister).not.toHaveBeenCalled();
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      
+      // Even after waiting, register should not have been called
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+  });
+});

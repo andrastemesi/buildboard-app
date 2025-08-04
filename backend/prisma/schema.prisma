@@ -1,0 +1,143 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int      @id @default(autoincrement())
+  email          String   @unique
+  password       String
+  username       String   @unique
+  profilePicture String?
+  support        Boolean  @default(false)
+  marketing      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  builds         Build[]
+  votes          Vote[]
+}
+
+// --- Component Catalog Models ---
+
+model Case {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  manufacturer String?
+  material    String?
+  color       String?
+  builds      Build[]
+}
+
+model Pcb {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  manufacturer String?
+  size        String? // e.g., "65%"
+  hotswap     Boolean  @default(false)
+  builds      Build[]
+}
+
+model Keycaps {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  manufacturer String?
+  profile     String? // e.g., "Cherry", "SA"
+  material    String? // e.g., "ABS", "PBT"
+  builds      Build[]
+}
+
+model Switches {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  manufacturer String?
+  type        String? // e.g., "Linear", "Tactile", "Clicky"
+  builds      Build[]
+}
+
+model Plate {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  manufacturer String?
+  material    String? // e.g., "Aluminum", "Polycarbonate"
+  builds      Build[]
+}
+
+model Stabilizers {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  manufacturer String?
+  type        String? // e.g., "Screw-in", "Clip-in"
+  builds      Build[]
+}
+
+// --- Core Build Model ---
+
+model Build {
+  id        Int      @id @default(autoincrement())
+  name      String
+  description String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relation to User
+  user      User     @relation(fields: [userId], references: [id])
+  userId    Int
+
+  // Components can be from the catalog or a custom string value
+  case      Case?    @relation(fields: [caseId], references: [id])
+  caseId    Int?
+  customCase String?
+  
+  pcb       Pcb?     @relation(fields: [pcbId], references: [id])
+  pcbId     Int?
+  customPcb String?
+  
+  keycaps   Keycaps? @relation(fields: [keycapsId], references: [id])
+  keycapsId Int?
+  customKeycaps String?
+  
+  switches  Switches? @relation(fields: [switchesId], references: [id])
+  switchesId Int?
+  customSwitches String?
+
+  plate     Plate?   @relation(fields: [plateId], references: [id])
+  plateId   Int?
+  customPlate String?
+
+  stabilizers Stabilizers? @relation(fields: [stabilizersId], references: [id])
+  stabilizersId Int?
+  customStabilizers String?
+
+  voteCount Int      @default(0)
+  votes     Vote[]
+
+  // A build must have at least one custom or one catalog part for each component type
+  @@index([voteCount, id]) // Composite index for cursor-based "Top" pagination and voteCount queries
+  @@map("builds")
+}
+
+model Vote {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  
+  build     Build    @relation(fields: [buildId], references: [id], onDelete: Cascade)
+  buildId   Int
+  
+  // Unique constraint to prevent duplicate votes
+  @@unique([userId, buildId])
+}
