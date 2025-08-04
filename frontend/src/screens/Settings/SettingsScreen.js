@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  ScrollView, 
-  StyleSheet, 
-  Alert, 
-  TouchableOpacity, 
+import {
+  View,
+  ScrollView,
+  StyleSheet,
+  Alert,
+  TouchableOpacity,
   Text,
-  Switch 
+  Switch,
+  Linking
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,10 +17,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { updateMarketingPreference } from '../../api/user';
-import { 
-  ProfileHeader, 
-  SettingsSection, 
-  SettingsItem, 
+import {
+  ProfileHeader,
+  SettingsSection,
+  SettingsItem,
   ChangeUsernameModal,
   ChangePasswordModal
 } from '../../components/Settings';
@@ -40,10 +41,10 @@ const SettingsScreen = () => {
 
   const renderBadges = () => {
     const badges = getUserBadges(user, buildLogs?.length);
-    
+
     return badges.map((badge) => (
-      <View 
-        key={badge.key} 
+      <View
+        key={badge.key}
         style={styles.userBadge}
       >
         <Text style={styles.userBadgeText}>
@@ -59,10 +60,10 @@ const SettingsScreen = () => {
       'Are you sure you want to sign out?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Sign Out', 
+        {
+          text: 'Sign Out',
           style: 'destructive',
-          onPress: logout 
+          onPress: logout
         },
       ]
     );
@@ -78,6 +79,26 @@ const SettingsScreen = () => {
       setPromotionalEmails(!value);
       showToast('Failed to update marketing preference', 'error');
     }
+  };
+
+  const handleInstagramPress = () => {
+    Linking.openURL('https://www.instagram.com/keebuilder?igsh=MXh0emg1c2pzMnJseA==');
+  };
+
+  const handleTwitterPress = () => {
+    Linking.openURL('https://x.com/keebuilder37857');
+  };
+
+  const handleFacebookPress = () => {
+    Linking.openURL('https://www.facebook.com/share/1A49tPnZtA/');
+  };
+
+  const handleWebsitePress = () => {
+    Linking.openURL('https://www.keebuilder.com');
+  };
+
+  const handleEmailPress = () => {
+    Linking.openURL('mailto:keebuilder@gmail.com');
   };
 
 
@@ -124,7 +145,7 @@ const SettingsScreen = () => {
             </View>
           </View>
         </View>
-        <ScrollView 
+        <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -141,15 +162,15 @@ const SettingsScreen = () => {
                 <Text style={styles.emailText}>{user?.email}</Text>
                 <Text style={styles.usernameText}>{user?.username || 'User'}</Text>
               </View>
-              
+
               <View style={styles.badgeRow}>
                 {renderBadges()}
               </View>
-              
+
               <View style={styles.separator} />
-              
+
               <View style={styles.userActions}>
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={[styles.actionKeycap, styles.actionKeycapLeft]}
                   onPress={() => setShowChangeUsernameModal(true)}
                   activeOpacity={0.8}
@@ -157,8 +178,8 @@ const SettingsScreen = () => {
                   <Ionicons name="person-outline" size={16} color={colors.textPrimary} />
                   <Text style={styles.actionText}>Username</Text>
                 </TouchableOpacity>
-                
-                <TouchableOpacity 
+
+                <TouchableOpacity
                   style={[styles.actionKeycap, styles.actionKeycapRight]}
                   onPress={() => setShowChangePasswordModal(true)}
                   activeOpacity={0.8}
@@ -193,11 +214,11 @@ const SettingsScreen = () => {
             >
               <View style={styles.toggleHeader}>
                 <View style={styles.toggleKeycap}>
-                  <Ionicons name="mail-outline" size={20} color={colors.primary} />
+                  <Ionicons name="newspaper-outline" size={22} color={colors.primary} />
                 </View>
                 <View style={styles.toggleInfo}>
                   <Text style={styles.toggleTitle}>Keeb Updates</Text>
-                  <Text style={styles.toggleSubtitle}>Latest gear & community news</Text>
+                  <Text style={styles.toggleSubtitle}>Weekly gear & community news</Text>
                 </View>
                 <Switch
                   testID="marketing-toggle"
@@ -210,6 +231,65 @@ const SettingsScreen = () => {
               </View>
             </LinearGradient>
           </View>
+
+          {/* Social Links Section */}
+          <View style={styles.socialLinksChip}>
+            <LinearGradient
+              colors={[colors.surface, colors.surfaceSecondary]}
+              style={styles.socialLinksGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Text style={styles.socialLinksTitle}>Follow Keebuilder</Text>
+
+              <View style={styles.socialLinksGrid}>
+                <TouchableOpacity
+                  style={styles.socialKeycap}
+                  activeOpacity={0.8}
+                  onPress={handleInstagramPress}
+                  testID="instagram-button"
+                >
+                  <Ionicons name="logo-instagram" size={22} color={colors.primary} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.socialKeycap}
+                  activeOpacity={0.8}
+                  onPress={handleTwitterPress}
+                  testID="twitter-button"
+                >
+                  <Ionicons name="logo-twitter" size={22} color={colors.primary} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.socialKeycap}
+                  activeOpacity={0.8}
+                  onPress={handleFacebookPress}
+                  testID="facebook-button"
+                >
+                  <Ionicons name="logo-facebook" size={22} color={colors.primary} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.socialKeycap}
+                  activeOpacity={0.8}
+                  onPress={handleWebsitePress}
+                  testID="website-button"
+                >
+                  <Ionicons name="globe-outline" size={22} color={colors.primary} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.socialKeycap}
+                  activeOpacity={0.8}
+                  onPress={handleEmailPress}
+                  testID="email-button"
+                >
+                  <Ionicons name="mail" size={22} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+            </LinearGradient>
+          </View>
         </ScrollView>
 
         {/* Modals */}
@@ -217,7 +297,7 @@ const SettingsScreen = () => {
           visible={showChangeUsernameModal}
           onClose={() => setShowChangeUsernameModal(false)}
         />
-        
+
         <ChangePasswordModal
           visible={showChangePasswordModal}
           onClose={() => setShowChangePasswordModal(false)}
@@ -279,7 +359,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl + 20,
   },
   userChip: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 2,
@@ -382,7 +462,7 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   emailToggleChip: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 2,
@@ -394,7 +474,8 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   emailToggleGradient: {
-    padding: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
   toggleHeader: {
     flexDirection: 'row',
@@ -402,8 +483,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   toggleKeycap: {
-    width: 40,
-    height: 40,
+    width: 50,
+    height: 50,
     backgroundColor: colors.surfaceTertiary,
     borderRadius: 6,
     borderWidth: 1,
@@ -424,10 +505,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   toggleTitle: {
-    ...typography.body,
+    ...typography.bodySmall,
     color: colors.textPrimary,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
+    fontWeight: 'bold',
+    marginBottom: 0,
   },
   toggleSubtitle: {
     ...typography.bodySmall,
@@ -444,7 +525,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   signOutGradient: {
     flexDirection: 'row',
@@ -458,6 +539,66 @@ const styles = StyleSheet.create({
     ...typography.h4,
     color: colors.error,
     fontWeight: '700',
+  },
+  socialLinksChip: {
+    marginBottom: spacing.md,
+    borderRadius: 24,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  socialLinksGradient: {
+    padding: spacing.md,
+    paddingTop: spacing.sm,
+  },
+  socialLinksTitle: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  socialLinksSubtitle: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+  },
+  socialLinksGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  socialKeycap: {
+    width: 50,
+    height: 50,
+    backgroundColor: colors.surfaceTertiary,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderBottomWidth: 4,
+    borderBottomColor: colors.primary,
+    borderRightWidth: 2,
+    borderRightColor: colors.border + '80',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 1, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+    elevation: 4,
+  },
+  socialLabel: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    fontFamily: 'monospace',
+    textAlign: 'center',
   },
 });
 

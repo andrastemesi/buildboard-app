@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
+
 import SettingsScreen from './SettingsScreen';
 
 // Mock for expo-linear-gradient
@@ -123,6 +124,7 @@ describe('SettingsScreen', () => {
     expect(getByText('Username')).toBeTruthy();
     expect(getByText('Password')).toBeTruthy();
     expect(getByText('Keeb Updates')).toBeTruthy();
+    expect(getByText('Follow Keebuilder')).toBeTruthy();
   });
 
   it('displays user information correctly', () => {
@@ -307,7 +309,7 @@ describe('SettingsScreen', () => {
     const { getByText } = render(<SettingsScreen />);
 
     expect(getByText('Keeb Updates')).toBeTruthy();
-    expect(getByText('Latest gear & community news')).toBeTruthy();
+    expect(getByText('Weekly gear & community news')).toBeTruthy();
   });
 
   it('handles marketing preference toggle', async () => {
@@ -397,5 +399,73 @@ describe('SettingsScreen', () => {
     
     // Restore original user
     mockAuthContext.user = originalUser;
+  });
+
+  describe('Social Links', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('displays the social links section', () => {
+      const { getByText } = render(<SettingsScreen />);
+
+      expect(getByText('Follow Keebuilder')).toBeTruthy();
+    });
+
+    it('displays all social media icons', () => {
+      const { getByTestId } = render(<SettingsScreen />);
+
+      expect(getByTestId('icon-logo-instagram')).toBeTruthy();
+      expect(getByTestId('icon-logo-twitter')).toBeTruthy();
+      expect(getByTestId('icon-logo-facebook')).toBeTruthy();
+      expect(getByTestId('icon-globe-outline')).toBeTruthy();
+      expect(getByTestId('icon-mail')).toBeTruthy();
+    });
+
+    it('opens Instagram link when Instagram icon is pressed', () => {
+      const { getByTestId } = render(<SettingsScreen />);
+
+      fireEvent.press(getByTestId('instagram-button'));
+
+      expect(Linking.openURL).toHaveBeenCalledWith('https://www.instagram.com/keebuilder?igsh=MXh0emg1c2pzMnJseA==');
+    });
+
+    it('opens Twitter/X link when Twitter icon is pressed', () => {
+      const { getByTestId } = render(<SettingsScreen />);
+
+      fireEvent.press(getByTestId('twitter-button'));
+
+      expect(Linking.openURL).toHaveBeenCalledWith('https://x.com/keebuilder37857');
+    });
+
+    it('opens Facebook link when Facebook icon is pressed', () => {
+      const { getByTestId } = render(<SettingsScreen />);
+
+      fireEvent.press(getByTestId('facebook-button'));
+
+      expect(Linking.openURL).toHaveBeenCalledWith('https://www.facebook.com/share/1A49tPnZtA/');
+    });
+
+    it('opens website link when website icon is pressed', () => {
+      const { getByTestId } = render(<SettingsScreen />);
+
+      fireEvent.press(getByTestId('website-button'));
+
+      expect(Linking.openURL).toHaveBeenCalledWith('https://www.keebuilder.com');
+    });
+
+    it('opens email when email icon is pressed', () => {
+      const { getByTestId } = render(<SettingsScreen />);
+
+      fireEvent.press(getByTestId('email-button'));
+
+      expect(Linking.openURL).toHaveBeenCalledWith('mailto:keebuilder@gmail.com');
+    });
+  });
+
+  it('displays newsletter icon in Keeb Updates section', () => {
+    const { getByTestId } = render(<SettingsScreen />);
+
+    expect(getByTestId('icon-newspaper-outline')).toBeTruthy();
   });
 });

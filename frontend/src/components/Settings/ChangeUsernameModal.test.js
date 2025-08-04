@@ -59,8 +59,7 @@ describe('ChangeUsernameModal', () => {
     expect(getByPlaceholderText('Enter new username')).toBeTruthy();
     expect(getByText('Username requirements:')).toBeTruthy();
     expect(getByText('• 3-15 characters long')).toBeTruthy();
-    expect(getByText('• Start with a letter')).toBeTruthy();
-    expect(getByText('• End with an alphanumeric character')).toBeTruthy();
+    expect(getByText('• First one is a letter, last alphanumeric')).toBeTruthy();
     expect(getByText('• Letters, numbers, underscores, and hyphens only')).toBeTruthy();
     expect(getByText('Cancel')).toBeTruthy();
     expect(getByText('Save')).toBeTruthy();

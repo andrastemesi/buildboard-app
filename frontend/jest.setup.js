@@ -99,6 +99,9 @@ jest.mock('react-native', () => ({
     dismiss: jest.fn(),
   },
   Alert: { alert: jest.fn() },
+  Linking: {
+    openURL: jest.fn().mockResolvedValue(true),
+  },
 }));
 
 // Mock the Dimensions API
