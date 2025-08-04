@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
 import RegisterScreen from './RegisterScreen';
 import { useAuth } from '../../context/AuthContext';
@@ -22,33 +22,51 @@ jest.mock('../../components/Auth/AuthScreen', () => {
 
 jest.mock('../../components/Auth/AuthTextInput', () => {
   const { TextInput } = require('react-native');
-  return ({ label, value, onChangeText, ...props }) => (
+  return ({ label, value, onChangeText, disabled, ...props }) => (
     <TextInput
       testID={`auth-text-input-${label.toLowerCase()}`}
       value={value}
       onChangeText={onChangeText}
       placeholder={label}
+      editable={!disabled}
       {...props}
     />
   );
 });
 
 jest.mock('../../components/Auth/AuthButton', () => {
-  const { TouchableOpacity, Text } = require('react-native');
-  return ({ title, onPress }) => (
-    <TouchableOpacity testID="auth-button" onPress={onPress}>
-      <Text>{title}</Text>
-    </TouchableOpacity>
-  );
+  const { TouchableOpacity, Text, ActivityIndicator } = require('react-native');
+  return ({ title, onPress, loading, disabled }) => {
+    const isDisabled = disabled || loading;
+    return (
+      <TouchableOpacity
+        testID="auth-button"
+        onPress={isDisabled ? undefined : onPress}
+        disabled={isDisabled}
+      >
+        {loading ? (
+          <ActivityIndicator testID="auth-button-loading" />
+        ) : (
+          <Text>{title}</Text>
+        )}
+      </TouchableOpacity>
+    );
+  };
 });
 
 jest.mock('../../components/Auth/AuthSwitchButton', () => {
   const { TouchableOpacity, Text } = require('react-native');
-  return ({ title, onPress }) => (
-    <TouchableOpacity testID="auth-switch-button" onPress={onPress}>
-      <Text>{title}</Text>
-    </TouchableOpacity>
-  );
+  return ({ title, onPress, disabled }) => {
+    return (
+      <TouchableOpacity
+        testID="auth-switch-button"
+        onPress={disabled ? undefined : onPress}
+        disabled={disabled}
+      >
+        <Text>{title}</Text>
+      </TouchableOpacity>
+    );
+  };
 });
 
 describe('RegisterScreen', () => {
@@ -60,11 +78,11 @@ describe('RegisterScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    
+
     useAuth.mockReturnValue({
       register: mockRegister,
     });
-    
+
     useToast.mockReturnValue({
       showToast: mockShowToast,
     });
@@ -331,7 +349,7 @@ describe('RegisterScreen', () => {
 
         expect(mockRegister).toHaveBeenCalledWith(email, 'password123');
         expect(mockShowToast).not.toHaveBeenCalledWith('Please enter a valid email address.', 'error');
-        
+
         jest.clearAllMocks();
       }
     });
@@ -473,7 +491,7 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      
+
       expect(() => {
         fireEvent.press(registerButton);
       }).not.toThrow();
@@ -554,13 +572,13 @@ describe('RegisterScreen', () => {
   describe('Context Integration', () => {
     it('should use auth context correctly', () => {
       render(<RegisterScreen navigation={mockNavigation} />);
-      
+
       expect(useAuth).toHaveBeenCalled();
     });
 
     it('should use toast context correctly', () => {
       render(<RegisterScreen navigation={mockNavigation} />);
-      
+
       expect(useToast).toHaveBeenCalled();
     });
 
@@ -574,7 +592,7 @@ describe('RegisterScreen', () => {
       );
 
       const registerButton = getByTestId('auth-button');
-      
+
       expect(() => {
         fireEvent.press(registerButton);
       }).not.toThrow();
@@ -608,7 +626,7 @@ describe('RegisterScreen', () => {
 
       const authScreen = getByTestId('auth-screen');
       expect(authScreen).toBeTruthy();
-      
+
       // All form elements should be present
       expect(getByTestId('email-input')).toBeTruthy();
       expect(getByTestId('auth-text-input-password')).toBeTruthy();
@@ -687,7 +705,7 @@ describe('RegisterScreen', () => {
 
       // Check that keyboard is dismissed first
       expect(Keyboard.dismiss).toHaveBeenCalled();
-      
+
       // Check that register is called with correct params (after validation passes)
       expect(mockRegister).toHaveBeenCalledWith('new@example.com', 'newpassword');
 
@@ -710,9 +728,107 @@ describe('RegisterScreen', () => {
       // Validation should fail immediately, no async call should be made
       expect(mockRegister).not.toHaveBeenCalled();
       expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
-      
+
       // Even after waiting, register should not have been called
       await new Promise(resolve => setTimeout(resolve, 0));
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Loading State', () => {
+    it('should show loading state when registration is in progress', async () => {
+      let resolveRegister;
+      const registerPromise = new Promise((resolve) => {
+        resolveRegister = resolve;
+      });
+      mockRegister.mockReturnValue(registerPromise);
+
+      const component = render(<RegisterScreen navigation={mockNavigation} />);
+
+      // Set up valid input
+      const emailInput = component.getByTestId('email-input');
+      const passwordInput = component.getByTestId('auth-text-input-password');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+
+      // Start registration
+      const registerButton = component.getByTestId('auth-button');
+      fireEvent.press(registerButton);
+
+      // Wait for the registration to start
+      await waitFor(() => {
+        expect(mockRegister).toHaveBeenCalledWith('test@example.com', 'password123');
+      });
+
+      // Check that loading state is active (button should be disabled)
+      const buttonAfterPress = component.getByTestId('auth-button');
+      expect(buttonAfterPress.props.disabled).toBe(true);
+
+      // Complete registration
+      resolveRegister();
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
+      });
+    });
+
+    it('should reset loading state after successful registration', async () => {
+      mockRegister.mockResolvedValue();
+
+      const component = render(<RegisterScreen navigation={mockNavigation} />);
+
+      const emailInput = component.getByTestId('email-input');
+      const passwordInput = component.getByTestId('auth-text-input-password');
+      const registerButton = component.getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
+      });
+
+      // After completion, button should be enabled again
+      const buttonAfterCompletion = component.getByTestId('auth-button');
+      expect(buttonAfterCompletion.props.disabled).toBe(false);
+    });
+
+    it('should reset loading state after failed registration', async () => {
+      mockRegister.mockRejectedValue(new Error('Registration failed'));
+
+      const component = render(<RegisterScreen navigation={mockNavigation} />);
+
+      const emailInput = component.getByTestId('email-input');
+      const passwordInput = component.getByTestId('auth-text-input-password');
+      const registerButton = component.getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(registerButton);
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Registration failed', 'error');
+      });
+
+      // After error, button should be enabled again
+      const buttonAfterError = component.getByTestId('auth-button');
+      expect(buttonAfterError.props.disabled).toBe(false);
+    });
+
+    it('should not show loading state when validation fails', async () => {
+      const component = render(<RegisterScreen navigation={mockNavigation} />);
+      const registerButton = component.getByTestId('auth-button');
+
+      // Press button without entering valid data
+      fireEvent.press(registerButton);
+
+      // Should show validation error
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+
+      // Button should not be disabled since no backend call was made
+      expect(registerButton.props.disabled).toBe(false);
       expect(mockRegister).not.toHaveBeenCalled();
     });
   });

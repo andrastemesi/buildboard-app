@@ -1,16 +1,26 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 
-const AuthButton = ({ title, onPress }) => {
+const AuthButton = ({ title, onPress, loading = false, disabled = false }) => {
+  const isDisabled = loading || disabled;
+  
   return (
-    <TouchableOpacity onPress={onPress}>
+    <TouchableOpacity 
+      onPress={isDisabled ? null : onPress}
+      disabled={isDisabled}
+      style={isDisabled ? styles.disabledContainer : null}
+    >
       <LinearGradient
-        colors={colors.gradientPrimary}
+        colors={isDisabled ? colors.gradientDisabled : colors.gradientPrimary}
         style={styles.button}
       >
-        <Text style={styles.text}>{title}</Text>
+        {loading ? (
+          <ActivityIndicator size="small" color={colors.textPrimary} />
+        ) : (
+          <Text style={styles.text}>{title}</Text>
+        )}
       </LinearGradient>
     </TouchableOpacity>
   );
@@ -27,6 +37,9 @@ const styles = StyleSheet.create({
   text: {
     ...typography.h4,
     color: colors.textPrimary,
+  },
+  disabledContainer: {
+    opacity: 0.7,
   },
 });
 

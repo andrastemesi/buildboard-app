@@ -12,6 +12,7 @@ import { colors, typography, spacing, borderRadius } from '../../constants/theme
 const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const { register } = useAuth();
   const { showToast } = useToast();
 
@@ -50,11 +51,15 @@ const RegisterScreen = ({ navigation }) => {
       return;
     }
     
+    setIsLoading(true);
+    
     try {
       await register(email, password);
       showToast('Welcome to Keebuilder!', 'success');
     } catch (error) {
       showToast(error.message, 'error');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -71,13 +76,14 @@ const RegisterScreen = ({ navigation }) => {
         <EmailLabel />
         <TextInput
           testID="email-input"
-          style={styles.emailInput}
+          style={[styles.emailInput, isLoading && styles.disabledInput]}
           placeholder="Enter your email"
           placeholderTextColor={colors.textTertiary}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
           keyboardType="email-address"
+          editable={!isLoading}
         />
       </View>
       <AuthTextInput
@@ -87,11 +93,18 @@ const RegisterScreen = ({ navigation }) => {
         onChangeText={setPassword}
         secureTextEntry
         autoCapitalize="none"
+        disabled={isLoading}
       />
-      <AuthButton title="Register" onPress={handleRegister} />
+      <AuthButton 
+        title="Register" 
+        onPress={handleRegister} 
+        loading={isLoading}
+        disabled={isLoading}
+      />
       <AuthSwitchButton
         title="Already have an account? Login"
         onPress={() => navigation.navigate('Login')}
+        disabled={isLoading}
       />
     </AuthScreen>
   );
@@ -114,6 +127,10 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  disabledInput: {
+    opacity: 0.6,
+    backgroundColor: colors.backgroundSecondary,
   },
   emailLabel: {
     ...typography.bodySmall,

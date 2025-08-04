@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
 import LoginScreen from './LoginScreen';
 import { useAuth } from '../../context/AuthContext';
@@ -22,33 +22,51 @@ jest.mock('../../components/Auth/AuthScreen', () => {
 
 jest.mock('../../components/Auth/AuthTextInput', () => {
   const { TextInput } = require('react-native');
-  return ({ label, value, onChangeText, ...props }) => (
+  return ({ label, value, onChangeText, disabled, ...props }) => (
     <TextInput
       testID={`auth-text-input-${label.toLowerCase()}`}
       value={value}
       onChangeText={onChangeText}
       placeholder={label}
+      editable={!disabled}
       {...props}
     />
   );
 });
 
 jest.mock('../../components/Auth/AuthButton', () => {
-  const { TouchableOpacity, Text } = require('react-native');
-  return ({ title, onPress }) => (
-    <TouchableOpacity testID="auth-button" onPress={onPress}>
-      <Text>{title}</Text>
-    </TouchableOpacity>
-  );
+  const { TouchableOpacity, Text, ActivityIndicator } = require('react-native');
+  return ({ title, onPress, loading, disabled }) => {
+    const isDisabled = disabled || loading;
+    return (
+      <TouchableOpacity 
+        testID="auth-button" 
+        onPress={isDisabled ? undefined : onPress}
+        disabled={isDisabled}
+      >
+        {loading ? (
+          <ActivityIndicator testID="auth-button-loading" />
+        ) : (
+          <Text>{title}</Text>
+        )}
+      </TouchableOpacity>
+    );
+  };
 });
 
 jest.mock('../../components/Auth/AuthSwitchButton', () => {
   const { TouchableOpacity, Text } = require('react-native');
-  return ({ title, onPress }) => (
-    <TouchableOpacity testID="auth-switch-button" onPress={onPress}>
-      <Text>{title}</Text>
-    </TouchableOpacity>
-  );
+  return ({ title, onPress, disabled }) => {
+    return (
+      <TouchableOpacity 
+        testID="auth-switch-button" 
+        onPress={disabled ? undefined : onPress}
+        disabled={disabled}
+      >
+        <Text>{title}</Text>
+      </TouchableOpacity>
+    );
+  };
 });
 
 describe('LoginScreen', () => {
@@ -584,6 +602,113 @@ describe('LoginScreen', () => {
       
       // Even after waiting, login should not have been called
       await new Promise(resolve => setTimeout(resolve, 0));
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Loading State', () => {
+  describe('Loading State', () => {
+    it('should show loading state when login is in progress', async () => {
+      let resolveLogin;
+      const loginPromise = new Promise((resolve) => {
+        resolveLogin = resolve;
+      });
+      mockLogin.mockReturnValue(loginPromise);
+
+      const component = render(<LoginScreen navigation={mockNavigation} />);
+      
+      const emailInput = component.getByTestId('auth-text-input-email');
+      const passwordInput = component.getByTestId('auth-text-input-password');
+      
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+
+      const loginButton = component.getByTestId('auth-button');
+      fireEvent.press(loginButton);
+
+      await waitFor(() => {
+        expect(mockLogin).toHaveBeenCalledWith('test@example.com', 'password123');
+      });
+
+      // Check that loading state is active
+      const buttonAfterPress = component.getByTestId('auth-button');
+      expect(buttonAfterPress.props.disabled).toBe(true);
+
+      resolveLogin();
+      
+      await waitFor(() => {
+        expect(buttonAfterPress.props.disabled).toBe(false);
+      });
+    });
+
+    it('should reset loading state after successful login', async () => {
+      mockLogin.mockResolvedValue();
+
+      const component = render(<LoginScreen navigation={mockNavigation} />);
+      
+      const emailInput = component.getByTestId('auth-text-input-email');
+      const passwordInput = component.getByTestId('auth-text-input-password');
+      const loginButton = component.getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(loginButton);
+
+      await waitFor(() => {
+        expect(mockLogin).toHaveBeenCalled();
+      });
+
+      // After completion, button should be enabled again
+      const buttonAfterCompletion = component.getByTestId('auth-button');
+      expect(buttonAfterCompletion.props.disabled).toBe(false);
+    });
+
+    it('should reset loading state after failed login', async () => {
+      mockLogin.mockRejectedValue(new Error('Login failed'));
+
+      const component = render(<LoginScreen navigation={mockNavigation} />);
+      
+      const emailInput = component.getByTestId('auth-text-input-email');
+      const passwordInput = component.getByTestId('auth-text-input-password');
+      const loginButton = component.getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+      fireEvent.press(loginButton);
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith('Login failed', 'error');
+      });
+
+      // After error, button should be enabled again
+      const buttonAfterError = component.getByTestId('auth-button');
+      expect(buttonAfterError.props.disabled).toBe(false);
+    });
+    
+    it('should not show loading state when validation fails', async () => {
+      const component = render(<LoginScreen navigation={mockNavigation} />);
+      const loginButton = component.getByTestId('auth-button');
+
+      fireEvent.press(loginButton);
+
+      expect(mockShowToast).toHaveBeenCalledWith('Email is required.', 'error');
+      expect(loginButton.props.disabled).toBe(false);
+      expect(mockLogin).not.toHaveBeenCalled();
+    });
+  });
+
+    it('should not show loading state when validation fails', async () => {
+      const { getByTestId, queryByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const loginButton = getByTestId('auth-button');
+
+      fireEvent.press(loginButton);
+
+      // Should not show loading since validation failed
+      expect(queryByTestId('auth-button-loading')).toBeNull();
+      expect(loginButton.props.disabled).toBe(false);
       expect(mockLogin).not.toHaveBeenCalled();
     });
   });

@@ -2,13 +2,14 @@ import React from 'react';
 import { TextInput, StyleSheet, View, Text } from 'react-native';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 
-const AuthTextInput = ({ label, ...props }) => {
+const AuthTextInput = ({ label, disabled = false, ...props }) => {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, disabled && styles.disabledInput]}
         placeholderTextColor={colors.textTertiary}
+        editable={!disabled}
         {...props}
       />
     </View>
@@ -32,6 +33,10 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  disabledInput: {
+    opacity: 0.6,
+    backgroundColor: colors.backgroundSecondary,
   },
 });
 

@@ -10,6 +10,7 @@ import AuthSwitchButton from '../../components/Auth/AuthSwitchButton';
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const { showToast } = useToast();
 
@@ -42,10 +43,14 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
     
+    setIsLoading(true);
+    
     try {
       await login(email, password);
     } catch (error) {
       showToast(error.message, 'error');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -58,6 +63,7 @@ const LoginScreen = ({ navigation }) => {
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
+        disabled={isLoading}
       />
       <AuthTextInput
         label="Password"
@@ -66,11 +72,18 @@ const LoginScreen = ({ navigation }) => {
         onChangeText={setPassword}
         secureTextEntry
         autoCapitalize="none"
+        disabled={isLoading}
       />
-      <AuthButton title="Login" onPress={handleLogin} />
+      <AuthButton 
+        title="Login" 
+        onPress={handleLogin} 
+        loading={isLoading}
+        disabled={isLoading}
+      />
       <AuthSwitchButton
         title="Don't have an account? Register"
         onPress={() => navigation.navigate('Register')}
+        disabled={isLoading}
       />
     </AuthScreen>
   );

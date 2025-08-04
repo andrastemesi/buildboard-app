@@ -34,6 +34,7 @@ export const colors = {
   gradientPrimary: ['#6366F1', '#8B5CF6'],
   gradientSecondary: ['#8B5CF6', '#EC4899'],
   gradientBackground: ['#0F0F23', '#1A1A2E'],
+  gradientDisabled: ['#4B5563', '#6B7280'],
   
   // Borders and dividers
   border: '#2A2A3E',
