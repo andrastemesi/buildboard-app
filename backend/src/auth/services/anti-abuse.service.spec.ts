@@ -46,11 +46,12 @@ describe('AntiAbuseService', () => {
     it('should block after exceeding successful registration limit', () => {
       const req = mockRequest as Request;
       
-      // Record 2 successful registrations (should be allowed)
+      // Record 3 successful registrations (should be allowed)
       service.recordSuccessfulRegistration(req, 'user1@example.com');
       service.recordSuccessfulRegistration(req, 'user2@example.com');
-      
-      // 3rd registration should be blocked
+      service.recordSuccessfulRegistration(req, 'user3@example.com');
+
+      // 4th registration should be blocked
       expect(service.checkSuccessfulRegistrations(req)).toBe(false);
     });
 
@@ -84,6 +85,7 @@ describe('AntiAbuseService', () => {
       // Exhaust limit for req1
       service.recordSuccessfulRegistration(req1, 'user1@example.com');
       service.recordSuccessfulRegistration(req1, 'user2@example.com');
+      service.recordSuccessfulRegistration(req1, 'user3@example.com');
       expect(service.checkSuccessfulRegistrations(req1)).toBe(false);
       
       // req2 should still be allowed

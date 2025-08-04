@@ -28,9 +28,9 @@ export class AntiAbuseService {
     const key = `successful_reg:${ip}`;
     
     return this.checkRateLimit(key, {
-      maxAttempts: 2,
-      windowMs: 3 * 60 * 1000, // 3 minute
-      blockDurationMs: 60 * 60 * 1000, // 1 hour block for account creation spam
+      maxAttempts: 3,
+      windowMs: 10 * 60 * 1000, // 10 minute
+      blockDurationMs: 3 * 60 * 60 * 1000, // 3 hour block for account creation spam
     });
   }
 
@@ -49,7 +49,7 @@ export class AntiAbuseService {
     if (!info) {
       this.attempts.set(key, {
         count: 1,
-        resetTime: now + 60 * 1000, // 1 minute window
+        resetTime: now + 10 * 60 * 1000, // 10 minute window
         blocked: false,
       });
     } else if (now < info.resetTime) {
@@ -58,7 +58,7 @@ export class AntiAbuseService {
       // Reset window
       this.attempts.set(key, {
         count: 1,
-        resetTime: now + 60 * 1000,
+        resetTime: now + 10 * 60 * 1000,
         blocked: false,
       });
     }
