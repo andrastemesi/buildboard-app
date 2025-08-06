@@ -71,7 +71,7 @@ export default function BuildLogListScreen({ navigation }) {
             <Text style={styles.itemDate}>
               {item.createdAt ? (
                 <>
-                  {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })}
+                  {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short' })}
                   {"\n"}
                   '{new Date(item.createdAt).getFullYear().toString().slice(-2)}
                 </>
@@ -91,7 +91,7 @@ export default function BuildLogListScreen({ navigation }) {
             <Text style={styles.specLabel}>Switches</Text>
             <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">{item.customSwitches || 'N/A'}</Text>
           </View>
-          <View style={styles.specRow}>
+          <View style={[styles.specRow, styles.lastSpecRow]}>
             <Text style={styles.specLabel}>Keycaps</Text>
             <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">{item.customKeycaps || 'N/A'}</Text>
           </View>
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   itemGradient: {
-    padding: spacing.lg,
+    padding: spacing.md,
   },
   itemHeader: {
     flexDirection: 'row',
@@ -409,13 +409,16 @@ const styles = StyleSheet.create({
     lineHeight: 12,
   },
   itemSpecs: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   specRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.xs,
+  },
+  lastSpecRow: {
+    marginBottom: 0,
   },
   specLabel: {
     ...typography.bodySmall,
@@ -452,7 +455,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     alignItems: 'center',
     paddingTop: spacing.sm,
-    borderTopWidth: 1,
+    borderTopWidth: 2,
     borderTopColor: colors.border,
   },
   photoPreviewKeycap: {

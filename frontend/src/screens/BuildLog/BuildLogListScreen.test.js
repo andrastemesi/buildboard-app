@@ -559,8 +559,8 @@ describe('BuildLogListScreen - Enhanced UI Components', () => {
       buildLogs: buildWithSpecificDate,
     });
 
-    // Should show month/day format and abbreviated year
-    expect(getByText("12/25\n'23")).toBeTruthy();
+    // Should show month abbreviation and abbreviated year
+    expect(getByText("Dec\n'23")).toBeTruthy();
   });
 
   it('displays component specs in organized rows', () => {
