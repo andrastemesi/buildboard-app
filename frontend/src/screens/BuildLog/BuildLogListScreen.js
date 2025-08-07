@@ -328,6 +328,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   addButtonContainer: {
+    marginHorizontal: spacing.sm,
   },
   addButton: {
     borderRadius: borderRadius.lg,
