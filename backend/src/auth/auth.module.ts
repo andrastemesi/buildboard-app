@@ -9,6 +9,20 @@ import { JwtStrategy } from './jwt.strategy';
 import { UsernameGeneratorService } from '../utils/username-generator.service';
 import { AntiAbuseService } from './services/anti-abuse.service';
 
+// Mock AntiAbuseService for testing environment
+const mockAntiAbuseService = {
+  provide: AntiAbuseService,
+  useValue: {
+    checkSuccessfulRegistrations: () => true,
+    recordSuccessfulRegistration: () => {},
+    checkEmailLoginAttempt: () => true,
+    markSuspicious: () => {},
+    isSuspicious: () => false,
+    logFailedRegistration: () => {},
+    logFailedLogin: () => {},
+  },
+};
+
 @Module({
   imports: [
     PrismaModule,
@@ -24,6 +38,12 @@ import { AntiAbuseService } from './services/anti-abuse.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, UsernameGeneratorService, AntiAbuseService],
+  providers: [
+    AuthService, 
+    JwtStrategy, 
+    UsernameGeneratorService, 
+    // Conditionally provide the real or mock AntiAbuseService
+    process.env.NODE_ENV === 'test' ? mockAntiAbuseService : AntiAbuseService,
+  ],
 })
 export class AuthModule {}

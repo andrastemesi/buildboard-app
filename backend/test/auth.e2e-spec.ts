@@ -24,6 +24,14 @@ describe('Authentication E2E', () => {
     await app.close();
   });
 
+  beforeEach(async () => {
+    // Clear the user table before each test
+    await prisma.report.deleteMany({});
+    await prisma.vote.deleteMany({});
+    await prisma.build.deleteMany({});
+    await prisma.user.deleteMany({});
+  });
+
   describe('/auth/register (POST)', () => {
     it('should register a new user and return a 201', () => {
       return request(app.getHttpServer())

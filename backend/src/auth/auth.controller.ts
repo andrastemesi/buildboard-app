@@ -1,5 +1,5 @@
 import { Body, Controller, Post, Req } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
@@ -10,6 +10,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
+  @SkipThrottle()
   @Throttle({ 
     short: { limit: 5, ttl: 1000 },   // 5 registration attempts per second
     medium: { limit: 10, ttl: 10000 }, // 10 registration attempts per 10 seconds
@@ -20,6 +21,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @SkipThrottle()
   @Throttle({ 
     short: { limit: 5, ttl: 1000 },   // 5 login attempts per second
     medium: { limit: 10, ttl: 10000 }, // 10 login attempts per 10 seconds

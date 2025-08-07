@@ -12,27 +12,39 @@ import { PlatesModule } from './plates/plates.module';
 import { StabilizersModule } from './stabilizers/stabilizers.module';
 import { SwitchesModule } from './switches/switches.module';
 import { KeycapsModule } from './keycaps/keycaps.module';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
     // Reasonable global rate limiting
-    ThrottlerModule.forRoot([
-      {
-        name: 'short',
-        ttl: 1000, // 1 second
-        limit: 10, // 10 requests per second
-      },
-      {
-        name: 'medium',
-        ttl: 10000, // 10 seconds
-        limit: 50, // 50 requests per 10 seconds
-      },
-      {
-        name: 'long',
-        ttl: 60000, // 1 minute
-        limit: 300, // 300 requests per minute
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        throttlers: [
+          {
+            name: 'short',
+            ttl: 1000, // 1 second
+            limit: 10, // 10 requests per second
+          },
+          {
+            name: 'medium',
+            ttl: 10000, // 10 seconds
+            limit: 50, // 50 requests per 10 seconds
+          },
+          {
+            name: 'long',
+            ttl: 60000, // 1 minute
+            limit: 300, // 300 requests per minute
+          },
+        ],
+        // Do not run rate limiting in test environment
+        skipIf: () => config.get('NODE_ENV') === 'test',
+      }),
+    }),
     AuthModule, 
     UsersModule, 
     BuildsModule, 

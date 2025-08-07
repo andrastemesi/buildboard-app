@@ -3,13 +3,15 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { User } from '@prisma/client';
+import { Build, User } from '@prisma/client';
+import { TestDatabaseUtils, TestDataGenerator } from './test-utils';
 
 describe('Builds E2E', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let dbUtils: TestDatabaseUtils;
   let accessToken: string;
-  let user: User | null;
+  let user: User;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -21,35 +23,38 @@ describe('Builds E2E', () => {
     await app.init();
 
     prisma = app.get<PrismaService>(PrismaService);
+    dbUtils = new TestDatabaseUtils(prisma);
 
-    // Create a test user and log in
-    await request(app.getHttpServer())
+    // Create a unique test user for this entire test suite
+    const testUserData = TestDataGenerator.createUniqueTestUser({ 
+      email: `builds-suite-${Date.now()}@example.com` 
+    });
+    
+    const registerResponse = await request(app.getHttpServer())
       .post('/auth/register')
-      .send({ email: 'builds-e2e@example.com', password: 'password123' })
+      .send(testUserData)
       .expect(201);
       
-    // Get the created user from DB
-    user = await prisma.user.findUnique({ where: { email: 'builds-e2e@example.com' } });
-    if (!user) {
-        throw new Error("Test user could not be created");
-    }
+    user = registerResponse.body;
 
     const loginResponse = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ email: 'builds-e2e@example.com', password: 'password123' })
+      .send(testUserData)
       .expect(201);
 
     accessToken = loginResponse.body.access_token;
   });
 
-  afterAll(async () => {
-    await app.close();
+  beforeEach(async () => {
+    // Only clean build-related data, preserve users
+    await prisma.report.deleteMany({});
+    await prisma.vote.deleteMany({});
+    await prisma.build.deleteMany({});
   });
 
-  // Clear builds and votes between test suites
-  afterEach(async () => {
-      await prisma.vote.deleteMany({});
-      await prisma.build.deleteMany({});
+  afterAll(async () => {
+    await dbUtils.cleanUserData();
+    await app.close();
   });
 
 
@@ -65,7 +70,7 @@ describe('Builds E2E', () => {
             id: expect.any(Number),
             name: 'My E2E Build',
             description: 'A build from an E2E test',
-            userId: user ? user.id : -1,
+            userId: user.id,
             caseId: null,
             customCase: null,
             pcbId: null,
@@ -101,13 +106,12 @@ describe('Builds E2E', () => {
       });
 
     it('should return 400 when user has reached 30 builds limit', async () => {
-      if (!user) throw new Error("Test user not created");
       
       // Create exactly 30 builds for the user
       const builds = Array.from({ length: 30 }, (_, i) => ({
         name: `Build ${i + 1}`,
         description: `Test build number ${i + 1}`,
-        userId: user!.id,
+        userId: user.id,
       }));
       
       // Insert builds directly into database for faster test execution
@@ -129,7 +133,6 @@ describe('Builds E2E', () => {
 
   describe('/builds (GET)', () => {
     it('should return all builds for the authenticated user', async () => {
-      if (!user) throw new Error("Test user not created");
       // Create a build first
       await prisma.build.create({
           data: {
@@ -159,7 +162,6 @@ describe('Builds E2E', () => {
 
   describe('/builds/gallery (GET)', () => {
     it('should return all builds from all users with vote information', async () => {
-      if (!user) throw new Error("Test user not created");
 
       // Create a build for the main test user
       const mainBuild = await prisma.build.create({
@@ -229,7 +231,6 @@ describe('Builds E2E', () => {
     });
 
     it('should return builds with vote counts for unauthenticated users', async () => {
-      if (!user) throw new Error("Test user not created");
 
       const build = await prisma.build.create({
           data: {
@@ -251,7 +252,6 @@ describe('Builds E2E', () => {
     });
 
     it('should correctly identify user votes after login', async () => {
-      if (!user) throw new Error("Test user not created");
 
       // Create another user and their build
       const otherUser = await prisma.user.create({
@@ -294,8 +294,7 @@ describe('Builds E2E', () => {
       });
 
       it('should sort gallery builds by newest (default)', async () => {
-        if (!user) throw new Error(\"Test user not created\");
-
+  
         // Create builds with different creation times
         const build1 = await prisma.build.create({
           data: { name: 'Oldest Build', userId: user.id }
@@ -321,8 +320,7 @@ describe('Builds E2E', () => {
       });
 
       it('should sort gallery builds by vote count (top)', async () => {
-        if (!user) throw new Error(\"Test user not created\");
-
+  
         // Create another user for voting
         const voter = await prisma.user.create({
           data: { 
@@ -362,8 +360,7 @@ describe('Builds E2E', () => {
       });
 
       it('should sort gallery builds by trending (recent builds with votes)', async () => {
-        if (!user) throw new Error(\"Test user not created\");
-
+  
         // Create another user for voting
         const voter = await prisma.user.create({
           data: { 
@@ -415,10 +412,9 @@ describe('Builds E2E', () => {
       });
 
       it('should handle cursor pagination for trending sort', async () => {
-        if (!user) throw new Error(\"Test user not created\");
-
+  
         // Create multiple recent builds
-        const builds = [];
+        const builds: Build[] = [];
         for (let i = 0; i < 5; i++) {
           const build = await prisma.build.create({
             data: { 
@@ -450,10 +446,9 @@ describe('Builds E2E', () => {
       });
 
       it('should handle cursor pagination for top sort', async () => {
-        if (!user) throw new Error(\"Test user not created\");
-
+  
         // Create builds with different vote counts
-        const builds = [];
+        const builds: Build[] = [];
         for (let i = 0; i < 4; i++) {
           const build = await prisma.build.create({
             data: { 
@@ -471,7 +466,7 @@ describe('Builds E2E', () => {
           .expect(200);
 
         expect(firstPage.body.builds.length).toBe(2);
-        expect(firstPage.body.pagination.cursor).toMatch(/^\\d+:\\d+$/); // voteCount:id format
+        expect(firstPage.body.pagination.cursor).toMatch(/^\d+:\d+$/); // voteCount:id format
         
         // Get second page using cursor
         const cursor = firstPage.body.pagination.cursor;
@@ -483,10 +478,9 @@ describe('Builds E2E', () => {
       });
 
       it('should handle cursor pagination for newest sort', async () => {
-        if (!user) throw new Error(\"Test user not created\");
-
+  
         // Create multiple builds
-        const builds = [];
+        const builds: Build[] = [];
         for (let i = 0; i < 4; i++) {
           const build = await prisma.build.create({
             data: { name: `Newest Build ${i}`, userId: user.id }
@@ -502,7 +496,7 @@ describe('Builds E2E', () => {
           .expect(200);
 
         expect(firstPage.body.builds.length).toBe(2);
-        expect(firstPage.body.pagination.cursor).toMatch(/^\\d+$/); // Simple id format
+        expect(firstPage.body.pagination.cursor).toMatch(/^\d+$/); // Simple id format
         
         // Get second page using cursor
         const cursor = firstPage.body.pagination.cursor;
@@ -514,8 +508,7 @@ describe('Builds E2E', () => {
       });
 
       it('should default to newest sort when invalid sort parameter is provided', async () => {
-        if (!user) throw new Error(\"Test user not created\");
-
+  
         const build = await prisma.build.create({
           data: { name: 'Test Build', userId: user.id }
         });
@@ -533,8 +526,7 @@ describe('Builds E2E', () => {
 
   describe('/builds/:id (GET)', () => {
     it('should return a single build by its ID', async () => {
-        if (!user) throw new Error("Test user not created");
-        const build = await prisma.build.create({
+          const build = await prisma.build.create({
             data: { name: 'Build To Find By ID', description: 'Details', userId: user.id }
         });
 
@@ -578,8 +570,7 @@ describe('Builds E2E', () => {
 
   describe('/builds/:id (PATCH)', () => {
     it('should update a build', async () => {
-        if (!user) throw new Error("Test user not created");
-        const build = await prisma.build.create({
+          const build = await prisma.build.create({
             data: { name: 'Build To Update', description: 'Old Description', userId: user.id }
         });
         
@@ -605,8 +596,7 @@ describe('Builds E2E', () => {
 
   describe('/builds/:id (DELETE)', () => {
     it('should delete a build', async () => {
-        if (!user) throw new Error("Test user not created");
-        const build = await prisma.build.create({
+          const build = await prisma.build.create({
             data: { name: 'Build To Delete', description: 'To be deleted', userId: user.id }
         });
 
@@ -630,8 +620,7 @@ describe('Builds E2E', () => {
     });
 
     it('should delete a build with votes (cascade delete)', async () => {
-        if (!user) throw new Error("Test user not created");
-
+  
         // Create a build
         const build = await prisma.build.create({
             data: { name: 'Build with Votes to Delete', description: 'Will be deleted', userId: user.id }
@@ -679,7 +668,6 @@ describe('Builds E2E', () => {
 
   describe('/builds/:id/vote (POST)', () => {
     it('should add a vote to a build', async () => {
-      if (!user) throw new Error("Test user not created");
       
       // Create another user and their build to vote on
       const otherUser = await prisma.user.create({
@@ -706,7 +694,6 @@ describe('Builds E2E', () => {
     });
 
     it('should remove a vote from a build', async () => {
-      if (!user) throw new Error("Test user not created");
       
       // Create another user and their build
       const otherUser = await prisma.user.create({
@@ -745,7 +732,6 @@ describe('Builds E2E', () => {
     });
 
     it('should return 401 when not authenticated', async () => {
-      if (!user) throw new Error("Test user not created");
       
       const build = await prisma.build.create({
         data: { name: 'Build for Auth Test', userId: user.id }
@@ -757,7 +743,6 @@ describe('Builds E2E', () => {
     });
 
     it('should prevent duplicate votes (unique constraint)', async () => {
-      if (!user) throw new Error("Test user not created");
       
       // Create another user and their build
       const otherUser = await prisma.user.create({
@@ -794,6 +779,113 @@ describe('Builds E2E', () => {
         where: { userId: user.id, buildId: build.id }
       });
       expect(voteCount).toBe(0); // Should be 0 because the vote was removed by the toggle
+    });
+
+    it('should prevent a user from voting on their own build', async () => {
+
+      const build = await prisma.build.create({
+        data: { name: 'Own Build to Vote On', userId: user.id },
+      });
+
+      return request(app.getHttpServer())
+        .post(`/builds/${build.id}/vote`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(400)
+        .then(res => {
+          expect(res.body.message).toContain('You cannot vote on your own build');
+        });
+    });
+  });
+
+  describe('/builds/:id/report (POST)', () => {
+    it('should add a report to a build', async () => {
+      
+      // Create another user and their build to report
+      const otherUser = await prisma.user.create({
+        data: { 
+          email: 'report-test@example.com', 
+          password: 'password',
+          username: 'reportuser123'
+        }
+      });
+      const build = await prisma.build.create({
+        data: { name: 'Build to Report', userId: otherUser.id }
+      });
+
+      return request(app.getHttpServer())
+        .post(`/builds/${build.id}/report`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(201)
+        .then(res => {
+          expect(res.body).toEqual({
+            reported: true,
+            message: 'Build reported successfully'
+          });
+        });
+    });
+
+    it('should remove a report from a build', async () => {
+      
+      // Create another user and their build
+      const otherUser = await prisma.user.create({
+        data: { 
+          email: 'report-remove-test@example.com', 
+          password: 'password',
+          username: 'reportremover123'
+        }
+      });
+      const build = await prisma.build.create({
+        data: { name: 'Build with Report', userId: otherUser.id }
+      });
+
+      // Add a report first
+      await prisma.report.create({
+        data: { userId: user.id, buildId: build.id }
+      });
+
+      return request(app.getHttpServer())
+        .post(`/builds/${build.id}/report`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(201)
+        .then(res => {
+          expect(res.body).toEqual({
+            reported: false,
+            message: 'Report removed successfully'
+          });
+        });
+    });
+
+    it('should return 404 when reporting on non-existent build', () => {
+      return request(app.getHttpServer())
+        .post('/builds/999999/report')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(404);
+    });
+
+    it('should return 401 when not authenticated', async () => {
+      
+      const build = await prisma.build.create({
+        data: { name: 'Build for Auth Test', userId: user.id }
+      });
+
+      return request(app.getHttpServer())
+        .post(`/builds/${build.id}/report`)
+        .expect(401);
+    });
+
+    it('should prevent a user from reporting their own build', async () => {
+      
+      const build = await prisma.build.create({
+        data: { name: 'Own Build', userId: user.id }
+      });
+
+      return request(app.getHttpServer())
+        .post(`/builds/${build.id}/report`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(400)
+        .then(res => {
+          expect(res.body.message).toContain('You cannot report your own build');
+        });
     });
   });
 

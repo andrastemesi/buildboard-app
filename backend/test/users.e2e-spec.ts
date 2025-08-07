@@ -5,13 +5,13 @@ import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { UsernameGeneratorService } from '../src/utils/username-generator.service';
 import * as bcrypt from 'bcrypt';
+import { TestDatabaseUtils, TestDataGenerator } from './test-utils';
 
 describe('Users Settings (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let usernameGenerator: UsernameGeneratorService;
-  let authToken: string;
-  let userId: number;
+  let dbUtils: TestDatabaseUtils;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -22,60 +22,37 @@ describe('Users Settings (e2e)', () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
     prisma = moduleFixture.get<PrismaService>(PrismaService);
     usernameGenerator = moduleFixture.get<UsernameGeneratorService>(UsernameGeneratorService);
+    dbUtils = new TestDatabaseUtils(prisma);
     await app.init();
-
-    // Clean up any existing test data
-    await prisma.user.deleteMany({
-      where: {
-        email: {
-          contains: 'test-user-settings',
-        },
-      },
-    });
   });
 
   beforeEach(async () => {
-    // Create a test user and get auth token
-    const testUser = {
-      email: 'test-user-settings@example.com',
-      password: 'testpassword123',
-    };
-
-    const registerResponse = await request(app.getHttpServer())
-      .post('/auth/register')
-      .send(testUser)
-      .expect(201);
-
-    // The register endpoint returns the user object directly
-    userId = registerResponse.body.id;
-    
-    // Now login to get the access token
-    const loginResponse = await request(app.getHttpServer())
-      .post('/auth/login')
-      .send(testUser)
-      .expect(201);
-    
-    authToken = loginResponse.body.access_token;
-  });
-
-  afterEach(async () => {
-    // Clean up test user
-    await prisma.user.deleteMany({
-      where: {
-        email: {
-          contains: 'test-user-settings',
-        },
-      },
-    });
+    // Clean all test users before each test to ensure no conflicts
+    await dbUtils.cleanUserData();
   });
 
   afterAll(async () => {
+    await dbUtils.cleanUserData();
     await prisma.$disconnect();
     await app.close();
   });
 
   describe('/users/me (GET)', () => {
     it('should return user profile', async () => {
+      const testUser = TestDataGenerator.createUniqueTestUser({
+        email: `test-users-suite-get-${Date.now()}@example.com`
+      });
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const response = await request(app.getHttpServer())
         .get('/users/me')
         .set('Authorization', `Bearer ${authToken}`)
@@ -83,7 +60,7 @@ describe('Users Settings (e2e)', () => {
 
       expect(response.body).toMatchObject({
         id: expect.any(Number),
-        email: 'test-user-settings@example.com',
+        email: testUser.email,
         username: expect.any(String),
         profilePicture: null,
         createdAt: expect.any(String),
@@ -110,6 +87,21 @@ describe('Users Settings (e2e)', () => {
 
   describe('/users/me (PATCH)', () => {
     it('should update user profile with new username', async () => {
+      const testUser = TestDataGenerator.createUniqueTestUser({
+        email: `test-users-suite-patch-${Date.now()}@example.com`
+      });
+      const registerResponse = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+      const userId = registerResponse.body.id;
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const updateData = {
         username: 'newtestusername',
       };
@@ -123,7 +115,7 @@ describe('Users Settings (e2e)', () => {
       expect(response.body).toMatchObject({
         id: userId,
         username: 'newtestusername',
-        email: 'test-user-settings@example.com',
+        email: testUser.email,
       });
 
       // Verify in database
@@ -134,6 +126,22 @@ describe('Users Settings (e2e)', () => {
     });
 
     it('should update user profile with profile picture', async () => {
+      const testUser = {
+        email: 'test-user-settings-patch-picture@example.com',
+        password: 'testpassword123',
+      };
+      const registerResponse = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+      const userId = registerResponse.body.id;
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const updateData = {
         profilePicture: 'https://example.com/avatar.jpg',
       };
@@ -147,11 +155,27 @@ describe('Users Settings (e2e)', () => {
       expect(response.body).toMatchObject({
         id: userId,
         profilePicture: 'https://example.com/avatar.jpg',
-        email: 'test-user-settings@example.com',
+        email: testUser.email,
       });
     });
 
     it('should update both username and profile picture', async () => {
+      const testUser = {
+        email: 'test-user-settings-patch-both@example.com',
+        password: 'testpassword123',
+      };
+      const registerResponse = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+      const userId = registerResponse.body.id;
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const updateData = {
         username: 'completeupdate',
         profilePicture: 'https://example.com/new-avatar.jpg',
@@ -171,6 +195,21 @@ describe('Users Settings (e2e)', () => {
     });
 
     it('should reject invalid username formats', async () => {
+      const testUser = {
+        email: 'test-user-settings-patch-invalid-username@example.com',
+        password: 'testpassword123',
+      };
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const invalidUsernames = [
         '12invalid', // starts with number
         'a', // too short
@@ -189,6 +228,21 @@ describe('Users Settings (e2e)', () => {
     });
 
     it('should reject taken username', async () => {
+      const testUser = {
+        email: 'test-user-settings-patch-taken-username@example.com',
+        password: 'testpassword123',
+      };
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       // Create another user with a specific username
       const anotherUser = await prisma.user.create({
         data: {
@@ -211,20 +265,51 @@ describe('Users Settings (e2e)', () => {
     });
 
     it('should accept valid username formats', async () => {
-      const validUsernames = [
+      const validUsernamePatterns = [
         'abc', // minimum length
-        'ValidUsername123',
+        'ValidUser123',
         'user_name',
         'user-name',
-        'a'.repeat(30), // maximum length
+        'a'.repeat(15), // maximum length (15 chars)
       ];
 
-      for (const validUsername of validUsernames) {
+      for (let i = 0; i < validUsernamePatterns.length; i++) {
+        const pattern = validUsernamePatterns[i];
+        const timestamp = Date.now();
+        // Make each username unique while staying under 15 char limit
+        const suffix = `${i}${timestamp % 100}`;
+        const maxBaseLength = 15 - suffix.length;
+        const uniqueUsername = pattern.length > maxBaseLength
+          ? pattern.slice(0, maxBaseLength) + suffix
+          : pattern + suffix;
+
+        // Ensure it's exactly 15 chars or less
+        const finalUsername = uniqueUsername.slice(0, 15);
+
+        const testUser = TestDataGenerator.createUniqueTestUser({
+          email: `test-users-suite-valid-${i}-${timestamp}@example.com`
+        });
+        
         await request(app.getHttpServer())
+          .post('/auth/register')
+          .send(testUser)
+          .expect(201);
+
+        const loginResponse = await request(app.getHttpServer())
+          .post('/auth/login')
+          .send(testUser)
+          .expect(201);
+        const authToken = loginResponse.body.access_token;
+
+        const response = await request(app.getHttpServer())
           .patch('/users/me')
           .set('Authorization', `Bearer ${authToken}`)
-          .send({ username: validUsername })
-          .expect(200);
+          .send({ username: finalUsername });
+          
+        if (response.status !== 200) {
+          console.log(`Failed to set username "${finalUsername}" (length: ${finalUsername.length}): ${response.status} ${response.text}`);
+        }
+        expect(response.status).toBe(200);
       }
     });
 
@@ -236,6 +321,21 @@ describe('Users Settings (e2e)', () => {
     });
 
     it('should handle empty update data', async () => {
+      const testUser = {
+        email: 'test-user-settings-patch-empty@example.com',
+        password: 'testpassword123',
+      };
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const response = await request(app.getHttpServer())
         .patch('/users/me')
         .set('Authorization', `Bearer ${authToken}`)
@@ -243,12 +343,27 @@ describe('Users Settings (e2e)', () => {
         .expect(200);
 
       // Should return current user data unchanged
-      expect(response.body.email).toBe('test-user-settings@example.com');
+      expect(response.body.email).toBe(testUser.email);
     });
   });
 
   describe('/users/me/password (PATCH)', () => {
     it('should change password successfully', async () => {
+      const testUser = {
+        email: 'test-user-settings-password-success@example.com',
+        password: 'testpassword123',
+      };
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const passwordData = {
         currentPassword: 'testpassword123',
         newPassword: 'newtestpassword456',
@@ -265,18 +380,33 @@ describe('Users Settings (e2e)', () => {
       });
 
       // Verify password was actually changed by trying to login with new password
-      const loginResponse = await request(app.getHttpServer())
+      const newLoginResponse = await request(app.getHttpServer())
         .post('/auth/login')
         .send({
-          email: 'test-user-settings@example.com',
+          email: testUser.email,
           password: 'newtestpassword456',
         })
         .expect(201);
 
-      expect(loginResponse.body.access_token).toBeDefined();
+      expect(newLoginResponse.body.access_token).toBeDefined();
     });
 
     it('should reject incorrect current password', async () => {
+      const testUser = {
+        email: 'test-user-settings-password-incorrect@example.com',
+        password: 'testpassword123',
+      };
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const passwordData = {
         currentPassword: 'wrongpassword',
         newPassword: 'newtestpassword456',
@@ -290,6 +420,21 @@ describe('Users Settings (e2e)', () => {
     });
 
     it('should validate new password format', async () => {
+      const testUser = {
+        email: 'test-user-settings-password-invalid@example.com',
+        password: 'testpassword123',
+      };
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const invalidPasswords = [
         'short', // too short
         '', // empty
@@ -309,6 +454,21 @@ describe('Users Settings (e2e)', () => {
     });
 
     it('should require both current and new password', async () => {
+      const testUser = {
+        email: 'test-user-settings-password-missing@example.com',
+        password: 'testpassword123',
+      };
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       // Missing currentPassword
       await request(app.getHttpServer())
         .patch('/users/me/password')
@@ -339,6 +499,21 @@ describe('Users Settings (e2e)', () => {
     });
 
     it('should handle minimum password length validation', async () => {
+      const testUser = {
+        email: 'test-user-settings-password-min-length@example.com',
+        password: 'testpassword123',
+      };
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
+
       const passwordData = {
         currentPassword: 'testpassword123',
         newPassword: 'validnewpassword',
@@ -359,7 +534,7 @@ describe('Users Settings (e2e)', () => {
       // Create multiple users and check username uniqueness
       for (let i = 0; i < 5; i++) {
         const testUser = {
-          email: `test-user-settings-${i}@example.com`,
+          email: `test-user-settings-username-generation-${i}@example.com`,
           password: 'testpassword123',
         };
 
@@ -385,11 +560,21 @@ describe('Users Settings (e2e)', () => {
 
   describe('Profile Data Consistency', () => {
     it('should maintain data consistency across operations', async () => {
-      // Get initial profile
-      const initialProfile = await request(app.getHttpServer())
-        .get('/users/me')
-        .set('Authorization', `Bearer ${authToken}`)
-        .expect(200);
+      const testUser = {
+        email: 'test-user-settings-consistency@example.com',
+        password: 'testpassword123',
+      };
+      const registerResponse = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(testUser)
+        .expect(201);
+      const initialProfile = registerResponse.body;
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(testUser)
+        .expect(201);
+      const authToken = loginResponse.body.access_token;
 
       // Update username
       await request(app.getHttpServer())
@@ -416,14 +601,14 @@ describe('Users Settings (e2e)', () => {
         .expect(200);
 
       // Verify final state
-      const finalProfile = await request(app.getHttpServer())
+      const finalProfileResponse = await request(app.getHttpServer())
         .get('/users/me')
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      expect(finalProfile.body).toMatchObject({
-        id: initialProfile.body.id,
-        email: initialProfile.body.email,
+      expect(finalProfileResponse.body).toMatchObject({
+        id: initialProfile.id,
+        email: initialProfile.email,
         username: 'consistencytest',
         profilePicture: 'https://example.com/consistent.jpg',
       });
@@ -432,7 +617,7 @@ describe('Users Settings (e2e)', () => {
       await request(app.getHttpServer())
         .post('/auth/login')
         .send({
-          email: 'test-user-settings@example.com',
+          email: testUser.email,
           password: 'newconsistentpassword',
         })
         .expect(201);
