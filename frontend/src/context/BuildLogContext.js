@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { getMyBuilds, getGalleryBuilds, createBuild, updateBuild, deleteBuild as apiDeleteBuild } from '../api/builds';
 import { voteAPI } from '../api/vote';
+import { reportAPI } from '../api/report';
 import { useToast } from './ToastContext';
 import { registerProfileUpdateCallback } from './AuthContext';
 
@@ -80,7 +81,7 @@ export function BuildLogProvider({ children }) {
     } finally {
       setLoading(false);
       setRefreshing(false);
-      setLoadingMore(false);
+        setLoadingMore(false);
     }
   };
 
@@ -174,6 +175,58 @@ export function BuildLogProvider({ children }) {
     }
   };
 
+  const toggleReport = async (buildId) => {
+    const updateBuildReport = (builds, buildId, isReporting) => {
+      return builds.map(build => {
+        if (build.id === buildId) {
+          return {
+            ...build,
+            isReportedByUser: isReporting,
+          };
+        }
+        return build;
+      });
+    };
+
+    // Find current report status
+    const currentBuild = galleryBuilds.find(build => build.id === buildId) || buildLogs.find(build => build.id === buildId);
+    const wasReported = currentBuild?.isReportedByUser || false;
+    const isReporting = !wasReported;
+
+    // Optimistic update
+    setGalleryBuilds(prev => updateBuildReport(prev, buildId, isReporting));
+    setBuildLogs(prev => updateBuildReport(prev, buildId, isReporting));
+
+    try {
+      const result = await reportAPI.toggleReport(buildId);
+      // If the API response doesn't match our optimistic update, correct it
+      if (result.reported !== isReporting) {
+        setGalleryBuilds(prev => updateBuildReport(prev, buildId, result.reported));
+        setBuildLogs(prev => updateBuildReport(prev, buildId, result.reported));
+      }
+
+      // Show success toast
+      showToast(result.reported ? 'Build reported' : 'Report removed', 'success');
+    } catch (error) {
+      // Rollback optimistic update on error
+      setGalleryBuilds(prev => updateBuildReport(prev, buildId, wasReported));
+      setBuildLogs(prev => updateBuildReport(prev, buildId, wasReported));
+      
+      // Handle error messages
+      if (error.response?.status === 400 && error.response?.data?.message?.includes('your own build')) {
+        showToast('You cannot report your own build', 'error');
+      } else if (error.response?.status === 404) {
+        showToast('Build no longer available', 'error');
+      } else if (error.response?.status === 429) {
+        showToast('Please wait before reporting again', 'error');
+      } else if (error.request) {
+        showToast('No internet connection, please try again', 'error');
+      } else {
+        showToast('Unable to report build, please try again', 'error');
+      }
+    }
+  };
+
   const updateUserProfile = (userId, updatedUserData) => {
     // Update username in gallery builds if they belong to the user
     setGalleryBuilds(prev => 
@@ -222,6 +275,7 @@ export function BuildLogProvider({ children }) {
         editBuildLog,
         deleteBuildLog,
         toggleVote,
+        toggleReport,
         updateUserProfile,
       }}
     >

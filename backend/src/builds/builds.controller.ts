@@ -80,4 +80,11 @@ export class BuildsController {
     const userId = req.user.userId;
     return this.buildsService.toggleVote(+id, userId);
   }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/report')
+  async reportBuild(@Param('id') id: string, @Request() req) {
+    const userId = req.user.userId;
+    return this.buildsService.reportBuild(+id, userId);
+  }
 }

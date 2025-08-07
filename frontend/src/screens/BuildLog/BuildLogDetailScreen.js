@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -11,7 +12,7 @@ import UserChip from '../../components/Shared/UserChip';
 import { getUserBadges } from '../../utils/userBadges';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
-  const { buildLogs, galleryBuilds, loading, deleteBuildLog, toggleVote } = useBuildLogs();
+  const { buildLogs, galleryBuilds, loading, deleteBuildLog, toggleVote, toggleReport } = useBuildLogs();
   const { showToast } = useToast();
   const { user } = useAuth();
   const { buildId } = route.params;
@@ -22,6 +23,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
 
   // Modal state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showReportConfirm, setShowReportConfirm] = useState(false);
   const [showUserModal, setShowUserModal] = useState(false);
   const [showImageViewer, setShowImageViewer] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -40,6 +42,32 @@ export default function BuildLogDetailScreen({ route, navigation }) {
       navigation.setParams({ ...route.params, success: undefined });
     }
   }, [route?.params?.success]);
+
+  // Set header right button for non-owner builds
+  useEffect(() => {
+    if (build && !isOwnBuild) {
+      navigation.setOptions({
+        headerRight: () => (
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={() => setShowReportConfirm(true)}
+            activeOpacity={0.7}
+            testID="report-build-button"
+          >
+            <Ionicons 
+              name={build.isReportedByUser ? "flag" : "flag-outline"} 
+              size={24} 
+              color={build.isReportedByUser ? colors.error : colors.textPrimary} 
+            />
+          </TouchableOpacity>
+        ),
+      });
+    } else {
+      navigation.setOptions({
+        headerRight: undefined,
+      });
+    }
+  }, [navigation, build, isOwnBuild]);
 
   if (loading) {
     return (
@@ -82,6 +110,11 @@ export default function BuildLogDetailScreen({ route, navigation }) {
     if (navigation.canGoBack()) {
       navigation.popToTop();
     }
+  };
+
+  const confirmReport = async () => {
+    setShowReportConfirm(false);
+    await toggleReport(buildId);
   };
 
   const openImageViewer = (index) => {
@@ -316,6 +349,21 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         onConfirm={confirmDelete}
         onCancel={() => setShowDeleteConfirm(false)}
       />
+
+      <CustomModal
+        visible={showReportConfirm}
+        title={build?.isReportedByUser ? "Remove Report" : "Report Build"}
+        message={
+          build?.isReportedByUser 
+            ? `Are you sure you want to remove your report for "${build?.name}"?`
+            : `Are you sure you want to report "${build?.name}" as inappropriate?`
+        }
+        confirmText={build?.isReportedByUser ? "Remove" : "Report"}
+        cancelText="Cancel"
+        destructive={!build?.isReportedByUser}
+        onConfirm={confirmReport}
+        onCancel={() => setShowReportConfirm(false)}
+      />
       
       {/* User Profile Modal */}
       {showUserModal && build?.user && (
@@ -439,6 +487,10 @@ export default function BuildLogDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  headerButton: {
+    padding: spacing.sm,
+    marginRight: spacing.xs,
   },
   scrollView: {
     flex: 1,

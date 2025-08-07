@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { TouchableOpacity, Text, View, StyleSheet, Animated } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 
 export default function VoteButton({ 
@@ -17,7 +18,7 @@ export default function VoteButton({
 
     setIsAnimating(true);
 
-    // Animate the heart
+    // Animate the hardware chip
     Animated.sequence([
       Animated.timing(scaleValue, {
         toValue: 1.3,
@@ -71,14 +72,15 @@ export default function VoteButton({
       testID="vote-button"
     >
       <Animated.View style={{ transform: [{ scale: scaleValue }] }}>
-        <Text style={[
-          styles.icon,
-          currentStyles.icon,
-          isVoted && styles.iconVoted,
-          disabled && styles.iconDisabled,
-        ]}>
-          {isVoted ? '⌨️' : '⌨'}
-        </Text>
+        <Ionicons
+          name={isVoted ? "hardware-chip-sharp" : "hardware-chip-outline"}
+          size={currentStyles.icon.fontSize}
+          color={isVoted ? colors.primary : colors.textSecondary}
+          style={[
+            styles.icon,
+            disabled && styles.iconDisabled,
+          ]}
+        />
       </Animated.View>
       
       <Text style={[
@@ -126,16 +128,13 @@ const styles = StyleSheet.create({
     marginRight: spacing.xs,
   },
   iconSmall: {
-    fontSize: 12,
+    fontSize: 14,
   },
   iconMedium: {
-    fontSize: 16,
+    fontSize: 18,
   },
   iconLarge: {
-    fontSize: 20,
-  },
-  iconVoted: {
-    // The red heart emoji already provides the visual feedback
+    fontSize: 22,
   },
   iconDisabled: {
     opacity: 0.5,

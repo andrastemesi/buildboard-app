@@ -1,7 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text, View, ActivityIndicator } from 'react-native';
+import { Text, View, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import BuildLogListScreen from '../screens/BuildLog/BuildLogListScreen';
@@ -44,10 +44,24 @@ function BuildLogStack() {
       <Stack.Screen 
         name="BuildLogDetail" 
         component={BuildLogDetailScreen} 
-        options={{ 
+        options={({ route }) => ({
           title: 'Build Details',
           headerBackTitle: 'Back',
-        }} 
+          headerRight: () => route.params?.showReportButton ? (
+            <TouchableOpacity
+              onPress={route.params?.onReport}
+              style={{ marginRight: 8 }}
+              activeOpacity={0.7}
+              testID="report-build-button"
+            >
+              <Ionicons 
+                name="flag-outline" 
+                size={22} 
+                color={colors.error} 
+              />
+            </TouchableOpacity>
+          ) : null,
+        })}
       />
       <Stack.Screen 
         name="BuildLogEdit" 
@@ -95,10 +109,24 @@ function GalleryStack() {
       <Stack.Screen 
         name="BuildLogDetail" 
         component={BuildLogDetailScreen} 
-        options={{ 
+        options={({ route }) => ({
           title: 'Build Details',
           headerBackTitle: 'Back',
-        }} 
+          headerRight: () => route.params?.showReportButton ? (
+            <TouchableOpacity
+              onPress={route.params?.onReport}
+              style={{ marginRight: 8 }}
+              activeOpacity={0.7}
+              testID="report-build-button"
+            >
+              <Ionicons 
+                name="flag-outline" 
+                size={22} 
+                color={colors.error} 
+              />
+            </TouchableOpacity>
+          ) : null,
+        })}
       />
       <Stack.Screen 
         name="BuildLogEdit" 

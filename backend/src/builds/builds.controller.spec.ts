@@ -16,6 +16,7 @@ const mockBuildsService = {
   update: jest.fn(),
   remove: jest.fn(),
   toggleVote: jest.fn(),
+  reportBuild: jest.fn(),
 };
 
 const mockJwtAuthGuard = {
@@ -246,6 +247,43 @@ describe('BuildsController', () => {
 
       await expect(controller.toggleVote('999', req)).rejects.toThrow(NotFoundException);
       expect(service.toggleVote).toHaveBeenCalledWith(999, req.user.userId);
+    });
+  });
+
+  describe('reportBuild', () => {
+    it('should add report for a build', async () => {
+      const req = { user: { userId: 1 } };
+      const result = { reported: true, message: 'Build reported successfully' };
+      mockBuildsService.reportBuild.mockResolvedValue(result);
+
+      expect(await controller.reportBuild('1', req)).toBe(result);
+      expect(service.reportBuild).toHaveBeenCalledWith(1, req.user.userId);
+    });
+
+    it('should remove report for a build', async () => {
+      const req = { user: { userId: 1 } };
+      const result = { reported: false, message: 'Report removed successfully' };
+      mockBuildsService.reportBuild.mockResolvedValue(result);
+
+      expect(await controller.reportBuild('1', req)).toBe(result);
+      expect(service.reportBuild).toHaveBeenCalledWith(1, req.user.userId);
+    });
+
+    it('should throw NotFoundException if build does not exist', async () => {
+      const req = { user: { userId: 1 } };
+      mockBuildsService.reportBuild.mockRejectedValue(new NotFoundException('Build not found'));
+
+      await expect(controller.reportBuild('999', req)).rejects.toThrow(NotFoundException);
+      expect(service.reportBuild).toHaveBeenCalledWith(999, req.user.userId);
+    });
+
+    it('should throw BadRequestException for invalid actions', async () => {
+      const req = { user: { userId: 1 } };
+      const badRequestError = { statusCode: 400, message: 'Cannot report your own build' };
+      mockBuildsService.reportBuild.mockRejectedValue(badRequestError);
+
+      await expect(controller.reportBuild('1', req)).rejects.toEqual(badRequestError);
+      expect(service.reportBuild).toHaveBeenCalledWith(1, req.user.userId);
     });
   });
 }); 

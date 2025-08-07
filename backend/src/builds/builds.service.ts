@@ -116,6 +116,22 @@ export class BuildsService {
         plate: true,
         switches: true,
         keycaps: true,
+        votes: userId ? {
+          where: {
+            userId,
+          },
+          select: {
+            id: true,
+          },
+        } : false,
+        reports: userId ? {
+          where: {
+            userId,
+          },
+          select: {
+            id: true,
+          },
+        } : false,
       },
     });
   }
@@ -254,6 +270,14 @@ export class BuildsService {
             id: true,
           },
         } : false,
+        reports: userId ? {
+          where: {
+            userId,
+          },
+          select: {
+            id: true,
+          },
+        } : false,
       },
     });
 
@@ -284,7 +308,9 @@ export class BuildsService {
         },
         voteCount: build.voteCount,
         isVotedByUser: userId ? (build.votes && build.votes.length > 0) : false,
+        isReportedByUser: userId ? (build.reports && build.reports.length > 0) : false,
         votes: undefined,
+        reports: undefined,
       };
     });
 
@@ -318,6 +344,11 @@ export class BuildsService {
 
     if (!build) {
       throw new NotFoundException('Build not found');
+    }
+
+    // Prevent users from voting on their own builds
+    if (build.userId === userId) {
+      throw new BadRequestException('You cannot vote on your own build');
     }
 
     // Check if user already voted
@@ -370,6 +401,54 @@ export class BuildsService {
         }),
       ]);
       return { voted: true, message: 'Vote added' };
+    }
+  }
+
+  async reportBuild(buildId: number, userId: number) {
+    // Check if build exists
+    const build = await this.prisma.build.findUnique({
+      where: { id: buildId },
+    });
+
+    if (!build) {
+      throw new NotFoundException('Build not found');
+    }
+
+    // Prevent users from reporting their own builds
+    if (build.userId === userId) {
+      throw new BadRequestException('You cannot report your own build');
+    }
+
+    // Check if user already reported this build
+    const existingReport = await this.prisma.report.findUnique({
+      where: {
+        userId_buildId: {
+          userId,
+          buildId,
+        },
+      },
+    });
+
+    if (existingReport) {
+      // Remove the report (toggle off)
+      await this.prisma.report.delete({
+        where: {
+          userId_buildId: {
+            userId,
+            buildId,
+          },
+        },
+      });
+      return { reported: false, message: 'Report removed successfully' };
+    } else {
+      // Add the report (toggle on)
+      await this.prisma.report.create({
+        data: {
+          userId,
+          buildId,
+        },
+      });
+      return { reported: true, message: 'Build reported successfully' };
     }
   }
 }

@@ -35,6 +35,11 @@ const mockPrismaService = {
     create: jest.fn(),
     delete: jest.fn(),
   },
+  report: {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    delete: jest.fn(),
+  },
   $transaction: jest.fn(),
 };
 
@@ -350,6 +355,22 @@ describe('BuildsService', () => {
           plate: true,
           switches: true,
           keycaps: true,
+          votes: {
+            where: {
+              userId,
+            },
+            select: {
+              id: true,
+            },
+          },
+          reports: {
+            where: {
+              userId,
+            },
+            select: {
+              id: true,
+            },
+          },
         },
       });
     });
@@ -745,6 +766,7 @@ describe('BuildsService', () => {
             _count: { builds: 5 }
           },
           votes: [{ id: 1 }], // User has voted
+          reports: [], // User has not reported
         },
         {
           id: 2,
@@ -759,6 +781,7 @@ describe('BuildsService', () => {
             _count: { builds: 2 }
           },
           votes: [], // User hasn't voted
+          reports: [{ id: 1 }], // User has reported
         },
       ];
 
@@ -780,7 +803,9 @@ describe('BuildsService', () => {
             },
             voteCount: 5,
             isVotedByUser: true,
+            isReportedByUser: false,
             votes: undefined,
+            reports: undefined,
           },
           {
             id: 2,
@@ -798,7 +823,9 @@ describe('BuildsService', () => {
             },
             voteCount: 2,
             isVotedByUser: false,
+            isReportedByUser: true,
             votes: undefined,
+            reports: undefined,
           },
         ],
         pagination: {
@@ -836,6 +863,14 @@ describe('BuildsService', () => {
             },
           },
           votes: {
+            where: {
+              userId,
+            },
+            select: {
+              id: true,
+            },
+          },
+          reports: {
             where: {
               userId,
             },
@@ -882,7 +917,9 @@ describe('BuildsService', () => {
             },
             voteCount: 5,
             isVotedByUser: false,
+            isReportedByUser: false,
             votes: undefined,
+            reports: undefined,
           },
         ],
         pagination: {
@@ -920,6 +957,7 @@ describe('BuildsService', () => {
             },
           },
           votes: false,
+          reports: false,
         },
       });
     });
@@ -1171,6 +1209,7 @@ describe('BuildsService', () => {
             _count: { builds: 1 }
           },
           votes: [], // Empty votes array instead of undefined
+          reports: [], // Empty reports array
         },
       ];
 
@@ -1197,7 +1236,9 @@ describe('BuildsService', () => {
             },
             voteCount: 0,
             isVotedByUser: false,
+            isReportedByUser: false,
             votes: undefined,
+            reports: undefined,
           },
         ],
         pagination: {
@@ -1206,6 +1247,165 @@ describe('BuildsService', () => {
           hasNextPage: false,
           cursor: '1',
         }
+      });
+    });
+  });
+
+  describe('reportBuild', () => {
+    it('should add report when user has not reported yet', async () => {
+      const buildId = 1;
+      const userId = 2; // Different user than build owner
+      const mockBuild = { id: buildId, name: 'Test Build', userId: 3 }; // Build belongs to user 3
+      const mockReport = { id: 1, userId, buildId };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.report.findUnique.mockResolvedValue(null); // No existing report
+      mockPrismaService.report.create.mockResolvedValue(mockReport);
+
+      const result = await service.reportBuild(buildId, userId);
+
+      expect(result).toEqual({ reported: true, message: 'Build reported successfully' });
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ 
+        where: { id: buildId }
+      });
+      expect(prisma.report.findUnique).toHaveBeenCalledWith({
+        where: {
+          userId_buildId: {
+            userId,
+            buildId,
+          },
+        },
+      });
+      expect(prisma.report.create).toHaveBeenCalledWith({
+        data: {
+          userId,
+          buildId,
+        },
+      });
+    });
+
+    it('should remove report when user has already reported', async () => {
+      const buildId = 1;
+      const userId = 2;
+      const mockBuild = { id: buildId, name: 'Test Build', userId: 3 };
+      const mockExistingReport = { id: 1, userId, buildId };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.report.findUnique.mockResolvedValue(mockExistingReport);
+      mockPrismaService.report.delete.mockResolvedValue(mockExistingReport);
+
+      const result = await service.reportBuild(buildId, userId);
+
+      expect(result).toEqual({ reported: false, message: 'Report removed successfully' });
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ 
+        where: { id: buildId }
+      });
+      expect(prisma.report.findUnique).toHaveBeenCalledWith({
+        where: {
+          userId_buildId: {
+            userId,
+            buildId,
+          },
+        },
+      });
+      expect(prisma.report.delete).toHaveBeenCalledWith({
+        where: {
+          userId_buildId: {
+            userId,
+            buildId,
+          },
+        },
+      });
+    });
+
+    it('should throw NotFoundException when build does not exist', async () => {
+      const buildId = 999;
+      const userId = 1;
+
+      mockPrismaService.build.findUnique.mockResolvedValue(null);
+
+      await expect(service.reportBuild(buildId, userId)).rejects.toThrow(NotFoundException);
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ 
+        where: { id: buildId }
+      });
+      expect(prisma.report.findUnique).not.toHaveBeenCalled();
+      expect(prisma.report.create).not.toHaveBeenCalled();
+      expect(prisma.report.delete).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when user tries to report their own build', async () => {
+      const buildId = 1;
+      const userId = 1; // Same as build owner
+      const mockBuild = { id: buildId, name: 'Test Build', userId }; // User owns this build
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+
+      await expect(service.reportBuild(buildId, userId)).rejects.toThrow(BadRequestException);
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ 
+        where: { id: buildId }
+      });
+      expect(prisma.report.findUnique).not.toHaveBeenCalled();
+      expect(prisma.report.create).not.toHaveBeenCalled();
+      expect(prisma.report.delete).not.toHaveBeenCalled();
+    });
+
+    it('should handle database errors gracefully during report creation', async () => {
+      const buildId = 1;
+      const userId = 2;
+      const mockBuild = { id: buildId, name: 'Test Build', userId: 3 };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.report.findUnique.mockResolvedValue(null);
+      mockPrismaService.report.create.mockRejectedValue(new Error('Database error'));
+
+      await expect(service.reportBuild(buildId, userId)).rejects.toThrow('Database error');
+    });
+
+    it('should handle database errors gracefully during report deletion', async () => {
+      const buildId = 1;
+      const userId = 2;
+      const mockBuild = { id: buildId, name: 'Test Build', userId: 3 };
+      const mockExistingReport = { id: 1, userId, buildId };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.report.findUnique.mockResolvedValue(mockExistingReport);
+      mockPrismaService.report.delete.mockRejectedValue(new Error('Delete failed'));
+
+      await expect(service.reportBuild(buildId, userId)).rejects.toThrow('Delete failed');
+    });
+
+    it('should handle edge case where build owner check passes with different user IDs', async () => {
+      const buildId = 1;
+      const userId = 2;
+      const buildOwnerId = 3;
+      const mockBuild = { id: buildId, name: 'Test Build', userId: buildOwnerId };
+      const mockReport = { id: 1, userId, buildId };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.report.findUnique.mockResolvedValue(null);
+      mockPrismaService.report.create.mockResolvedValue(mockReport);
+
+      const result = await service.reportBuild(buildId, userId);
+
+      expect(result).toEqual({ reported: true, message: 'Build reported successfully' });
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ 
+        where: { id: buildId }
+      });
+    });
+
+    it('should verify build exists before processing report', async () => {
+      const buildId = 1;
+      const userId = 2;
+      const mockBuild = { id: buildId, name: 'Test Build', userId: 3 };
+
+      mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
+      mockPrismaService.report.findUnique.mockResolvedValue(null);
+      mockPrismaService.report.create.mockResolvedValue({ id: 1, userId, buildId });
+
+      await service.reportBuild(buildId, userId);
+
+      expect(prisma.build.findUnique).toHaveBeenCalledWith({ 
+        where: { id: buildId }
       });
     });
   });
