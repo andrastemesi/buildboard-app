@@ -285,6 +285,250 @@ describe('Builds E2E', () => {
           expect(votedBuild.isVotedByUser).toBe(true);
         });
     });
+
+    describe('sorting functionality', () => {
+      beforeEach(async () => {
+        // Clean up before each sorting test
+        await prisma.vote.deleteMany({});
+        await prisma.build.deleteMany({});
+      });
+
+      it('should sort gallery builds by newest (default)', async () => {
+        if (!user) throw new Error(\"Test user not created\");
+
+        // Create builds with different creation times
+        const build1 = await prisma.build.create({
+          data: { name: 'Oldest Build', userId: user.id }
+        });
+        
+        // Wait a bit to ensure different timestamps
+        await new Promise(resolve => setTimeout(resolve, 10));
+        
+        const build2 = await prisma.build.create({
+          data: { name: 'Newest Build', userId: user.id }
+        });
+
+        return request(app.getHttpServer())
+          .get('/builds/gallery?sort=newest')
+          .expect(200)
+          .then(res => {
+            expect(res.body).toHaveProperty('builds');
+            expect(res.body.builds.length).toBe(2);
+            // Newest should be first
+            expect(res.body.builds[0].name).toBe('Newest Build');
+            expect(res.body.builds[1].name).toBe('Oldest Build');
+          });
+      });
+
+      it('should sort gallery builds by vote count (top)', async () => {
+        if (!user) throw new Error(\"Test user not created\");
+
+        // Create another user for voting
+        const voter = await prisma.user.create({
+          data: { 
+            email: 'voter-sorting@example.com', 
+            password: 'password',
+            username: 'votersorting123'
+          }
+        });
+
+        // Create builds with different vote counts
+        const lowVoteBuild = await prisma.build.create({
+          data: { name: 'Low Vote Build', userId: user.id, voteCount: 1 }
+        });
+        
+        const highVoteBuild = await prisma.build.create({
+          data: { name: 'High Vote Build', userId: user.id, voteCount: 5 }
+        });
+
+        const noVoteBuild = await prisma.build.create({
+          data: { name: 'No Vote Build', userId: user.id, voteCount: 0 }
+        });
+
+        return request(app.getHttpServer())
+          .get('/builds/gallery?sort=top')
+          .expect(200)
+          .then(res => {
+            expect(res.body).toHaveProperty('builds');
+            expect(res.body.builds.length).toBe(3);
+            // Should be sorted by vote count descending
+            expect(res.body.builds[0].name).toBe('High Vote Build');
+            expect(res.body.builds[0].voteCount).toBe(5);
+            expect(res.body.builds[1].name).toBe('Low Vote Build');
+            expect(res.body.builds[1].voteCount).toBe(1);
+            expect(res.body.builds[2].name).toBe('No Vote Build');
+            expect(res.body.builds[2].voteCount).toBe(0);
+          });
+      });
+
+      it('should sort gallery builds by trending (recent builds with votes)', async () => {
+        if (!user) throw new Error(\"Test user not created\");
+
+        // Create another user for voting
+        const voter = await prisma.user.create({
+          data: { 
+            email: 'voter-trending@example.com', 
+            password: 'password',
+            username: 'votertrending123'
+          }
+        });
+
+        // Create an old build (should not appear in trending)
+        const oldDate = new Date();
+        oldDate.setDate(oldDate.getDate() - 5); // 5 days ago
+        const oldBuild = await prisma.build.create({
+          data: { 
+            name: 'Old Build', 
+            userId: user.id, 
+            voteCount: 10,
+            createdAt: oldDate
+          }
+        });
+
+        // Create recent builds (should appear in trending)
+        const recentHighVote = await prisma.build.create({
+          data: { name: 'Recent High Vote', userId: user.id, voteCount: 3 }
+        });
+        
+        const recentLowVote = await prisma.build.create({
+          data: { name: 'Recent Low Vote', userId: user.id, voteCount: 1 }
+        });
+
+        return request(app.getHttpServer())
+          .get('/builds/gallery?sort=trending')
+          .expect(200)
+          .then(res => {
+            expect(res.body).toHaveProperty('builds');
+            // Should only show recent builds (within 3 days)
+            expect(res.body.builds.length).toBe(2);
+            
+            // Should be sorted by vote count descending among recent builds
+            expect(res.body.builds[0].name).toBe('Recent High Vote');
+            expect(res.body.builds[0].voteCount).toBe(3);
+            expect(res.body.builds[1].name).toBe('Recent Low Vote');
+            expect(res.body.builds[1].voteCount).toBe(1);
+            
+            // Old build should not be included
+            const oldBuildInResults = res.body.builds.find(b => b.name === 'Old Build');
+            expect(oldBuildInResults).toBeUndefined();
+          });
+      });
+
+      it('should handle cursor pagination for trending sort', async () => {
+        if (!user) throw new Error(\"Test user not created\");
+
+        // Create multiple recent builds
+        const builds = [];
+        for (let i = 0; i < 5; i++) {
+          const build = await prisma.build.create({
+            data: { 
+              name: `Trending Build ${i}`, 
+              userId: user.id, 
+              voteCount: 5 - i // Descending vote counts
+            }
+          });
+          builds.push(build);
+        }
+
+        // Get first page with limit
+        const firstPage = await request(app.getHttpServer())
+          .get('/builds/gallery?sort=trending&limit=3')
+          .expect(200);
+
+        expect(firstPage.body.builds.length).toBe(3);
+        expect(firstPage.body.pagination.hasNextPage).toBe(true);
+        expect(firstPage.body.pagination.cursor).toBeDefined();
+        
+        // Use cursor to get next page
+        const cursor = firstPage.body.pagination.cursor;
+        const secondPage = await request(app.getHttpServer())
+          .get(`/builds/gallery?sort=trending&limit=3&cursor=${cursor}`)
+          .expect(200);
+
+        expect(secondPage.body.builds.length).toBe(2); // Remaining builds
+        expect(secondPage.body.pagination.hasNextPage).toBe(false);
+      });
+
+      it('should handle cursor pagination for top sort', async () => {
+        if (!user) throw new Error(\"Test user not created\");
+
+        // Create builds with different vote counts
+        const builds = [];
+        for (let i = 0; i < 4; i++) {
+          const build = await prisma.build.create({
+            data: { 
+              name: `Top Build ${i}`, 
+              userId: user.id, 
+              voteCount: 10 - i // Descending vote counts
+            }
+          });
+          builds.push(build);
+        }
+
+        // Get first page
+        const firstPage = await request(app.getHttpServer())
+          .get('/builds/gallery?sort=top&limit=2')
+          .expect(200);
+
+        expect(firstPage.body.builds.length).toBe(2);
+        expect(firstPage.body.pagination.cursor).toMatch(/^\\d+:\\d+$/); // voteCount:id format
+        
+        // Get second page using cursor
+        const cursor = firstPage.body.pagination.cursor;
+        const secondPage = await request(app.getHttpServer())
+          .get(`/builds/gallery?sort=top&limit=2&cursor=${cursor}`)
+          .expect(200);
+
+        expect(secondPage.body.builds.length).toBe(2);
+      });
+
+      it('should handle cursor pagination for newest sort', async () => {
+        if (!user) throw new Error(\"Test user not created\");
+
+        // Create multiple builds
+        const builds = [];
+        for (let i = 0; i < 4; i++) {
+          const build = await prisma.build.create({
+            data: { name: `Newest Build ${i}`, userId: user.id }
+          });
+          builds.push(build);
+          // Small delay to ensure different timestamps
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+
+        // Get first page
+        const firstPage = await request(app.getHttpServer())
+          .get('/builds/gallery?sort=newest&limit=2')
+          .expect(200);
+
+        expect(firstPage.body.builds.length).toBe(2);
+        expect(firstPage.body.pagination.cursor).toMatch(/^\\d+$/); // Simple id format
+        
+        // Get second page using cursor
+        const cursor = firstPage.body.pagination.cursor;
+        const secondPage = await request(app.getHttpServer())
+          .get(`/builds/gallery?sort=newest&limit=2&cursor=${cursor}`)
+          .expect(200);
+
+        expect(secondPage.body.builds.length).toBe(2);
+      });
+
+      it('should default to newest sort when invalid sort parameter is provided', async () => {
+        if (!user) throw new Error(\"Test user not created\");
+
+        const build = await prisma.build.create({
+          data: { name: 'Test Build', userId: user.id }
+        });
+
+        return request(app.getHttpServer())
+          .get('/builds/gallery?sort=invalid')
+          .expect(200)
+          .then(res => {
+            expect(res.body).toHaveProperty('builds');
+            expect(res.body.builds.length).toBe(1);
+          });
+      });
+    });
   });
 
   describe('/builds/:id (GET)', () => {

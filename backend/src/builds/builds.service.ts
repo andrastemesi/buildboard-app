@@ -187,23 +187,31 @@ export class BuildsService {
   async findAllPublic(userId?: number, sortBy: string = 'newest', limit: number = 10, cursor?: string) {
     let whereClause: any = {};
     
+    // Add time filter for trending (last 3 days)
+    if (sortBy === 'trending') {
+      const threeDaysAgo = new Date();
+      threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+      whereClause.createdAt = {
+        gte: threeDaysAgo,
+      };
+    }
+    
     // Use cursor-based pagination for all sorting types
     if (cursor) {
-      if (sortBy === 'newest' || sortBy === 'trending') {
+      if (sortBy === 'newest') {
         // Simple cursor: Get builds with ID less than cursor (older builds)
         const cursorId = parseInt(cursor);
-        whereClause = {
-          id: {
-            lt: cursorId,
-          },
+        whereClause.id = {
+          lt: cursorId,
         };
-      } else if (sortBy === 'top') {
+      } else if (sortBy === 'top' || sortBy === 'trending') {
         // Composite cursor: Parse "voteCount:id" format
         const [voteCountStr, idStr] = cursor.split(':');
         const cursorVoteCount = parseInt(voteCountStr);
         const cursorId = parseInt(idStr);
         
         whereClause = {
+          ...whereClause, // Preserve existing filters (like createdAt for trending)
           OR: [
             {
               voteCount: {
@@ -230,14 +238,11 @@ export class BuildsService {
     // Build order by clause based on sort parameter
     let orderBy: any = { id: 'desc' }; // Default to newest by ID
     
-    if (sortBy === 'top') {
+    if (sortBy === 'top' || sortBy === 'trending') {
       orderBy = [
         { voteCount: 'desc' },
         { id: 'desc' } // Secondary sort by ID for consistency
       ];
-    } else if (sortBy === 'trending') {
-      // For now, trending uses same logic as newest (by ID/creation order)
-      orderBy = { id: 'desc' };
     }
     
     // Get total count for pagination metadata
@@ -318,9 +323,9 @@ export class BuildsService {
     let nextCursor: string | null = null;
     if (builds.length > 0) {
       const lastBuild = builds[builds.length - 1];
-      if (sortBy === 'newest' || sortBy === 'trending') {
+      if (sortBy === 'newest') {
         nextCursor = lastBuild.id.toString();
-      } else if (sortBy === 'top') {
+      } else if (sortBy === 'top' || sortBy === 'trending') {
         nextCursor = `${lastBuild.voteCount}:${lastBuild.id}`;
       }
     }

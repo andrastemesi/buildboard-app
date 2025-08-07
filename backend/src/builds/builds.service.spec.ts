@@ -961,6 +961,259 @@ describe('BuildsService', () => {
         },
       });
     });
+
+    describe('sorting functionality', () => {
+      it('should sort builds by newest (default)', async () => {
+        const userId = 1;
+        mockPrismaService.build.count.mockResolvedValue(2);
+        mockPrismaService.build.findMany.mockResolvedValue([]);
+
+        await service.findAllPublic(userId, 'newest', 10);
+
+        expect(prisma.build.findMany).toHaveBeenCalledWith({
+          where: {},
+          take: 10,
+          orderBy: { id: 'desc' },
+          include: expect.any(Object),
+        });
+      });
+
+      it('should sort builds by vote count when sortBy is "top"', async () => {
+        const userId = 1;
+        mockPrismaService.build.count.mockResolvedValue(2);
+        mockPrismaService.build.findMany.mockResolvedValue([]);
+
+        await service.findAllPublic(userId, 'top', 10);
+
+        expect(prisma.build.findMany).toHaveBeenCalledWith({
+          where: {},
+          take: 10,
+          orderBy: [
+            { voteCount: 'desc' },
+            { id: 'desc' }
+          ],
+          include: expect.any(Object),
+        });
+      });
+
+      it('should filter and sort builds by vote count when sortBy is "trending"', async () => {
+        const userId = 1;
+        mockPrismaService.build.count.mockResolvedValue(2);
+        mockPrismaService.build.findMany.mockResolvedValue([]);
+
+        const beforeCall = new Date();
+        await service.findAllPublic(userId, 'trending', 10);
+        const afterCall = new Date();
+
+        expect(prisma.build.findMany).toHaveBeenCalledWith({
+          where: {
+            createdAt: {
+              gte: expect.any(Date),
+            },
+          },
+          take: 10,
+          orderBy: [
+            { voteCount: 'desc' },
+            { id: 'desc' }
+          ],
+          include: expect.any(Object),
+        });
+
+        // Verify the date filter is approximately 3 days ago (within a reasonable range)
+        const callArgs = (prisma.build.findMany as jest.Mock).mock.calls[0][0];
+        const actualDate = callArgs.where.createdAt.gte;
+        const threeDaysAgoMin = new Date(beforeCall.getTime() - (3 * 24 * 60 * 60 * 1000 + 1000));
+        const threeDaysAgoMax = new Date(afterCall.getTime() - (3 * 24 * 60 * 60 * 1000 - 1000));
+
+        expect(actualDate.getTime()).toBeGreaterThanOrEqual(threeDaysAgoMin.getTime());
+        expect(actualDate.getTime()).toBeLessThanOrEqual(threeDaysAgoMax.getTime());
+      });
+
+      it('should handle cursor pagination for trending sort', async () => {
+        const userId = 1;
+        const cursor = '5:123'; // voteCount:id format
+        mockPrismaService.build.count.mockResolvedValue(2);
+        mockPrismaService.build.findMany.mockResolvedValue([]);
+
+        await service.findAllPublic(userId, 'trending', 10, cursor);
+
+        expect(prisma.build.findMany).toHaveBeenCalledWith({
+          where: {
+            createdAt: {
+              gte: expect.any(Date),
+            },
+            OR: [
+              {
+                voteCount: {
+                  lt: 5,
+                },
+              },
+              {
+                AND: [
+                  {
+                    voteCount: 5,
+                  },
+                  {
+                    id: {
+                      lt: 123,
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+          take: 10,
+          orderBy: [
+            { voteCount: 'desc' },
+            { id: 'desc' }
+          ],
+          include: expect.any(Object),
+        });
+      });
+
+      it('should generate composite cursor for trending sort', async () => {
+        const userId = 1;
+        const mockBuilds = [
+          {
+            id: 123,
+            name: 'Trending Build',
+            voteCount: 5,
+            user: { 
+              id: 2, 
+              username: 'builder1',
+              profilePicture: null,
+              createdAt: new Date('2021-01-01'),
+              support: true,
+              _count: { builds: 1 }
+            },
+            votes: [],
+            reports: [],
+          },
+        ];
+
+        mockPrismaService.build.count.mockResolvedValue(1);
+        mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
+
+        const result = await service.findAllPublic(userId, 'trending', 10);
+
+        expect(result.pagination.cursor).toBe('5:123'); // voteCount:id format
+      });
+
+      it('should handle cursor pagination for newest sort', async () => {
+        const userId = 1;
+        const cursor = '123'; // Simple id format
+        mockPrismaService.build.count.mockResolvedValue(2);
+        mockPrismaService.build.findMany.mockResolvedValue([]);
+
+        await service.findAllPublic(userId, 'newest', 10, cursor);
+
+        expect(prisma.build.findMany).toHaveBeenCalledWith({
+          where: {
+            id: {
+              lt: 123,
+            },
+          },
+          take: 10,
+          orderBy: { id: 'desc' },
+          include: expect.any(Object),
+        });
+      });
+
+      it('should handle cursor pagination for top sort', async () => {
+        const userId = 1;
+        const cursor = '10:456'; // voteCount:id format
+        mockPrismaService.build.count.mockResolvedValue(2);
+        mockPrismaService.build.findMany.mockResolvedValue([]);
+
+        await service.findAllPublic(userId, 'top', 10, cursor);
+
+        expect(prisma.build.findMany).toHaveBeenCalledWith({
+          where: {
+            OR: [
+              {
+                voteCount: {
+                  lt: 10,
+                },
+              },
+              {
+                AND: [
+                  {
+                    voteCount: 10,
+                  },
+                  {
+                    id: {
+                      lt: 456,
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+          take: 10,
+          orderBy: [
+            { voteCount: 'desc' },
+            { id: 'desc' }
+          ],
+          include: expect.any(Object),
+        });
+      });
+
+      it('should generate simple cursor for newest sort', async () => {
+        const userId = 1;
+        const mockBuilds = [
+          {
+            id: 789,
+            name: 'Newest Build',
+            voteCount: 3,
+            user: { 
+              id: 2, 
+              username: 'builder1',
+              profilePicture: null,
+              createdAt: new Date('2021-01-01'),
+              support: true,
+              _count: { builds: 1 }
+            },
+            votes: [],
+            reports: [],
+          },
+        ];
+
+        mockPrismaService.build.count.mockResolvedValue(1);
+        mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
+
+        const result = await service.findAllPublic(userId, 'newest', 10);
+
+        expect(result.pagination.cursor).toBe('789'); // Simple id format
+      });
+
+      it('should generate composite cursor for top sort', async () => {
+        const userId = 1;
+        const mockBuilds = [
+          {
+            id: 456,
+            name: 'Top Build',
+            voteCount: 15,
+            user: { 
+              id: 2, 
+              username: 'builder1',
+              profilePicture: null,
+              createdAt: new Date('2021-01-01'),
+              support: true,
+              _count: { builds: 1 }
+            },
+            votes: [],
+            reports: [],
+          },
+        ];
+
+        mockPrismaService.build.count.mockResolvedValue(1);
+        mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
+
+        const result = await service.findAllPublic(userId, 'top', 10);
+
+        expect(result.pagination.cursor).toBe('15:456'); // voteCount:id format
+      });
+    });
   });
 
   describe('toggleVote', () => {
