@@ -160,7 +160,7 @@ const ChangePasswordModal = ({ visible, onClose }) => {
                   setFieldErrors(prev => ({ ...prev, currentPassword: '' }));
                 }}
                 onBlur={handleCurrentPasswordBlur}
-                placeholder="Enter current password"
+                placeholder="Current password"
                 placeholderTextColor={colors.textTertiary}
                 secureTextEntry={!showCurrentPassword}
                 autoCapitalize="none"
@@ -190,7 +190,7 @@ const ChangePasswordModal = ({ visible, onClose }) => {
                 style={[styles.passwordInput, fieldErrors.newPassword && styles.inputError]}
                 value={newPassword}
                 onChangeText={handleNewPasswordChange}
-                placeholder="Enter new password"
+                placeholder="New password"
                 placeholderTextColor={colors.textTertiary}
                 secureTextEntry={!showNewPassword}
                 autoCapitalize="none"
@@ -220,7 +220,7 @@ const ChangePasswordModal = ({ visible, onClose }) => {
                 style={[styles.passwordInput, fieldErrors.confirmPassword && styles.inputError]}
                 value={confirmPassword}
                 onChangeText={handleConfirmPasswordChange}
-                placeholder="Confirm new password"
+                placeholder="New password"
                 placeholderTextColor={colors.textTertiary}
                 secureTextEntry={!showConfirmPassword}
                 autoCapitalize="none"
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 380,
     borderRadius: borderRadius.xl,
-    padding: spacing.xl,
+    padding: spacing.lg,
     alignItems: 'center',
     borderWidth: 2,
     borderColor: colors.primaryLight,
@@ -317,12 +317,12 @@ const styles = StyleSheet.create({
   title: {
     ...typography.h3,
     color: colors.textPrimary,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     textAlign: 'center',
   },
   formContainer: {
     width: '100%',
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   label: {
     ...typography.body,
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   labelSpacing: {
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
   },
   passwordContainer: {
     flexDirection: 'row',
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   passwordInput: {
     flex: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     ...typography.body,
     color: colors.textPrimary,
   },

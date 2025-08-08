@@ -6,13 +6,17 @@ export class UsernameGeneratorService {
   private readonly adjectives = [
     'Tactile', 'Linear', 'Clicky', 'Silent', 'Lubed', 'Smooth', 
     'Crisp', 'Sharp', 'Thocky', 'Creamy', 'Holy', 'Zealous',
-    'Cherry', 'Gateron', 'Kailh', 'Custom', 'Modded', 'Alps'
+    'Cherry', 'Gateron', 'Kailh', 'Custom', 'Modded', 'Alps',
+    'Elite', 'Pro', 'RGB', 'Tuned', 'Gasket', 'Flex',
+    'Clean', 'Swift', 'Quick', 'Zen'
   ];
 
   private readonly nouns = [
     'Switch', 'Keycap', 'PCB', 'Plate', 'Case', 'Stab', 
     'Mod', 'Build', 'Keeb', 'Board', 'Stem', 'Spring',
-    'Artisan', 'Profile', 'Layout', 'Hotswap'
+    'Artisan', 'Profile', 'Layout', 'Hotswap', 'Socket',
+    'Builder', 'Lab', 'Studio', 'Forge', 'Master', 'Expert',
+    'Core', 'Hub', 'Node', 'Circuit', 'Vibe', 'Flow'
   ];
 
   constructor(private prisma: PrismaService) {}

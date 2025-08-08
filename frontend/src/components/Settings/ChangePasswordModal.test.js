@@ -57,9 +57,9 @@ describe('ChangePasswordModal', () => {
     expect(getByText('Current Password')).toBeTruthy();
     expect(getByText('New Password')).toBeTruthy();
     expect(getByText('Confirm New Password')).toBeTruthy();
-    expect(getByPlaceholderText('Enter current password')).toBeTruthy();
-    expect(getByPlaceholderText('Enter new password')).toBeTruthy();
-    expect(getByPlaceholderText('Confirm new password')).toBeTruthy();
+    expect(getByPlaceholderText('Current password')).toBeTruthy();
+    expect(getByPlaceholderText('New password')).toBeTruthy();
+    expect(getByPlaceholderText('New password')).toBeTruthy();
     expect(getByText('Cancel')).toBeTruthy();
     expect(getByText('Save')).toBeTruthy();
   });
@@ -89,7 +89,7 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
     const eyeIcon = getByTestId('current-password-eye');
 
     expect(currentPasswordInput.props.secureTextEntry).toBe(true);
@@ -103,7 +103,7 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
 
     fireEvent.changeText(currentPasswordInput, '');
     fireEvent(currentPasswordInput, 'blur');
@@ -116,7 +116,7 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const newPasswordInput = getByPlaceholderText('Enter new password');
+    const newPasswordInput = getByPlaceholderText('New password');
 
     // Test empty password - validation shows error immediately
     fireEvent.changeText(newPasswordInput, '');
@@ -132,8 +132,8 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
-    const newPasswordInput = getByPlaceholderText('Enter new password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
+    const newPasswordInput = getByPlaceholderText('New password');
 
     fireEvent.changeText(currentPasswordInput, 'samepassword');
     fireEvent.changeText(newPasswordInput, 'samepassword');
@@ -146,8 +146,8 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const newPasswordInput = getByPlaceholderText('Enter new password');
-    const confirmPasswordInput = getByPlaceholderText('Confirm new password');
+    const newPasswordInput = getByPlaceholderText('New password');
+    const confirmPasswordInput = getByPlaceholderText('New password');
 
     fireEvent.changeText(newPasswordInput, 'newpassword123');
     fireEvent.changeText(confirmPasswordInput, 'differentpassword');
@@ -160,9 +160,9 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
-    const newPasswordInput = getByPlaceholderText('Enter new password');
-    const confirmPasswordInput = getByPlaceholderText('Confirm new password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
+    const newPasswordInput = getByPlaceholderText('New password');
+    const confirmPasswordInput = getByPlaceholderText('New password');
     const saveButton = getByTestId('save-button');
 
     fireEvent.changeText(currentPasswordInput, 'currentpass123');
@@ -184,9 +184,9 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
-    const newPasswordInput = getByPlaceholderText('Enter new password');
-    const confirmPasswordInput = getByPlaceholderText('Confirm new password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
+    const newPasswordInput = getByPlaceholderText('New password');
+    const confirmPasswordInput = getByPlaceholderText('New password');
     const saveButton = getByText('Save');
 
     fireEvent.changeText(currentPasswordInput, 'currentpass123');
@@ -207,9 +207,9 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
-    const newPasswordInput = getByPlaceholderText('Enter new password');
-    const confirmPasswordInput = getByPlaceholderText('Confirm new password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
+    const newPasswordInput = getByPlaceholderText('New password');
+    const confirmPasswordInput = getByPlaceholderText('New password');
     const saveButton = getByText('Save');
 
     fireEvent.changeText(currentPasswordInput, 'currentpass123');
@@ -233,9 +233,9 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
-    const newPasswordInput = getByPlaceholderText('Enter new password');
-    const confirmPasswordInput = getByPlaceholderText('Confirm new password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
+    const newPasswordInput = getByPlaceholderText('New password');
+    const confirmPasswordInput = getByPlaceholderText('New password');
     const saveButton = getByText('Save');
 
     fireEvent.changeText(currentPasswordInput, 'wrongpassword');
@@ -262,8 +262,8 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
-    const newPasswordInput = getByPlaceholderText('Enter new password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
+    const newPasswordInput = getByPlaceholderText('New password');
 
     fireEvent.changeText(currentPasswordInput, 'somepassword');
     fireEvent.changeText(newPasswordInput, '123'); // Will cause validation error
@@ -274,9 +274,9 @@ describe('ChangePasswordModal', () => {
     // Reopen modal
     rerender(<ChangePasswordModal {...defaultProps} visible={true} />);
 
-    expect(getByPlaceholderText('Enter current password').props.value).toBe('');
-    expect(getByPlaceholderText('Enter new password').props.value).toBe('');
-    expect(getByPlaceholderText('Confirm new password').props.value).toBe('');
+    expect(getByPlaceholderText('Current password').props.value).toBe('');
+    expect(getByPlaceholderText('New password').props.value).toBe('');
+    expect(getByPlaceholderText('New password').props.value).toBe('');
   });
 
 
@@ -285,7 +285,7 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const newPasswordInput = getByPlaceholderText('Enter new password');
+    const newPasswordInput = getByPlaceholderText('New password');
 
     // Create error with short password
     fireEvent.changeText(newPasswordInput, '123');
@@ -301,8 +301,8 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const newPasswordInput = getByPlaceholderText('Enter new password');
-    const confirmPasswordInput = getByPlaceholderText('Confirm new password');
+    const newPasswordInput = getByPlaceholderText('New password');
+    const confirmPasswordInput = getByPlaceholderText('New password');
 
     // Set mismatched passwords
     fireEvent.changeText(newPasswordInput, 'password123');
@@ -322,7 +322,7 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const confirmPasswordInput = getByPlaceholderText('Confirm new password');
+    const confirmPasswordInput = getByPlaceholderText('New password');
 
     fireEvent.changeText(confirmPasswordInput, '');
     expect(getByText('Please confirm your new password')).toBeTruthy();
@@ -334,7 +334,7 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
     const saveButton = getByText('Save');
 
     // Try to save with only current password (missing new password)
@@ -359,9 +359,9 @@ describe('ChangePasswordModal', () => {
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const currentPasswordInput = getByPlaceholderText('Enter current password');
-    const newPasswordInput = getByPlaceholderText('Enter new password');
-    const confirmPasswordInput = getByPlaceholderText('Confirm new password');
+    const currentPasswordInput = getByPlaceholderText('Current password');
+    const newPasswordInput = getByPlaceholderText('New password');
+    const confirmPasswordInput = getByPlaceholderText('New password');
 
     // Initially inputs should be enabled
     expect(currentPasswordInput.props.editable).toBe(true);
