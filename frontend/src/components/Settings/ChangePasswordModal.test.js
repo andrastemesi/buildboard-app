@@ -49,7 +49,7 @@ describe('ChangePasswordModal', () => {
   });
 
   it('renders correctly when visible', () => {
-    const { getByText, getByPlaceholderText } = render(
+    const { getByText, getByPlaceholderText, getAllByPlaceholderText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
@@ -58,8 +58,8 @@ describe('ChangePasswordModal', () => {
     expect(getByText('New Password')).toBeTruthy();
     expect(getByText('Confirm New Password')).toBeTruthy();
     expect(getByPlaceholderText('Current password')).toBeTruthy();
-    expect(getByPlaceholderText('New password')).toBeTruthy();
-    expect(getByPlaceholderText('New password')).toBeTruthy();
+    const passwordInputs = getAllByPlaceholderText('New password');
+    expect(passwordInputs).toHaveLength(2);
     expect(getByText('Cancel')).toBeTruthy();
     expect(getByText('Save')).toBeTruthy();
   });
@@ -112,11 +112,12 @@ describe('ChangePasswordModal', () => {
   });
 
   it('validates new password field', () => {
-    const { getByPlaceholderText, getByText, queryByText } = render(
+    const { getAllByPlaceholderText, getByText, queryByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const newPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
 
     // Test empty password - validation shows error immediately
     fireEvent.changeText(newPasswordInput, '');
@@ -128,12 +129,13 @@ describe('ChangePasswordModal', () => {
   });
 
   it('validates that new password is different from current password', () => {
-    const { getByPlaceholderText, getByText } = render(
+    const { getByPlaceholderText, getAllByPlaceholderText, getByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
     const currentPasswordInput = getByPlaceholderText('Current password');
-    const newPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
 
     fireEvent.changeText(currentPasswordInput, 'samepassword');
     fireEvent.changeText(newPasswordInput, 'samepassword');
@@ -142,12 +144,13 @@ describe('ChangePasswordModal', () => {
   });
 
   it('validates password confirmation', () => {
-    const { getByPlaceholderText, getByText } = render(
+    const { getAllByPlaceholderText, getByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const newPasswordInput = getByPlaceholderText('New password');
-    const confirmPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
+    const confirmPasswordInput = passwordInputs[1];
 
     fireEvent.changeText(newPasswordInput, 'newpassword123');
     fireEvent.changeText(confirmPasswordInput, 'differentpassword');
@@ -156,13 +159,14 @@ describe('ChangePasswordModal', () => {
   });
 
   it('enables save button when all fields are valid', () => {
-    const { getByPlaceholderText, getByTestId } = render(
+    const { getByPlaceholderText, getAllByPlaceholderText, getByTestId } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
     const currentPasswordInput = getByPlaceholderText('Current password');
-    const newPasswordInput = getByPlaceholderText('New password');
-    const confirmPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
+    const confirmPasswordInput = passwordInputs[1];
     const saveButton = getByTestId('save-button');
 
     fireEvent.changeText(currentPasswordInput, 'currentpass123');
@@ -180,13 +184,14 @@ describe('ChangePasswordModal', () => {
   });
 
   it('calls updatePassword when save button is pressed with valid data', async () => {
-    const { getByPlaceholderText, getByText } = render(
+    const { getByPlaceholderText, getAllByPlaceholderText, getByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
     const currentPasswordInput = getByPlaceholderText('Current password');
-    const newPasswordInput = getByPlaceholderText('New password');
-    const confirmPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
+    const confirmPasswordInput = passwordInputs[1];
     const saveButton = getByText('Save');
 
     fireEvent.changeText(currentPasswordInput, 'currentpass123');
@@ -203,13 +208,14 @@ describe('ChangePasswordModal', () => {
   });
 
   it('shows success toast and closes modal on successful update', async () => {
-    const { getByPlaceholderText, getByText } = render(
+    const { getByPlaceholderText, getAllByPlaceholderText, getByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
     const currentPasswordInput = getByPlaceholderText('Current password');
-    const newPasswordInput = getByPlaceholderText('New password');
-    const confirmPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
+    const confirmPasswordInput = passwordInputs[1];
     const saveButton = getByText('Save');
 
     fireEvent.changeText(currentPasswordInput, 'currentpass123');
@@ -229,13 +235,14 @@ describe('ChangePasswordModal', () => {
   it('shows error message on failed update', async () => {
     mockAuthContext.updatePassword.mockRejectedValue(new Error('Current password is incorrect'));
 
-    const { getByPlaceholderText, getByText } = render(
+    const { getByPlaceholderText, getAllByPlaceholderText, getByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
     const currentPasswordInput = getByPlaceholderText('Current password');
-    const newPasswordInput = getByPlaceholderText('New password');
-    const confirmPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
+    const confirmPasswordInput = passwordInputs[1];
     const saveButton = getByText('Save');
 
     fireEvent.changeText(currentPasswordInput, 'wrongpassword');
@@ -258,12 +265,13 @@ describe('ChangePasswordModal', () => {
   });
 
   it('clears all fields and errors when modal is closed', () => {
-    const { getByPlaceholderText, getByText, rerender } = render(
+    const { getByPlaceholderText, getAllByPlaceholderText, getByText, rerender } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
     const currentPasswordInput = getByPlaceholderText('Current password');
-    const newPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
 
     fireEvent.changeText(currentPasswordInput, 'somepassword');
     fireEvent.changeText(newPasswordInput, '123'); // Will cause validation error
@@ -275,17 +283,19 @@ describe('ChangePasswordModal', () => {
     rerender(<ChangePasswordModal {...defaultProps} visible={true} />);
 
     expect(getByPlaceholderText('Current password').props.value).toBe('');
-    expect(getByPlaceholderText('New password').props.value).toBe('');
-    expect(getByPlaceholderText('New password').props.value).toBe('');
+    const reopenedPasswordInputs = getAllByPlaceholderText('New password');
+    expect(reopenedPasswordInputs[0].props.value).toBe('');
+    expect(reopenedPasswordInputs[1].props.value).toBe('');
   });
 
 
   it('real-time validation clears field errors when input becomes valid', () => {
-    const { getByPlaceholderText, getByText, queryByText } = render(
+    const { getAllByPlaceholderText, getByText, queryByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const newPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
 
     // Create error with short password
     fireEvent.changeText(newPasswordInput, '123');
@@ -297,12 +307,13 @@ describe('ChangePasswordModal', () => {
   });
 
   it('updates confirm password validation when new password changes', () => {
-    const { getByPlaceholderText, getByText } = render(
+    const { getAllByPlaceholderText, getByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const newPasswordInput = getByPlaceholderText('New password');
-    const confirmPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
+    const confirmPasswordInput = passwordInputs[1];
 
     // Set mismatched passwords
     fireEvent.changeText(newPasswordInput, 'password123');
@@ -318,11 +329,12 @@ describe('ChangePasswordModal', () => {
   });
 
   it('validates confirm password field for empty value', () => {
-    const { getByPlaceholderText, getByText } = render(
+    const { getAllByPlaceholderText, getByText } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
-    const confirmPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const confirmPasswordInput = passwordInputs[1];
 
     fireEvent.changeText(confirmPasswordInput, '');
     expect(getByText('Please confirm your new password')).toBeTruthy();
@@ -355,13 +367,14 @@ describe('ChangePasswordModal', () => {
   });
 
   it('disables inputs when loading', () => {
-    const { getByPlaceholderText, getByText, rerender } = render(
+    const { getByPlaceholderText, getAllByPlaceholderText, getByText, rerender } = render(
       <ChangePasswordModal {...defaultProps} />
     );
 
     const currentPasswordInput = getByPlaceholderText('Current password');
-    const newPasswordInput = getByPlaceholderText('New password');
-    const confirmPasswordInput = getByPlaceholderText('New password');
+    const passwordInputs = getAllByPlaceholderText('New password');
+    const newPasswordInput = passwordInputs[0];
+    const confirmPasswordInput = passwordInputs[1];
 
     // Initially inputs should be enabled
     expect(currentPasswordInput.props.editable).toBe(true);

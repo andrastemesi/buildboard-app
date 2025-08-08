@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontFamily: 'monospace',
     fontWeight: '700',
-    fontSize: 8,
+    fontSize: 9,
   },
   emptyState: {
     flex: 1,

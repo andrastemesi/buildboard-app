@@ -162,6 +162,7 @@ const SettingsScreen = () => {
                 <Text style={styles.emailText}>{user?.email}</Text>
                 <Text style={styles.usernameText}>{user?.username || 'User'}</Text>
               </View>
+              <View style={styles.usernameSeparator} />
 
               <View style={styles.badgeRow}>
                 {renderBadges()}
@@ -380,12 +381,18 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
+  usernameSeparator: {
+    height: 2,
+    backgroundColor: colors.surfaceTertiary,
+    marginBottom: spacing.md,
+    opacity: 0.9,
+  },
   badgeRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
     marginBottom: spacing.md,
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
   },
   separator: {
     height: 1,
