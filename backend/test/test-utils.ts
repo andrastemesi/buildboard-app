@@ -1,5 +1,7 @@
 import { PrismaService } from '../src/prisma/prisma.service';
 import { PrismaClient } from '@prisma/client';
+import { INestApplication } from '@nestjs/common';
+import * as request from 'supertest';
 
 export class TestDatabaseUtils {
   constructor(private prisma: PrismaService | PrismaClient) {}
@@ -13,6 +15,7 @@ export class TestDatabaseUtils {
       this.prisma.report.deleteMany(),
       this.prisma.vote.deleteMany(),
       this.prisma.build.deleteMany(),
+      this.prisma.review.deleteMany(),
       this.prisma.user.deleteMany(),
     ]);
   }
@@ -26,6 +29,8 @@ export class TestDatabaseUtils {
       this.prisma.report.deleteMany(),
       this.prisma.vote.deleteMany(),
       this.prisma.build.deleteMany(),
+      this.prisma.review.deleteMany(),
+      this.prisma.vendor.deleteMany(),
       this.prisma.user.deleteMany(),
       this.prisma.case.deleteMany(),
       this.prisma.pcb.deleteMany(),
@@ -115,4 +120,69 @@ export class TestDataGenerator {
       userId,
     };
   }
+}
+
+/**
+ * Utility functions for e2e tests
+ */
+export async function cleanupTestData(prisma: PrismaService): Promise<void> {
+  const dbUtils = new TestDatabaseUtils(prisma);
+  await dbUtils.cleanUserData();
+}
+
+export async function createTestUser(
+  prisma: PrismaService, 
+  email?: string, 
+  username?: string
+) {
+  const userData = TestDataGenerator.createUniqueTestUser({ 
+    email, 
+    username, 
+    password: 'password123' 
+  });
+  
+  return await prisma.user.create({
+    data: userData,
+  });
+}
+
+export async function createAndRegisterTestUser(
+  app: INestApplication,
+  prisma: PrismaService, 
+  email?: string, 
+  username?: string
+) {
+  const userData = TestDataGenerator.createUniqueTestUser({ 
+    email, 
+    username, 
+    password: 'password123' 
+  });
+  
+  // Register the user via API
+  await request(app.getHttpServer())
+    .post('/auth/register')
+    .send({ 
+      email: userData.email, 
+      password: userData.password,
+      username: userData.username 
+    })
+    .expect(201);
+    
+  // Return the user data from database
+  return await prisma.user.findUnique({
+    where: { email: userData.email }
+  });
+}
+
+export async function getAuthToken(
+  app: INestApplication, 
+  email: string, 
+  password: string
+): Promise<string> {
+  const response = await request(app.getHttpServer())
+    .post('/auth/login')
+    .send({ email, password })
+    .expect(201);
+  
+  return response.body.access_token;
 }

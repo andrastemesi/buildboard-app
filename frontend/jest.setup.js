@@ -15,6 +15,16 @@ jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'Icon',
 }));
 
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: 'SafeAreaView',
+  SafeAreaProvider: ({ children }) => children,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+jest.mock('expo-status-bar', () => ({
+  StatusBar: 'StatusBar',
+}));
+
 jest.mock('react-native', () => ({
   Platform: {
     select: jest.fn(obj => obj.default)
@@ -30,11 +40,12 @@ jest.mock('react-native', () => ({
   TouchableOpacity: 'TouchableOpacity',
   Pressable: 'Pressable',
   Button: 'Button',
-  FlatList: ({ data, renderItem, ListEmptyComponent, keyExtractor }) => {
+  FlatList: ({ data, renderItem, ListEmptyComponent, keyExtractor, testID, refreshControl, ...props }) => {
     const React = require('react');
     const { View: RNView } = require('react-native');
     return (
-      <RNView>
+      <RNView testID={testID} {...props}>
+        {refreshControl}
         {data && data.length
           ? data.map((item, index) => {
               const element = renderItem({ item, index });
@@ -49,8 +60,15 @@ jest.mock('react-native', () => ({
     Value: jest.fn(() => ({
       setValue: jest.fn(),
       interpolate: jest.fn().mockReturnValue(0),
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
     })),
     timing: jest.fn(() => ({ 
+      start: jest.fn((callback) => {
+        if (callback) callback();
+      }) 
+    })),
+    spring: jest.fn(() => ({ 
       start: jest.fn((callback) => {
         if (callback) callback();
       }) 

@@ -12,6 +12,7 @@ import ShareToRedditScreen from '../screens/Share/ShareToRedditScreen';
 import LoginScreen from '../screens/Auth/LoginScreen';
 import RegisterScreen from '../screens/Auth/RegisterScreen';
 import SettingsScreen from '../screens/Settings/SettingsScreen';
+import ReviewsScreen from '../screens/Reviews/ReviewsScreen';
 import { colors, typography } from '../constants/theme';
 
 const Tab = createBottomTabNavigator();
@@ -222,6 +223,20 @@ export default function AppNavigator() {
         }}
       />
       <Tab.Screen 
+        name="Reviews" 
+        component={ReviewsScreen}
+        options={{
+          title: 'Reviews',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon 
+              focused={focused} 
+              iconName={focused ? 'star' : 'star-outline'} 
+              label="Reviews" 
+            />
+          ),
+        }}
+      />
+      <Tab.Screen 
         name="GalleryStack" 
         component={GalleryStack}
         options={{
@@ -239,12 +254,12 @@ export default function AppNavigator() {
         name="Settings" 
         component={SettingsScreen}
         options={{
-          title: 'Settings',
+          title: 'Profile',
           tabBarIcon: ({ focused }) => (
             <TabIcon 
               focused={focused} 
-              iconName={focused ? 'settings' : 'settings-outline'} 
-              label="Settings" 
+              iconName={focused ? 'person' : 'person-outline'} 
+              label="Profile" 
             />
           ),
         }}

@@ -21,24 +21,27 @@ jest.mock('@react-navigation/native', () => {
 
 jest.mock('@react-navigation/bottom-tabs', () => ({
   createBottomTabNavigator: () => ({
-    Navigator: ({ children }) => children,
+    Navigator: ({ children }) => {
+      const React = require('react');
+      const { View } = require('react-native');
+      
+      // Extract all Screen children and render their tab icons
+      const screens = React.Children.toArray(children);
+      const tabIcons = screens.map((screen, index) => {
+        if (screen.props && screen.props.options && typeof screen.props.options.tabBarIcon === 'function') {
+          return React.createElement('div', { key: index }, screen.props.options.tabBarIcon({ focused: false }));
+        }
+        return null;
+      }).filter(Boolean);
+      
+      return React.createElement(View, {}, [
+        ...React.Children.toArray(children),
+        ...tabIcons
+      ]);
+    },
     Screen: ({ children, component: Component, options, ...props }) => {
-      // Render the actual component if provided
-      const screenContent = Component ? <Component {...props} /> : children;
-      
-      // Also render the tabBarIcon if it exists in options
-      let tabIcon = null;
-      if (options && typeof options.tabBarIcon === 'function') {
-        // Render with focused=false by default for testing
-        tabIcon = options.tabBarIcon({ focused: false });
-      }
-      
-      return (
-        <>
-          {screenContent}
-          {tabIcon}
-        </>
-      );
+      // Just render the component content, the Navigator handles the icons
+      return Component ? <Component {...props} /> : children;
     },
   }),
 }));
@@ -219,7 +222,7 @@ describe('AppNavigator', () => {
     // Check for tab labels
     expect(getByText('Builds')).toBeTruthy();
     expect(getByText('Gallery')).toBeTruthy();
-    expect(getByText('Settings')).toBeTruthy();
+    expect(getByText('Profile')).toBeTruthy();
 
     // Check for tab icons (these would be rendered by Ionicons mock)
     expect(getByTestId('icon-list-outline')).toBeTruthy(); // Builds tab icon
@@ -325,7 +328,7 @@ describe('AppNavigator', () => {
       
       // All tab labels should be rendered
       expect(getByText('Gallery')).toBeTruthy();
-      expect(getByText('Settings')).toBeTruthy();
+      expect(getByText('Profile')).toBeTruthy();
     });
   });
 

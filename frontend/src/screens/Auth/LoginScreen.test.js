@@ -377,7 +377,10 @@ describe('LoginScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'wrongpassword');
-      fireEvent.press(loginButton);
+      
+      await act(async () => {
+        fireEvent.press(loginButton);
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith(errorMessage, 'error');
@@ -414,9 +417,11 @@ describe('LoginScreen', () => {
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
       
-      expect(() => {
-        fireEvent.press(loginButton);
-      }).not.toThrow();
+      await act(async () => {
+        expect(() => {
+          fireEvent.press(loginButton);
+        }).not.toThrow();
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalled();
@@ -549,7 +554,10 @@ describe('LoginScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(loginButton);
+      
+      await act(async () => {
+        fireEvent.press(loginButton);
+      });
 
       await waitFor(() => {
         expect(mockLogin).toHaveBeenCalled();
@@ -575,12 +583,18 @@ describe('LoginScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(loginButton);
+      
+      await act(async () => {
+        fireEvent.press(loginButton);
+      });
 
       expect(mockLogin).toHaveBeenCalled();
       expect(mockShowToast).not.toHaveBeenCalled();
 
-      resolveLogin();
+      await act(async () => {
+        resolveLogin();
+      });
+      
       await waitFor(() => {
         expect(mockShowToast).not.toHaveBeenCalled();
       });
@@ -607,7 +621,6 @@ describe('LoginScreen', () => {
   });
 
   describe('Loading State', () => {
-  describe('Loading State', () => {
     it('should show loading state when login is in progress', async () => {
       let resolveLogin;
       const loginPromise = new Promise((resolve) => {
@@ -624,7 +637,10 @@ describe('LoginScreen', () => {
       fireEvent.changeText(passwordInput, 'password123');
 
       const loginButton = component.getByTestId('auth-button');
-      fireEvent.press(loginButton);
+      
+      await act(async () => {
+        fireEvent.press(loginButton);
+      });
 
       await waitFor(() => {
         expect(mockLogin).toHaveBeenCalledWith('test@example.com', 'password123');
@@ -634,7 +650,9 @@ describe('LoginScreen', () => {
       const buttonAfterPress = component.getByTestId('auth-button');
       expect(buttonAfterPress.props.disabled).toBe(true);
 
-      resolveLogin();
+      await act(async () => {
+        resolveLogin();
+      });
       
       await waitFor(() => {
         expect(buttonAfterPress.props.disabled).toBe(false);
@@ -652,7 +670,10 @@ describe('LoginScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(loginButton);
+      
+      await act(async () => {
+        fireEvent.press(loginButton);
+      });
 
       await waitFor(() => {
         expect(mockLogin).toHaveBeenCalled();
@@ -674,7 +695,10 @@ describe('LoginScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(loginButton);
+      
+      await act(async () => {
+        fireEvent.press(loginButton);
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith('Login failed', 'error');
@@ -697,19 +721,18 @@ describe('LoginScreen', () => {
     });
   });
 
-    it('should not show loading state when validation fails', async () => {
-      const { getByTestId, queryByTestId } = render(
-        <LoginScreen navigation={mockNavigation} />
-      );
+  it('should not show loading state when validation fails', async () => {
+    const { getByTestId, queryByTestId } = render(
+      <LoginScreen navigation={mockNavigation} />
+    );
 
-      const loginButton = getByTestId('auth-button');
+    const loginButton = getByTestId('auth-button');
 
-      fireEvent.press(loginButton);
+    fireEvent.press(loginButton);
 
-      // Should not show loading since validation failed
-      expect(queryByTestId('auth-button-loading')).toBeNull();
-      expect(loginButton.props.disabled).toBe(false);
-      expect(mockLogin).not.toHaveBeenCalled();
-    });
+    // Should not show loading since validation failed
+    expect(queryByTestId('auth-button-loading')).toBeNull();
+    expect(loginButton.props.disabled).toBe(false);
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 });

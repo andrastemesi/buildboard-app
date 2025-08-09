@@ -12,6 +12,7 @@ import { PlatesModule } from './plates/plates.module';
 import { StabilizersModule } from './stabilizers/stabilizers.module';
 import { SwitchesModule } from './switches/switches.module';
 import { KeycapsModule } from './keycaps/keycaps.module';
+import { VendorsModule } from './vendors/vendors.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
@@ -53,7 +54,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     PlatesModule, 
     StabilizersModule, 
     SwitchesModule, 
-    KeycapsModule
+    KeycapsModule,
+    VendorsModule
   ],
   controllers: [AppController],
   providers: [
