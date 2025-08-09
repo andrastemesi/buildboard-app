@@ -172,7 +172,7 @@ describe('GalleryScreen', () => {
       
       expect(getByText('Keebs Gallery')).toBeTruthy();
       expect(getByTestId('activity-indicator')).toBeTruthy();
-      expect(queryByText('The Gallery is Empty')).toBeNull();
+      expect(queryByText('Where did all the keebs go?🤔')).toBeNull();
     });
 
     it('shows disabled sort chip during loading', () => {
@@ -193,8 +193,8 @@ describe('GalleryScreen', () => {
       });
       
       expect(getByText('Keebs Gallery')).toBeTruthy();
-      expect(getByText('The Gallery is Empty')).toBeTruthy();
-      expect(getByText('Be the first to share a build!')).toBeTruthy();
+      expect(getByText('Where did all the keebs go?🤔')).toBeTruthy();
+      expect(getByText('Pull down to refresh and discover some amazing builds!')).toBeTruthy();
     });
 
     it('shows sort and filter chips even when empty', () => {
@@ -742,13 +742,13 @@ describe('GalleryScreen', () => {
     it('renders header and empty state', () => {
       const { getByText } = renderWithContext(GalleryScreen, { galleryBuilds: [] });
       expect(getByText('Keebs Gallery')).toBeTruthy();
-      expect(getByText('The Gallery is Empty')).toBeTruthy();
-      expect(getByText('Be the first to share a build!')).toBeTruthy();
+      expect(getByText('Where did all the keebs go?🤔')).toBeTruthy();
+      expect(getByText('Pull down to refresh and discover some amazing builds!')).toBeTruthy();
     });
 
     it('shows empty state without navigation', () => {
       const { getByText, navigation } = renderWithContext(GalleryScreen, { galleryBuilds: [] });
-      expect(getByText('Be the first to share a build!')).toBeTruthy();
+      expect(getByText('Pull down to refresh and discover some amazing builds!')).toBeTruthy();
       expect(navigation.navigate).not.toHaveBeenCalled();
     });
 
@@ -774,7 +774,7 @@ describe('GalleryScreen', () => {
 
     it('renders FlatList with empty data', () => {
       const { getByText } = renderWithContext(GalleryScreen, { galleryBuilds: [] });
-      expect(getByText('The Gallery is Empty')).toBeTruthy();
+      expect(getByText('Where did all the keebs go?🤔')).toBeTruthy();
     });
 
     it('shows singular build count when there is exactly one build', () => {

@@ -43,6 +43,13 @@ export function BuildLogProvider({ children }) {
     // Use cursor-based pagination for all sorting types
     const cursor = loadMore ? galleryPagination.cursor : null;
     
+    // Smart limit calculation: if current gallery has odd number of builds, fetch 11 to make it even
+    // For initial load and refresh, use 10. For load more, adjust based on current count.
+    let limit = 10;
+    if (loadMore && galleryBuilds.length % 2 === 1) {
+      limit = 11; // Fetch one extra to make total even
+    }
+    
     if (loadMore) {
       setLoadingMore(true);
     } else if (isRefresh) {
@@ -52,7 +59,7 @@ export function BuildLogProvider({ children }) {
     }
     
     try {
-      const response = await getGalleryBuilds(sort, 10, cursor);
+      const response = await getGalleryBuilds(sort, limit, cursor);
       const { builds, pagination } = response.data;
       
       if (loadMore) {
@@ -175,45 +182,22 @@ export function BuildLogProvider({ children }) {
     }
   };
 
-  const toggleReport = async (buildId) => {
-    const updateBuildReport = (builds, buildId, isReporting) => {
-      return builds.map(build => {
-        if (build.id === buildId) {
-          return {
-            ...build,
-            isReportedByUser: isReporting,
-          };
-        }
-        return build;
-      });
-    };
-
-    // Find current report status
-    const currentBuild = galleryBuilds.find(build => build.id === buildId) || buildLogs.find(build => build.id === buildId);
-    const wasReported = currentBuild?.isReportedByUser || false;
-    const isReporting = !wasReported;
-
-    // Optimistic update
-    setGalleryBuilds(prev => updateBuildReport(prev, buildId, isReporting));
-    setBuildLogs(prev => updateBuildReport(prev, buildId, isReporting));
-
+  const reportBuild = async (buildId) => {
     try {
       const result = await reportAPI.toggleReport(buildId);
-      // If the API response doesn't match our optimistic update, correct it
-      if (result.reported !== isReporting) {
-        setGalleryBuilds(prev => updateBuildReport(prev, buildId, result.reported));
-        setBuildLogs(prev => updateBuildReport(prev, buildId, result.reported));
-      }
+      
+      // Remove the reported build from gallery (user will never see it again)
+      setGalleryBuilds(prev => prev.filter(build => build.id !== buildId));
+      setBuildLogs(prev => prev.filter(build => build.id !== buildId));
 
       // Show success toast
-      showToast(result.reported ? 'Build reported' : 'Report removed', 'success');
+      showToast('Build reported successfully', 'success');
+      return true;
     } catch (error) {
-      // Rollback optimistic update on error
-      setGalleryBuilds(prev => updateBuildReport(prev, buildId, wasReported));
-      setBuildLogs(prev => updateBuildReport(prev, buildId, wasReported));
-      
       // Handle error messages
-      if (error.response?.status === 400 && error.response?.data?.message?.includes('your own build')) {
+      if (error.response?.status === 400 && error.response?.data?.message?.includes('already reported')) {
+        showToast('You have already reported this build', 'error');
+      } else if (error.response?.status === 400 && error.response?.data?.message?.includes('your own build')) {
         showToast('You cannot report your own build', 'error');
       } else if (error.response?.status === 404) {
         showToast('Build no longer available', 'error');
@@ -224,6 +208,37 @@ export function BuildLogProvider({ children }) {
       } else {
         showToast('Unable to report build, please try again', 'error');
       }
+      return false;
+    }
+  };
+
+  const reportUser = async (userId) => {
+    try {
+      const result = await reportAPI.reportUser(userId);
+      
+      // Remove ALL builds from this user from gallery and buildLogs
+      setGalleryBuilds(prev => prev.filter(build => build.userId !== userId));
+      setBuildLogs(prev => prev.filter(build => build.userId !== userId));
+
+      // Show success toast
+      showToast('User reported successfully', 'success');
+      return true;
+    } catch (error) {
+      // Handle error messages
+      if (error.response?.status === 400 && error.response?.data?.message?.includes('already reported')) {
+        showToast('You have already reported this user', 'error');
+      } else if (error.response?.status === 400 && error.response?.data?.message?.includes('yourself')) {
+        showToast('You cannot report yourself', 'error');
+      } else if (error.response?.status === 404) {
+        showToast('User no longer available', 'error');
+      } else if (error.response?.status === 429) {
+        showToast('Please wait before reporting again', 'error');
+      } else if (error.request) {
+        showToast('No internet connection, please try again', 'error');
+      } else {
+        showToast('Unable to report user, please try again', 'error');
+      }
+      return false;
     }
   };
 
@@ -275,7 +290,8 @@ export function BuildLogProvider({ children }) {
         editBuildLog,
         deleteBuildLog,
         toggleVote,
-        toggleReport,
+        reportBuild,
+        reportUser,
         updateUserProfile,
       }}
     >

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -125,5 +125,45 @@ export class UsersService {
     });
 
     return updatedUser;
+  }
+
+  async reportUser(reportedUserId: number, reporterId: number) {
+    // Check if reported user exists
+    const reportedUser = await this.prisma.user.findUnique({
+      where: { id: reportedUserId },
+    });
+
+    if (!reportedUser) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Prevent users from reporting themselves
+    if (reportedUserId === reporterId) {
+      throw new BadRequestException('You cannot report yourself');
+    }
+
+    // Check if user already reported this user
+    const existingReport = await this.prisma.userReport.findUnique({
+      where: {
+        userId_reportedUserId: {
+          userId: reporterId,
+          reportedUserId,
+        },
+      },
+    });
+
+    if (existingReport) {
+      // User already reported this user
+      throw new BadRequestException('You have already reported this user');
+    }
+
+    // Add the report
+    await this.prisma.userReport.create({
+      data: {
+        userId: reporterId,
+        reportedUserId,
+      },
+    });
+    return { reported: true, message: 'User reported successfully' };
   }
 }

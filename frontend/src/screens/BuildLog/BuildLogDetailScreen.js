@@ -12,7 +12,7 @@ import UserChip from '../../components/Shared/UserChip';
 import { getUserBadges } from '../../utils/userBadges';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
-  const { buildLogs, galleryBuilds, loading, deleteBuildLog, toggleVote, toggleReport } = useBuildLogs();
+  const { buildLogs, galleryBuilds, loading, deleteBuildLog, toggleVote, reportBuild, reportUser } = useBuildLogs();
   const { showToast } = useToast();
   const { user } = useAuth();
   const { buildId } = route.params;
@@ -25,6 +25,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showReportConfirm, setShowReportConfirm] = useState(false);
   const [showUserModal, setShowUserModal] = useState(false);
+  const [showUserReportConfirm, setShowUserReportConfirm] = useState(false);
   const [showImageViewer, setShowImageViewer] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
@@ -54,11 +55,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
             activeOpacity={0.7}
             testID="report-build-button"
           >
-            <Ionicons 
-              name={build.isReportedByUser ? "flag" : "flag-outline"} 
-              size={24} 
-              color={build.isReportedByUser ? colors.error : colors.textPrimary} 
-            />
+            <Text style={styles.reportButtonText}>Report</Text>
           </TouchableOpacity>
         ),
       });
@@ -114,7 +111,25 @@ export default function BuildLogDetailScreen({ route, navigation }) {
 
   const confirmReport = async () => {
     setShowReportConfirm(false);
-    await toggleReport(buildId);
+    const success = await reportBuild(buildId);
+    if (success) {
+      // Navigate back since the build is now hidden from the user
+      if (navigation.canGoBack()) {
+        navigation.goBack();
+      }
+    }
+  };
+
+  const confirmUserReport = async () => {
+    setShowUserModal(false);
+    setShowUserReportConfirm(false);
+    const success = await reportUser(build.userId);
+    if (success) {
+      // Navigate back since all builds from this user are now hidden
+      if (navigation.canGoBack()) {
+        navigation.goBack();
+      }
+    }
   };
 
   const openImageViewer = (index) => {
@@ -352,17 +367,28 @@ export default function BuildLogDetailScreen({ route, navigation }) {
 
       <CustomModal
         visible={showReportConfirm}
-        title={build?.isReportedByUser ? "Remove Report" : "Report Build"}
-        message={
-          build?.isReportedByUser 
-            ? `Are you sure you want to remove your report for "${build?.name}"?`
-            : `Are you sure you want to report "${build?.name}" as inappropriate?`
-        }
-        confirmText={build?.isReportedByUser ? "Remove" : "Report"}
+        title="Report Build"
+        message={`Are you sure you want to report "${build?.name}" as inappropriate? You will not see this build again.`}
+        confirmText="Report"
         cancelText="Cancel"
-        destructive={!build?.isReportedByUser}
+        destructive={true}
         onConfirm={confirmReport}
         onCancel={() => setShowReportConfirm(false)}
+      />
+
+      <CustomModal
+        visible={showUserReportConfirm}
+        title="Report User"
+        message={`Are you sure you want to report ${build?.user?.username}? You will not see any builds from this user again.`}
+        confirmText="Report"
+        cancelText="Cancel"
+        destructive={true}
+        animationType="none"
+        onConfirm={confirmUserReport}
+        onCancel={() => {
+          setShowUserModal(false);
+          setShowUserReportConfirm(false);
+        }}
       />
       
       {/* User Profile Modal */}
@@ -370,7 +396,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         <Modal
           visible={showUserModal}
           transparent
-          animationType="fade"
+          animationType="none"
           onRequestClose={() => setShowUserModal(false)}
         >
           <View style={styles.userModalOverlay}>
@@ -380,6 +406,19 @@ export default function BuildLogDetailScreen({ route, navigation }) {
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
             >
+              {/* Report Button - Top Right - Only show if not own build */}
+              {!isOwnBuild && (
+                <TouchableOpacity 
+                  style={styles.userModalReportButton}
+                  onPress={() => {
+                    setShowUserReportConfirm(true);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.userModalReportText}>Report</Text>
+                </TouchableOpacity>
+              )}
+
               <View style={styles.userModalContent}>
                 {/* 1. Username Section */}
                 <View style={styles.userModalUsernameSection}>
@@ -489,8 +528,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerButton: {
-    padding: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
     marginRight: spacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportButtonText: {
+    ...typography.body,
+    color: colors.error,
+    fontWeight: '600',
+    marginTop: 2,
   },
   scrollView: {
     flex: 1,
@@ -553,7 +601,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.xs,
   },
   ownerRow: {
     marginTop: spacing.xs,
@@ -851,6 +898,7 @@ const styles = StyleSheet.create({
   userModalContent: {
     width: '100%',
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
   },
   userModalOverlay: {
     flex: 1,
@@ -936,6 +984,19 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '600',
     fontFamily: 'monospace',
+  },
+  userModalReportButton: {
+    position: 'absolute',
+    right: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  userModalReportText: {
+    ...typography.body,
+    color: colors.error,
+    fontWeight: '600',
+    marginTop: 3,
   },
   userModalSeparator: {
     height: 1,

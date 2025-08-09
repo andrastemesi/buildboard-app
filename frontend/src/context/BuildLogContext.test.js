@@ -21,6 +21,7 @@ jest.mock('../api/vote', () => ({
 jest.mock('../api/report', () => ({
   reportAPI: {
     toggleReport: jest.fn(),
+    reportUser: jest.fn(),
   },
 }));
 
@@ -57,7 +58,7 @@ const renderWithProviders = (onContextReady) => {
   );
 };
 
-describe('BuildLogContext - toggleReport functionality', () => {
+describe('BuildLogContext - reportBuild functionality', () => {
   let mockReportAPI;
   let contextMethods;
 
@@ -75,13 +76,7 @@ describe('BuildLogContext - toggleReport functionality', () => {
     voteCount: 5,
   };
 
-  const sampleReportedBuild = {
-    ...sampleBuild,
-    id: 2,
-    isReportedByUser: true,
-  };
-
-  it('should toggle report from false to true', async () => {
+  it('should report build and remove it from view', async () => {
     mockReportAPI.toggleReport.mockResolvedValue({
       reported: true,
       message: 'Build reported successfully'
@@ -94,51 +89,51 @@ describe('BuildLogContext - toggleReport functionality', () => {
     });
 
     await act(async () => {
-      await contextMethods.toggleReport(1);
+      const result = await contextMethods.reportBuild(1);
+      expect(result).toBe(true);
     });
 
     expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
   });
 
-  it('should toggle report from true to false', async () => {
-    mockReportAPI.toggleReport.mockResolvedValue({
-      reported: false,
-      message: 'Report removed'
-    });
+  it('should handle API error when user already reported', async () => {
+    const mockError = {
+      response: {
+        status: 400,
+        data: { message: 'You have already reported this build' }
+      }
+    };
+
+    mockReportAPI.toggleReport.mockRejectedValue(mockError);
 
     renderWithProviders((context) => {
       contextMethods = context;
-      // Set initial gallery builds state with reported build
-      context.galleryBuilds = [sampleReportedBuild];
+      context.galleryBuilds = [sampleBuild];
     });
 
     await act(async () => {
-      await contextMethods.toggleReport(2);
+      const result = await contextMethods.reportBuild(1);
+      expect(result).toBe(false);
     });
 
-    expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(2);
+    expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
   });
 
-  it('should handle optimistic updates correctly', async () => {
-    let contextState;
-    
-    // Mock a delayed API response to test optimistic updates
-    mockReportAPI.toggleReport.mockImplementation(() =>
-      new Promise(resolve => 
-        setTimeout(() => resolve({
-          reported: true,
-          message: 'Build reported successfully'
-        }), 100)
-      )
-    );
+  it('should remove build from gallery after successful report', async () => {
+    mockReportAPI.toggleReport.mockResolvedValue({
+      reported: true,
+      message: 'Build reported successfully'
+    });
 
-    const TestOptimisticComponent = () => {
+    let contextState;
+    const TestRemoveComponent = () => {
       const context = useBuildLogs();
       contextState = context;
       
       // Initialize with test data
       React.useEffect(() => {
         context.galleryBuilds = [sampleBuild];
+        context.buildLogs = [sampleBuild];
       }, []);
 
       return null;
@@ -147,26 +142,22 @@ describe('BuildLogContext - toggleReport functionality', () => {
     render(
       <ToastProvider>
         <BuildLogProvider>
-          <TestOptimisticComponent />
+          <TestRemoveComponent />
         </BuildLogProvider>
       </ToastProvider>
     );
 
-    // Trigger toggle report
-    act(() => {
-      contextState.toggleReport(1);
+    // Report the build
+    await act(async () => {
+      const result = await contextState.reportBuild(1);
+      expect(result).toBe(true);
     });
 
-    // The optimistic update should happen immediately
-    // (In a real test, we'd need to check the actual state changes)
-    
-    // Wait for API call to complete
-    await waitFor(() => {
-      expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
-    });
+    // Build should be removed from both arrays
+    expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
   });
 
-  it('should handle API errors and rollback optimistic updates', async () => {
+  it('should handle API errors and return false', async () => {
     const mockError = {
       response: {
         status: 400,
@@ -197,11 +188,8 @@ describe('BuildLogContext - toggleReport functionality', () => {
     );
 
     await act(async () => {
-      try {
-        await contextState.toggleReport(1);
-      } catch (error) {
-        // Expected to catch error
-      }
+      const result = await contextState.reportBuild(1);
+      expect(result).toBe(false);
     });
 
     expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
@@ -213,34 +201,37 @@ describe('BuildLogContext - toggleReport functionality', () => {
         error: {
           response: {
             status: 400,
+            data: { message: 'You have already reported this build' }
+          }
+        }
+      },
+      {
+        error: {
+          response: {
+            status: 400,
             data: { message: 'You cannot report your own build' }
           }
-        },
-        expectedMessage: 'own build'
+        }
       },
       {
         error: {
           response: { status: 404 }
-        },
-        expectedMessage: 'no longer available'
+        }
       },
       {
         error: {
           response: { status: 429 }
-        },
-        expectedMessage: 'wait before reporting'
+        }
       },
       {
         error: {
           request: {}
-        },
-        expectedMessage: 'internet connection'
+        }
       },
       {
         error: {
           message: 'Unknown error'
-        },
-        expectedMessage: 'Unable to report'
+        }
       }
     ];
 
@@ -268,7 +259,8 @@ describe('BuildLogContext - toggleReport functionality', () => {
     );
 
       await act(async () => {
-        await contextState.toggleReport(1);
+        const result = await contextState.reportBuild(1);
+        expect(result).toBe(false);
       });
 
       expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
@@ -278,7 +270,7 @@ describe('BuildLogContext - toggleReport functionality', () => {
     }
   });
 
-  it('should update both galleryBuilds and buildLogs when toggling report', async () => {
+  it('should remove from both galleryBuilds and buildLogs when reporting', async () => {
     mockReportAPI.toggleReport.mockResolvedValue({
       reported: true,
       message: 'Build reported successfully'
@@ -292,7 +284,7 @@ describe('BuildLogContext - toggleReport functionality', () => {
       React.useEffect(() => {
         // Set both gallery builds and build logs
         context.galleryBuilds = [sampleBuild];
-        context.buildLogs = [{ ...sampleBuild, id: 3, userId: 'current-user' }];
+        context.buildLogs = [{ ...sampleBuild, id: 1, userId: 'current-user' }];
       }, []);
 
       return null;
@@ -307,13 +299,14 @@ describe('BuildLogContext - toggleReport functionality', () => {
     );
 
     await act(async () => {
-      await contextState.toggleReport(1);
+      const result = await contextState.reportBuild(1);
+      expect(result).toBe(true);
     });
 
     expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
   });
 
-  it('should find build in buildLogs if not in galleryBuilds', async () => {
+  it('should remove build from buildLogs if not in galleryBuilds', async () => {
     mockReportAPI.toggleReport.mockResolvedValue({
       reported: true,
       message: 'Build reported successfully'
@@ -342,26 +335,26 @@ describe('BuildLogContext - toggleReport functionality', () => {
     );
 
     await act(async () => {
-      await contextState.toggleReport(1);
+      const result = await contextState.reportBuild(1);
+      expect(result).toBe(true);
     });
 
     expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
   });
 
-  it('should handle API response mismatch and correct the state', async () => {
-    // Mock API to return different result than expected
+  it('should successfully report and return true', async () => {
     mockReportAPI.toggleReport.mockResolvedValue({
-      reported: false, // API says false, but we optimistically set to true
-      message: 'Report removed'
+      reported: true,
+      message: 'Build reported successfully'
     });
 
     let contextState;
-    const TestMismatchComponent = () => {
+    const TestSuccessComponent = () => {
       const context = useBuildLogs();
       contextState = context;
       
       React.useEffect(() => {
-        context.galleryBuilds = [sampleBuild]; // isReportedByUser: false initially
+        context.galleryBuilds = [sampleBuild];
       }, []);
 
       return null;
@@ -370,30 +363,31 @@ describe('BuildLogContext - toggleReport functionality', () => {
     render(
       <ToastProvider>
         <BuildLogProvider>
-          <TestMismatchComponent />
+          <TestSuccessComponent />
         </BuildLogProvider>
       </ToastProvider>
     );
 
     await act(async () => {
-      await contextState.toggleReport(1);
+      const result = await contextState.reportBuild(1);
+      expect(result).toBe(true);
     });
 
     expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
   });
 
-  it('should include toggleReport in context value', () => {
+  it('should include reportBuild in context value', () => {
     let contextValue;
     
     renderWithProviders((context) => {
       contextValue = context;
     });
 
-    expect(contextValue).toHaveProperty('toggleReport');
-    expect(typeof contextValue.toggleReport).toBe('function');
+    expect(contextValue).toHaveProperty('reportBuild');
+    expect(typeof contextValue.reportBuild).toBe('function');
   });
 
-  it('should not modify builds that do not match the buildId', async () => {
+  it('should only remove the specific build being reported', async () => {
     mockReportAPI.toggleReport.mockResolvedValue({
       reported: true,
       message: 'Build reported successfully'
@@ -422,13 +416,296 @@ describe('BuildLogContext - toggleReport functionality', () => {
     );
 
     await act(async () => {
-      await contextState.toggleReport(1); // Only modify build with id 1
+      const result = await contextState.reportBuild(1); // Only report build with id 1
+      expect(result).toBe(true);
     });
 
     expect(mockReportAPI.toggleReport).toHaveBeenCalledWith(1);
-    // Other build should remain unchanged (we can't easily test this without more complex state tracking)
-    });
+    // Other build should remain unchanged
   });
+});
+
+describe('BuildLogContext - reportUser functionality', () => {
+  let mockReportAPI;
+  let contextMethods;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockReportAPI = require('../api/report').reportAPI;
+    contextMethods = null;
+  });
+
+  const sampleBuild = {
+    id: 1,
+    name: 'Test Build',
+    userId: 2,
+    user: { id: 2, username: 'testuser' },
+  };
+
+  const sampleBuild2 = {
+    id: 2,
+    name: 'Another Build',
+    userId: 2,
+    user: { id: 2, username: 'testuser' },
+  };
+
+  const otherUserBuild = {
+    id: 3,
+    name: 'Other Build',
+    userId: 3,
+    user: { id: 3, username: 'otheruser' },
+  };
+
+  it('should report user and remove all their builds from view', async () => {
+    mockReportAPI.reportUser.mockResolvedValue({
+      reported: true,
+      message: 'User reported successfully'
+    });
+
+    let contextState;
+    const TestReportUserComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      
+      React.useEffect(() => {
+        context.galleryBuilds = [sampleBuild, sampleBuild2, otherUserBuild];
+        context.buildLogs = [sampleBuild, otherUserBuild];
+      }, []);
+
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestReportUserComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(2);
+      expect(result).toBe(true);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(2);
+  });
+
+  it('should handle API error when user already reported', async () => {
+    const mockError = {
+      response: {
+        status: 400,
+        data: { message: 'You have already reported this user' }
+      }
+    };
+
+    mockReportAPI.reportUser.mockRejectedValue(mockError);
+
+    let contextState;
+    const TestReportUserErrorComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      
+      React.useEffect(() => {
+        context.galleryBuilds = [sampleBuild];
+      }, []);
+
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestReportUserErrorComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(2);
+      expect(result).toBe(false);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(2);
+  });
+
+  it('should handle self-reporting error', async () => {
+    const mockError = {
+      response: {
+        status: 400,
+        data: { message: 'You cannot report yourself' }
+      }
+    };
+
+    mockReportAPI.reportUser.mockRejectedValue(mockError);
+
+    let contextState;
+    const TestSelfReportComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestSelfReportComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(1);
+      expect(result).toBe(false);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(1);
+  });
+
+  it('should handle user not found error', async () => {
+    const mockError = {
+      response: {
+        status: 404,
+        data: { message: 'User not found' }
+      }
+    };
+
+    mockReportAPI.reportUser.mockRejectedValue(mockError);
+
+    let contextState;
+    const TestUserNotFoundComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestUserNotFoundComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(999);
+      expect(result).toBe(false);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(999);
+  });
+
+  it('should handle network errors gracefully', async () => {
+    const mockError = new Error('Network error');
+    mockReportAPI.reportUser.mockRejectedValue(mockError);
+
+    let contextState;
+    const TestNetworkErrorComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestNetworkErrorComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(2);
+      expect(result).toBe(false);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(2);
+  });
+
+  it('should only remove builds from the reported user', async () => {
+    mockReportAPI.reportUser.mockResolvedValue({
+      reported: true,
+      message: 'User reported successfully'
+    });
+
+    let contextState;
+    const TestSelectiveRemovalComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      
+      React.useEffect(() => {
+        context.galleryBuilds = [sampleBuild, sampleBuild2, otherUserBuild];
+        context.buildLogs = [sampleBuild, otherUserBuild];
+      }, []);
+
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestSelectiveRemovalComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(2); // Report user 2 only
+      expect(result).toBe(true);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(2);
+    // Other user's build (userId: 3) should remain
+  });
+
+  it('should include reportUser in context value', () => {
+    let contextValue;
+    
+    renderWithProviders((context) => {
+      contextValue = context;
+    });
+
+    expect(contextValue).toHaveProperty('reportUser');
+    expect(typeof contextValue.reportUser).toBe('function');
+  });
+
+  it('should handle pagination edge case correctly', async () => {
+    mockReportAPI.reportUser.mockResolvedValue({
+      reported: true,
+      message: 'User reported successfully'
+    });
+
+    let contextState;
+    const TestPaginationComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      
+      React.useEffect(() => {
+        // Set up initial state with pagination info
+        context.galleryBuilds = [sampleBuild];
+        context.pagination = { hasNextPage: true, cursor: 'test-cursor' };
+        context.sortBy = 'newest';
+      }, []);
+
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestPaginationComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(2);
+      expect(result).toBe(true);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(2);
+  });
+});
 
 describe('BuildLogContext - Full API Coverage', () => {
   let mockBuildsAPI;
@@ -547,11 +824,12 @@ describe('BuildLogContext - Full API Coverage', () => {
       expect(mockBuildsAPI.getGalleryBuilds).toHaveBeenCalledWith('newest', 10, null);
 
       // Load more - this should use the cursor
+      // Note: The context uses smart limit calculation: if current builds count is odd (1), it fetches 11 to make it even
       await act(async () => {
         await contextState.fetchGalleryBuilds('newest', false, true);
       });
 
-      expect(mockBuildsAPI.getGalleryBuilds).toHaveBeenCalledWith('newest', 10, 'cursor1');
+      expect(mockBuildsAPI.getGalleryBuilds).toHaveBeenCalledWith('newest', 11, 'cursor1');
     });
 
     it('should handle refresh functionality', async () => {

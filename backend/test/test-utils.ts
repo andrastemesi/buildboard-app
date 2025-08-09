@@ -9,6 +9,7 @@ export class TestDatabaseUtils {
    */
   async cleanUserData() {
     await this.prisma.$transaction([
+      this.prisma.userReport.deleteMany(),
       this.prisma.report.deleteMany(),
       this.prisma.vote.deleteMany(),
       this.prisma.build.deleteMany(),
@@ -21,6 +22,7 @@ export class TestDatabaseUtils {
    */
   async cleanAllData() {
     await this.prisma.$transaction([
+      this.prisma.userReport.deleteMany(),
       this.prisma.report.deleteMany(),
       this.prisma.vote.deleteMany(),
       this.prisma.build.deleteMany(),

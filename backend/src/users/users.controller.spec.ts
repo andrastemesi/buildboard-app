@@ -5,13 +5,14 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateMarketingDto } from './dto/update-marketing.dto';
-import { NotFoundException, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { NotFoundException, ConflictException, UnauthorizedException, BadRequestException } from '@nestjs/common';
 
 const mockUsersService = {
   getProfile: jest.fn(),
   updateProfile: jest.fn(),
   changePassword: jest.fn(),
   updateMarketing: jest.fn(),
+  reportUser: jest.fn(),
 };
 
 const mockJwtAuthGuard = {
@@ -303,6 +304,76 @@ describe('UsersController', () => {
 
       await expect(controller.updateMarketing(mockRequest, updateMarketingDto)).rejects.toThrow(NotFoundException);
       expect(usersService.updateMarketing).toHaveBeenCalledWith(userId, updateMarketingDto);
+    });
+  });
+
+  describe('reportUser', () => {
+    it('should report a user successfully', async () => {
+      const reporterId = 1;
+      const reportedUserId = 2;
+      const mockRequest = { user: { userId: reporterId } };
+      const expectedResponse = { reported: true, message: 'User reported successfully' };
+
+      mockUsersService.reportUser.mockResolvedValue(expectedResponse);
+
+      const result = await controller.reportUser(reportedUserId.toString(), mockRequest);
+
+      expect(result).toEqual(expectedResponse);
+      expect(usersService.reportUser).toHaveBeenCalledWith(reportedUserId, reporterId);
+    });
+
+    it('should handle invalid user ID format', async () => {
+      const reporterId = 1;
+      const mockRequest = { user: { userId: reporterId } };
+
+      await expect(controller.reportUser('invalid-id', mockRequest)).rejects.toThrow(BadRequestException);
+      expect(usersService.reportUser).not.toHaveBeenCalled();
+    });
+
+    it('should handle NotFoundException when reported user does not exist', async () => {
+      const reporterId = 1;
+      const reportedUserId = 999;
+      const mockRequest = { user: { userId: reporterId } };
+
+      mockUsersService.reportUser.mockRejectedValue(new NotFoundException('User not found'));
+
+      await expect(controller.reportUser(reportedUserId.toString(), mockRequest)).rejects.toThrow(NotFoundException);
+      expect(usersService.reportUser).toHaveBeenCalledWith(reportedUserId, reporterId);
+    });
+
+    it('should handle BadRequestException when user tries to report themselves', async () => {
+      const userId = 1;
+      const mockRequest = { user: { userId } };
+
+      mockUsersService.reportUser.mockRejectedValue(new BadRequestException('You cannot report yourself'));
+
+      await expect(controller.reportUser(userId.toString(), mockRequest)).rejects.toThrow(BadRequestException);
+      expect(usersService.reportUser).toHaveBeenCalledWith(userId, userId);
+    });
+
+    it('should handle BadRequestException when user already reported', async () => {
+      const reporterId = 1;
+      const reportedUserId = 2;
+      const mockRequest = { user: { userId: reporterId } };
+
+      mockUsersService.reportUser.mockRejectedValue(new BadRequestException('You have already reported this user'));
+
+      await expect(controller.reportUser(reportedUserId.toString(), mockRequest)).rejects.toThrow(BadRequestException);
+      expect(usersService.reportUser).toHaveBeenCalledWith(reportedUserId, reporterId);
+    });
+
+    it('should parse numeric user ID correctly', async () => {
+      const reporterId = 1;
+      const reportedUserId = 123;
+      const mockRequest = { user: { userId: reporterId } };
+      const expectedResponse = { reported: true, message: 'User reported successfully' };
+
+      mockUsersService.reportUser.mockResolvedValue(expectedResponse);
+
+      const result = await controller.reportUser('123', mockRequest);
+
+      expect(result).toEqual(expectedResponse);
+      expect(usersService.reportUser).toHaveBeenCalledWith(123, reporterId);
     });
   });
 

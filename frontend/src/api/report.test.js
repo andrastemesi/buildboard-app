@@ -221,6 +221,145 @@ describe('reportAPI', () => {
     });
   });
 
+  describe('reportUser', () => {
+    it('should make POST request to correct endpoint', async () => {
+      const mockResponse = {
+        data: {
+          reported: true,
+          message: 'User reported successfully'
+        }
+      };
+
+      apiClient.post.mockResolvedValue(mockResponse);
+
+      const result = await reportAPI.reportUser(123);
+
+      expect(apiClient.post).toHaveBeenCalledWith('/users/123/report');
+      expect(result).toEqual(mockResponse.data);
+    });
+
+    it('should handle successful user report', async () => {
+      const mockResponse = {
+        data: {
+          reported: true,
+          message: 'User reported successfully'
+        }
+      };
+
+      apiClient.post.mockResolvedValue(mockResponse);
+
+      const result = await reportAPI.reportUser(456);
+
+      expect(apiClient.post).toHaveBeenCalledWith('/users/456/report');
+      expect(result.reported).toBe(true);
+      expect(result.message).toBe('User reported successfully');
+    });
+
+    it('should handle string userId parameters', async () => {
+      const mockResponse = {
+        data: {
+          reported: true,
+          message: 'User reported successfully'
+        }
+      };
+
+      apiClient.post.mockResolvedValue(mockResponse);
+
+      const result = await reportAPI.reportUser('user-id');
+
+      expect(apiClient.post).toHaveBeenCalledWith('/users/user-id/report');
+      expect(result).toEqual(mockResponse.data);
+    });
+
+    it('should throw error when API call fails', async () => {
+      const mockError = new Error('Network error');
+      apiClient.post.mockRejectedValue(mockError);
+
+      await expect(reportAPI.reportUser(123)).rejects.toThrow('Network error');
+      expect(apiClient.post).toHaveBeenCalledWith('/users/123/report');
+    });
+
+    it('should handle self-reporting errors', async () => {
+      const mockError = {
+        response: {
+          status: 400,
+          data: {
+            message: 'You cannot report yourself'
+          }
+        }
+      };
+
+      apiClient.post.mockRejectedValue(mockError);
+
+      await expect(reportAPI.reportUser(123)).rejects.toMatchObject(mockError);
+      expect(apiClient.post).toHaveBeenCalledWith('/users/123/report');
+    });
+
+    it('should handle duplicate report errors', async () => {
+      const mockError = {
+        response: {
+          status: 400,
+          data: {
+            message: 'You have already reported this user'
+          }
+        }
+      };
+
+      apiClient.post.mockRejectedValue(mockError);
+
+      await expect(reportAPI.reportUser(456)).rejects.toMatchObject(mockError);
+      expect(apiClient.post).toHaveBeenCalledWith('/users/456/report');
+    });
+
+    it('should handle user not found errors', async () => {
+      const mockError = {
+        response: {
+          status: 404,
+          data: {
+            message: 'User not found'
+          }
+        }
+      };
+
+      apiClient.post.mockRejectedValue(mockError);
+
+      await expect(reportAPI.reportUser(999)).rejects.toMatchObject(mockError);
+      expect(apiClient.post).toHaveBeenCalledWith('/users/999/report');
+    });
+
+    it('should handle authentication errors', async () => {
+      const mockError = {
+        response: {
+          status: 401,
+          data: {
+            message: 'Unauthorized'
+          }
+        }
+      };
+
+      apiClient.post.mockRejectedValue(mockError);
+
+      await expect(reportAPI.reportUser(123)).rejects.toMatchObject(mockError);
+      expect(apiClient.post).toHaveBeenCalledWith('/users/123/report');
+    });
+
+    it('should handle invalid user ID format errors', async () => {
+      const mockError = {
+        response: {
+          status: 400,
+          data: {
+            message: 'Invalid user ID format'
+          }
+        }
+      };
+
+      apiClient.post.mockRejectedValue(mockError);
+
+      await expect(reportAPI.reportUser('invalid-id')).rejects.toMatchObject(mockError);
+      expect(apiClient.post).toHaveBeenCalledWith('/users/invalid-id/report');
+    });
+  });
+
   describe('API structure', () => {
     it('should export reportAPI as default', () => {
       const defaultExport = require('./report').default;
@@ -232,9 +371,9 @@ describe('reportAPI', () => {
       expect(typeof reportAPI.toggleReport).toBe('function');
     });
 
-    it('should not have other methods', () => {
-      const methods = Object.keys(reportAPI);
-      expect(methods).toEqual(['toggleReport']);
+    it('should have all expected methods', () => {
+      const methods = Object.keys(reportAPI).sort();
+      expect(methods).toEqual(['reportUser', 'toggleReport']);
     });
   });
 }); 

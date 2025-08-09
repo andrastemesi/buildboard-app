@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -205,9 +205,9 @@ export default function GalleryScreen({ navigation }) {
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
-        <Text style={styles.emptyTitle}>The Gallery is Empty</Text>
+        <Text style={styles.emptyTitle}>Where did all the keebs go?🤔</Text>
         <Text style={styles.emptySubtitle}>
-          Be the first to share a build!
+          Pull down to refresh and discover some amazing builds!
         </Text>
       </LinearGradient>
     </View>
@@ -310,7 +310,21 @@ export default function GalleryScreen({ navigation }) {
 
         <View style={styles.listWrapper}>
           {galleryBuilds.length === 0 ? (
-            <EmptyState />
+            <ScrollView
+              style={styles.emptyScrollView}
+              contentContainerStyle={styles.emptyScrollContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor={colors.primary}
+                  colors={[colors.primary]}
+                />
+              }
+              showsVerticalScrollIndicator={false}
+            >
+              <EmptyState />
+            </ScrollView>
           ) : (
             <FlatList
               data={galleryBuilds}
@@ -515,6 +529,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 9,
   },
+  emptyScrollView: {
+    flex: 1,
+  },
+  emptyScrollContent: {
+    flex: 1,
+    justifyContent: 'center',
+  },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
@@ -522,22 +543,30 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   emptyGradient: {
-    padding: spacing.xl,
-    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
     alignItems: 'center',
     width: '100%',
+    borderWidth: 2,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 8,
   },
   emptyTitle: {
     ...typography.h2,
     color: colors.textPrimary,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
     textAlign: 'center',
+    fontWeight: '700',
   },
   emptySubtitle: {
     ...typography.body,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: spacing.xl,
+    marginBottom: spacing.md,
     lineHeight: 24,
   },
   addFirstBuildButton: {

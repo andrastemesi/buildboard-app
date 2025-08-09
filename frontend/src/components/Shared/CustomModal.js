@@ -3,12 +3,12 @@ import { Modal, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 
-export default function CustomModal({ visible, title, message, confirmText, cancelText, onConfirm, onCancel, destructive, onlyConfirm }) {
+export default function CustomModal({ visible, title, message, confirmText, cancelText, onConfirm, onCancel, destructive, onlyConfirm, animationType = "fade" }) {
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType={animationType}
       onRequestClose={onCancel}
     >
       <View style={styles.overlay}>
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     marginBottom: spacing.xl,
-    textAlign: 'center',
+    textAlign: 'justify',
   },
   buttonRow: {
     flexDirection: 'row',

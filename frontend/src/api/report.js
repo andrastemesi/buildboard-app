@@ -9,6 +9,15 @@ export const reportAPI = {
       throw error;
     }
   },
+
+  reportUser: async (userId) => {
+    try {
+      const response = await apiClient.post(`/users/${userId}/report`);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
 };
 
 export default reportAPI; 

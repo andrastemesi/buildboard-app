@@ -187,6 +187,31 @@ export class BuildsService {
   async findAllPublic(userId?: number, sortBy: string = 'newest', limit: number = 10, cursor?: string) {
     let whereClause: any = {};
     
+    // Filter out builds that have been reported by the current user
+    // AND filter out builds from users that have been reported by the current user
+    if (userId) {
+      whereClause = {
+        AND: [
+          {
+            reports: {
+              none: {
+                userId: userId,
+              },
+            },
+          },
+          {
+            user: {
+              reportedBy: {
+                none: {
+                  userId: userId,
+                },
+              },
+            },
+          },
+        ],
+      };
+    }
+    
     // Add time filter for trending (last 3 days)
     if (sortBy === 'trending') {
       const threeDaysAgo = new Date();
@@ -435,7 +460,7 @@ export class BuildsService {
     });
 
     if (existingReport) {
-      // Remove the report (toggle off)
+      // Remove existing report
       await this.prisma.report.delete({
         where: {
           userId_buildId: {
@@ -446,7 +471,7 @@ export class BuildsService {
       });
       return { reported: false, message: 'Report removed successfully' };
     } else {
-      // Add the report (toggle on)
+      // Add the report
       await this.prisma.report.create({
         data: {
           userId,

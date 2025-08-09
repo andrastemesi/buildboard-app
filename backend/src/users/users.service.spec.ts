@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from './users.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsernameGeneratorService } from '../utils/username-generator.service';
-import { NotFoundException, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { NotFoundException, ConflictException, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateMarketingDto } from './dto/update-marketing.dto';
@@ -14,6 +14,10 @@ const mockPrismaService = {
   user: {
     findUnique: jest.fn(),
     update: jest.fn(),
+  },
+  userReport: {
+    findUnique: jest.fn(),
+    create: jest.fn(),
   },
 };
 
@@ -412,6 +416,135 @@ describe('UsersService', () => {
 
       await expect(service.updateMarketing(userId, updateMarketingDto)).rejects.toThrow(NotFoundException);
       expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reportUser', () => {
+    const reporterId = 1;
+    const reportedUserId = 2;
+    const reportedUser = {
+      id: 2,
+      email: 'reported@example.com',
+      username: 'reporteduser',
+    };
+
+    it('should report a user successfully', async () => {
+      const expectedResponse = { reported: true, message: 'User reported successfully' };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(reportedUser);
+      mockPrismaService.userReport.findUnique.mockResolvedValue(null);
+      mockPrismaService.userReport.create.mockResolvedValue({
+        id: 1,
+        userId: reporterId,
+        reportedUserId,
+        createdAt: new Date(),
+      });
+
+      const result = await service.reportUser(reportedUserId, reporterId);
+
+      expect(result).toEqual(expectedResponse);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: reportedUserId },
+      });
+      expect(prisma.userReport.findUnique).toHaveBeenCalledWith({
+        where: {
+          userId_reportedUserId: {
+            userId: reporterId,
+            reportedUserId,
+          },
+        },
+      });
+      expect(prisma.userReport.create).toHaveBeenCalledWith({
+        data: {
+          userId: reporterId,
+          reportedUserId,
+        },
+      });
+    });
+
+    it('should throw NotFoundException if reported user does not exist', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.reportUser(reportedUserId, reporterId)).rejects.toThrow(NotFoundException);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: reportedUserId },
+      });
+      expect(prisma.userReport.findUnique).not.toHaveBeenCalled();
+      expect(prisma.userReport.create).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException if user tries to report themselves', async () => {
+      const selfReportUserId = 1;
+      const selfUser = {
+        id: 1,
+        email: 'self@example.com',
+        username: 'selfuser',
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(selfUser);
+
+      await expect(service.reportUser(selfReportUserId, selfReportUserId)).rejects.toThrow(BadRequestException);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: selfReportUserId },
+      });
+      expect(prisma.userReport.findUnique).not.toHaveBeenCalled();
+      expect(prisma.userReport.create).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException if user already reported this user', async () => {
+      const existingReport = {
+        id: 1,
+        userId: reporterId,
+        reportedUserId,
+        createdAt: new Date(),
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(reportedUser);
+      mockPrismaService.userReport.findUnique.mockResolvedValue(existingReport);
+
+      await expect(service.reportUser(reportedUserId, reporterId)).rejects.toThrow(BadRequestException);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: reportedUserId },
+      });
+      expect(prisma.userReport.findUnique).toHaveBeenCalledWith({
+        where: {
+          userId_reportedUserId: {
+            userId: reporterId,
+            reportedUserId,
+          },
+        },
+      });
+      expect(prisma.userReport.create).not.toHaveBeenCalled();
+    });
+
+    it('should handle database errors gracefully', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(reportedUser);
+      mockPrismaService.userReport.findUnique.mockResolvedValue(null);
+      mockPrismaService.userReport.create.mockRejectedValue(new Error('Database error'));
+
+      await expect(service.reportUser(reportedUserId, reporterId)).rejects.toThrow('Database error');
+      expect(prisma.userReport.create).toHaveBeenCalledWith({
+        data: {
+          userId: reporterId,
+          reportedUserId,
+        },
+      });
+    });
+
+    it('should validate user IDs are different', async () => {
+      const sameUserId = 5;
+      const sameUser = {
+        id: 5,
+        email: 'same@example.com',
+        username: 'sameuser',
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(sameUser);
+
+      await expect(service.reportUser(sameUserId, sameUserId)).rejects.toThrow(BadRequestException);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: sameUserId },
+      });
     });
   });
 });

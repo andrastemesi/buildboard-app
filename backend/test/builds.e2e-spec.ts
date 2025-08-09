@@ -47,6 +47,7 @@ describe('Builds E2E', () => {
 
   beforeEach(async () => {
     // Only clean build-related data, preserve users
+    await prisma.userReport.deleteMany({});
     await prisma.report.deleteMany({});
     await prisma.vote.deleteMany({});
     await prisma.build.deleteMany({});

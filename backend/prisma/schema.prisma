@@ -27,6 +27,8 @@ model User {
   builds         Build[]
   votes          Vote[]
   reports        Report[]
+  userReports    UserReport[] @relation("Reporter")
+  reportedBy     UserReport[] @relation("ReportedUser")
 }
 
 // --- Component Catalog Models ---
@@ -157,4 +159,19 @@ model Report {
   
   // Unique constraint to prevent duplicate reports from same user
   @@unique([userId, buildId])
+}
+
+model UserReport {
+  id               Int      @id @default(autoincrement())
+  createdAt        DateTime @default(now())
+  
+  // Relations
+  reporter         User     @relation("Reporter", fields: [userId], references: [id], onDelete: Cascade)
+  userId           Int
+  
+  reportedUser     User     @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reportedUserId   Int
+  
+  // Unique constraint to prevent duplicate reports from same user
+  @@unique([userId, reportedUserId])
 }

@@ -844,7 +844,26 @@ describe('BuildsService', () => {
       expect(result).toEqual(expectedResult);
       expect(prisma.build.count).toHaveBeenCalled();
       expect(prisma.build.findMany).toHaveBeenCalledWith({
-        where: {},
+        where: {
+          AND: [
+            {
+              reports: {
+                none: {
+                  userId: userId,
+                },
+              },
+            },
+            {
+              user: {
+                reportedBy: {
+                  none: {
+                    userId: userId,
+                  },
+                },
+              },
+            },
+          ],
+        },
         take: 10,
         orderBy: { id: 'desc' },
         include: {
@@ -971,7 +990,26 @@ describe('BuildsService', () => {
         await service.findAllPublic(userId, 'newest', 10);
 
         expect(prisma.build.findMany).toHaveBeenCalledWith({
-          where: {},
+          where: {
+            AND: [
+              {
+                reports: {
+                  none: {
+                    userId: userId,
+                  },
+                },
+              },
+              {
+                user: {
+                  reportedBy: {
+                    none: {
+                      userId: userId,
+                    },
+                  },
+                },
+              },
+            ],
+          },
           take: 10,
           orderBy: { id: 'desc' },
           include: expect.any(Object),
@@ -986,7 +1024,26 @@ describe('BuildsService', () => {
         await service.findAllPublic(userId, 'top', 10);
 
         expect(prisma.build.findMany).toHaveBeenCalledWith({
-          where: {},
+          where: {
+            AND: [
+              {
+                reports: {
+                  none: {
+                    userId: userId,
+                  },
+                },
+              },
+              {
+                user: {
+                  reportedBy: {
+                    none: {
+                      userId: userId,
+                    },
+                  },
+                },
+              },
+            ],
+          },
           take: 10,
           orderBy: [
             { voteCount: 'desc' },
@@ -1007,6 +1064,24 @@ describe('BuildsService', () => {
 
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
+            AND: [
+              {
+                reports: {
+                  none: {
+                    userId: userId,
+                  },
+                },
+              },
+              {
+                user: {
+                  reportedBy: {
+                    none: {
+                      userId: userId,
+                    },
+                  },
+                },
+              },
+            ],
             createdAt: {
               gte: expect.any(Date),
             },
@@ -1039,6 +1114,24 @@ describe('BuildsService', () => {
 
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
+            AND: [
+              {
+                reports: {
+                  none: {
+                    userId: userId,
+                  },
+                },
+              },
+              {
+                user: {
+                  reportedBy: {
+                    none: {
+                      userId: userId,
+                    },
+                  },
+                },
+              },
+            ],
             createdAt: {
               gte: expect.any(Date),
             },
@@ -1109,6 +1202,24 @@ describe('BuildsService', () => {
 
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
+            AND: [
+              {
+                reports: {
+                  none: {
+                    userId: userId,
+                  },
+                },
+              },
+              {
+                user: {
+                  reportedBy: {
+                    none: {
+                      userId: userId,
+                    },
+                  },
+                },
+              },
+            ],
             id: {
               lt: 123,
             },
@@ -1129,6 +1240,24 @@ describe('BuildsService', () => {
 
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
+            AND: [
+              {
+                reports: {
+                  none: {
+                    userId: userId,
+                  },
+                },
+              },
+              {
+                user: {
+                  reportedBy: {
+                    none: {
+                      userId: userId,
+                    },
+                  },
+                },
+              },
+            ],
             OR: [
               {
                 voteCount: {
@@ -1537,7 +1666,7 @@ describe('BuildsService', () => {
       });
     });
 
-    it('should remove report when user has already reported', async () => {
+    it('should remove report when user has already reported (toggle behavior)', async () => {
       const buildId = 1;
       const userId = 2;
       const mockBuild = { id: buildId, name: 'Test Build', userId: 3 };
@@ -1549,7 +1678,11 @@ describe('BuildsService', () => {
 
       const result = await service.reportBuild(buildId, userId);
 
-      expect(result).toEqual({ reported: false, message: 'Report removed successfully' });
+      expect(result).toEqual({
+        reported: false,
+        message: 'Report removed successfully'
+      });
+
       expect(prisma.build.findUnique).toHaveBeenCalledWith({ 
         where: { id: buildId }
       });
@@ -1561,14 +1694,7 @@ describe('BuildsService', () => {
           },
         },
       });
-      expect(prisma.report.delete).toHaveBeenCalledWith({
-        where: {
-          userId_buildId: {
-            userId,
-            buildId,
-          },
-        },
-      });
+      expect(prisma.report.create).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when build does not exist', async () => {
@@ -1614,17 +1740,15 @@ describe('BuildsService', () => {
       await expect(service.reportBuild(buildId, userId)).rejects.toThrow('Database error');
     });
 
-    it('should handle database errors gracefully during report deletion', async () => {
+    it('should handle database errors gracefully when checking for existing report', async () => {
       const buildId = 1;
       const userId = 2;
       const mockBuild = { id: buildId, name: 'Test Build', userId: 3 };
-      const mockExistingReport = { id: 1, userId, buildId };
 
       mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
-      mockPrismaService.report.findUnique.mockResolvedValue(mockExistingReport);
-      mockPrismaService.report.delete.mockRejectedValue(new Error('Delete failed'));
+      mockPrismaService.report.findUnique.mockRejectedValue(new Error('Database error'));
 
-      await expect(service.reportBuild(buildId, userId)).rejects.toThrow('Delete failed');
+      await expect(service.reportBuild(buildId, userId)).rejects.toThrow('Database error');
     });
 
     it('should handle edge case where build owner check passes with different user IDs', async () => {

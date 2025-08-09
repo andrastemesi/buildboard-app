@@ -623,4 +623,146 @@ describe('Users Settings (e2e)', () => {
         .expect(201);
     });
   });
+
+  describe('/users/:id/report (POST)', () => {
+    let reportingUser: any;
+    let reportingUserToken: string;
+    let targetUser: any;
+
+    beforeEach(async () => {
+      // Create reporting user
+      const reportingUserData = TestDataGenerator.createUniqueTestUser({
+        email: `reporter-${Date.now()}@example.com`
+      });
+      reportingUser = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(reportingUserData)
+        .expect(201);
+
+      const loginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(reportingUserData)
+        .expect(201);
+      reportingUserToken = loginResponse.body.access_token;
+
+      // Create target user to report
+      const targetUserData = TestDataGenerator.createUniqueTestUser({
+        email: `target-${Date.now()}@example.com`
+      });
+      targetUser = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(targetUserData)
+        .expect(201);
+    });
+
+    it('should successfully report another user', async () => {
+      const response = await request(app.getHttpServer())
+        .post(`/users/${targetUser.body.id}/report`)
+        .set('Authorization', `Bearer ${reportingUserToken}`)
+        .expect(201);
+
+      expect(response.body).toEqual({
+        reported: true,
+        message: 'User reported successfully'
+      });
+
+      // Verify report was created in database
+      const userReport = await prisma.userReport.findFirst({
+        where: {
+          userId: reportingUser.body.id,
+          reportedUserId: targetUser.body.id,
+        },
+      });
+      expect(userReport).toBeTruthy();
+    });
+
+    it('should prevent reporting the same user twice', async () => {
+      // Create initial report
+      await prisma.userReport.create({
+        data: {
+          userId: reportingUser.body.id,
+          reportedUserId: targetUser.body.id,
+        },
+      });
+
+      const response = await request(app.getHttpServer())
+        .post(`/users/${targetUser.body.id}/report`)
+        .set('Authorization', `Bearer ${reportingUserToken}`)
+        .expect(400);
+
+      expect(response.body.message).toContain('You have already reported this user');
+    });
+
+    it('should prevent users from reporting themselves', async () => {
+      const response = await request(app.getHttpServer())
+        .post(`/users/${reportingUser.body.id}/report`)
+        .set('Authorization', `Bearer ${reportingUserToken}`)
+        .expect(400);
+
+      expect(response.body.message).toContain('You cannot report yourself');
+    });
+
+    it('should return 404 when reporting non-existent user', async () => {
+      await request(app.getHttpServer())
+        .post('/users/999999/report')
+        .set('Authorization', `Bearer ${reportingUserToken}`)
+        .expect(404);
+    });
+
+    it('should require authentication', async () => {
+      await request(app.getHttpServer())
+        .post(`/users/${targetUser.body.id}/report`)
+        .expect(401);
+    });
+
+    it('should handle invalid user ID format', async () => {
+      await request(app.getHttpServer())
+        .post('/users/invalid-id/report')
+        .set('Authorization', `Bearer ${reportingUserToken}`)
+        .expect(400);
+    });
+
+    it('should filter builds from reported users in gallery', async () => {
+      // Create builds for both users
+      const reportingUserBuild = await prisma.build.create({
+        data: {
+          name: 'Reporting User Build',
+          userId: reportingUser.body.id,
+        },
+      });
+
+      const targetUserBuild = await prisma.build.create({
+        data: {
+          name: 'Target User Build',
+          userId: targetUser.body.id,
+        },
+      });
+
+      // Get gallery before reporting - should see both builds
+      const galleryBeforeResponse = await request(app.getHttpServer())
+        .get('/builds/gallery')
+        .set('Authorization', `Bearer ${reportingUserToken}`)
+        .expect(200);
+
+      const buildIdsBefore = galleryBeforeResponse.body.builds.map((b: any) => b.id);
+      expect(buildIdsBefore).toContain(reportingUserBuild.id);
+      expect(buildIdsBefore).toContain(targetUserBuild.id);
+
+      // Report the target user
+      await request(app.getHttpServer())
+        .post(`/users/${targetUser.body.id}/report`)
+        .set('Authorization', `Bearer ${reportingUserToken}`)
+        .expect(201);
+
+      // Get gallery after reporting - should only see own build
+      const galleryAfterResponse = await request(app.getHttpServer())
+        .get('/builds/gallery')
+        .set('Authorization', `Bearer ${reportingUserToken}`)
+        .expect(200);
+
+      const buildIdsAfter = galleryAfterResponse.body.builds.map((b: any) => b.id);
+      expect(buildIdsAfter).toContain(reportingUserBuild.id);
+      expect(buildIdsAfter).not.toContain(targetUserBuild.id);
+    });
+  });
 });

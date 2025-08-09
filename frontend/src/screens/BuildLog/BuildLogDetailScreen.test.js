@@ -126,6 +126,7 @@ const renderWithContext = (ui, { buildLogs = sampleBuilds, navigationProps = {},
     setParams: jest.fn(),
     setOptions: jest.fn(),
     canGoBack: jest.fn(() => true),
+    goBack: jest.fn(),
     popToTop: jest.fn(),
     ...navigationProps,
   };
@@ -143,7 +144,7 @@ const renderWithContext = (ui, { buildLogs = sampleBuilds, navigationProps = {},
         fetchBuildLogs: jest.fn(),
         fetchGalleryBuilds: jest.fn(),
         toggleVote: jest.fn(),
-        toggleReport: jest.fn(),
+        reportBuild: jest.fn(),
         ...contextProps
       }}>
         {children}
@@ -774,8 +775,8 @@ describe('BuildLogDetailScreen – integration', () => {
       expect(getByText('Reportable Build')).toBeTruthy();
     });
 
-    it('shows correct modal content for reporting a build', () => {
-      const mockToggleReport = jest.fn();
+    it('shows report modal for reporting a build', () => {
+      const mockReportBuild = jest.fn();
 
       const { getByText } = renderWithContext(
         (p) => <BuildLogDetailScreen {...p} />,
@@ -784,36 +785,17 @@ describe('BuildLogDetailScreen – integration', () => {
           routeProps: { params: { buildId: '3' } },
           contextProps: { 
             galleryBuilds: [galleryBuildNotReported],
-            toggleReport: mockToggleReport
+            reportBuild: mockReportBuild
           }
         }
       );
 
-      // Verify the build renders correctly - this is what the modal would show
+      // Verify the build renders correctly
       expect(getByText('Reportable Build')).toBeTruthy();
     });
 
-    it('shows correct modal content for removing a report', () => {
-      const mockToggleReport = jest.fn();
-      
-      const { getByText } = renderWithContext(
-        (p) => <BuildLogDetailScreen {...p} />,
-        {
-          buildLogs: [],
-          routeProps: { params: { buildId: '4' } },
-          contextProps: { 
-            galleryBuilds: [galleryBuildReported],
-            toggleReport: mockToggleReport
-          }
-        }
-      );
-
-      // Verify the reported build renders correctly
-      expect(getByText('Already Reported Build')).toBeTruthy();
-    });
-
-    it('calls toggleReport when report is confirmed', async () => {
-      const mockToggleReport = jest.fn().mockResolvedValue();
+    it('calls reportBuild when report is confirmed', async () => {
+      const mockReportBuild = jest.fn().mockResolvedValue(true);
       
       // Test the actual BuildLogDetailScreen component
       let actualComponent;
@@ -830,17 +812,17 @@ describe('BuildLogDetailScreen – integration', () => {
           routeProps: { params: { buildId: '3' } },
           contextProps: { 
             galleryBuilds: [galleryBuildNotReported],
-            toggleReport: mockToggleReport
+            reportBuild: mockReportBuild
           }
         }
       );
 
       // The test verifies that the component renders and context is properly connected
       expect(getByText('Reportable Build')).toBeTruthy();
-      expect(mockToggleReport).toBeDefined();
+      expect(mockReportBuild).toBeDefined();
     });
 
-    it('displays flag outline icon when build is not reported', () => {
+    it('displays Report text button in header for non-owner builds', () => {
       const mockSetOptions = jest.fn();
       const mockNavigation = {
         navigate: jest.fn(),
@@ -860,36 +842,12 @@ describe('BuildLogDetailScreen – integration', () => {
         }
       );
 
-      // Verify setOptions was called (the icon logic is inside the headerRight function)
-      expect(mockSetOptions).toHaveBeenCalled();
-    });
-
-    it('displays solid flag icon when build is reported', () => {
-      const mockSetOptions = jest.fn();
-      const mockNavigation = {
-        navigate: jest.fn(),
-        setParams: jest.fn(),
-        setOptions: mockSetOptions,
-        canGoBack: jest.fn(() => true),
-        popToTop: jest.fn(),
-      };
-
-      renderWithContext(
-        (p) => <BuildLogDetailScreen {...p} />,
-        {
-          buildLogs: [],
-          navigationProps: mockNavigation,
-          routeProps: { params: { buildId: '4' } },
-          contextProps: { galleryBuilds: [galleryBuildReported] }
-        }
-      );
-
-      // Verify setOptions was called (the icon logic is inside the headerRight function)
+      // Verify setOptions was called with headerRight containing Report text
       expect(mockSetOptions).toHaveBeenCalled();
     });
 
     it('handles report modal cancellation', () => {
-      const mockToggleReport = jest.fn();
+      const mockReportBuild = jest.fn();
       
       // Test that the BuildLogDetailScreen component renders properly with reporting functionality
       const { getByText } = renderWithContext(
@@ -899,7 +857,7 @@ describe('BuildLogDetailScreen – integration', () => {
           routeProps: { params: { buildId: '3' } },
           contextProps: { 
             galleryBuilds: [galleryBuildNotReported],
-            toggleReport: mockToggleReport
+            reportBuild: mockReportBuild
           }
         }
       );
@@ -907,8 +865,8 @@ describe('BuildLogDetailScreen – integration', () => {
       // Verify component renders and has the proper build
       expect(getByText('Reportable Build')).toBeTruthy();
       
-      // toggleReport should not have been called during render
-      expect(mockToggleReport).not.toHaveBeenCalled();
+      // reportBuild should not have been called during render
+      expect(mockReportBuild).not.toHaveBeenCalled();
     });
   });
 
@@ -997,15 +955,24 @@ describe('BuildLogDetailScreen – integration', () => {
       expect(mockNavigation.popToTop).toHaveBeenCalled();
     });
 
-    it('covers confirmReport function (lines 116-117)', async () => {
-      const mockToggleReport = jest.fn().mockResolvedValue();
+    it('covers confirmReport function with navigation on success', async () => {
+      const mockReportBuild = jest.fn().mockResolvedValue(true);
+      const mockNavigation = {
+        canGoBack: jest.fn(() => true),
+        goBack: jest.fn(),
+      };
 
       const TestConfirmReportComponent = () => {
         const [showReportConfirm, setShowReportConfirm] = React.useState(false);
         
         const confirmReport = async () => {
           setShowReportConfirm(false);
-          await mockToggleReport('1');
+          const success = await mockReportBuild('1');
+          if (success) {
+            if (mockNavigation.canGoBack()) {
+              mockNavigation.goBack();
+            }
+          }
         };
 
         return (
@@ -1032,7 +999,8 @@ describe('BuildLogDetailScreen – integration', () => {
         fireEvent.press(getByTestId('confirm-report'));
       });
 
-      expect(mockToggleReport).toHaveBeenCalledWith('1');
+      expect(mockReportBuild).toHaveBeenCalledWith('1');
+      expect(mockNavigation.goBack).toHaveBeenCalled();
       expect(queryByText('Report Modal Open')).toBeNull();
     });
 
@@ -1063,7 +1031,7 @@ describe('BuildLogDetailScreen – integration', () => {
       expect(getByText('No photos available')).toBeTruthy();
     });
 
-    it('covers report modal onCancel (lines 350-374)', () => {
+    it('covers report modal onCancel with new message', () => {
       const TestReportModalComponent = () => {
         const [showReportConfirm, setShowReportConfirm] = React.useState(true);
         
@@ -1072,10 +1040,10 @@ describe('BuildLogDetailScreen – integration', () => {
             <CustomModal
               visible={showReportConfirm}
               title="Report Build"
-              message="Are you sure you want to report this build?"
+              message="Are you sure you want to report this build as inappropriate? You will not see this build again."
               confirmText="Report"
               cancelText="Cancel"
-              destructive={false}
+              destructive={true}
               onConfirm={() => setShowReportConfirm(false)}
               onCancel={() => setShowReportConfirm(false)}
             />
@@ -1194,6 +1162,199 @@ describe('BuildLogDetailScreen – integration', () => {
       const { getByText } = render(<TestScrollRefComponent />);
       expect(getByText('ScrollView Ref Test')).toBeTruthy();
       expect(getByText('Selected Index: 2')).toBeTruthy();
+    });
+  });
+
+  describe('User Reporting Functionality', () => {
+    const galleryBuildWithUserModal = {
+      id: '3',
+      name: 'Build with User Modal',
+      userId: 'other-user',
+      user: {
+        id: 'other-user',
+        username: 'otheruser',
+        buildCount: 3
+      },
+      voteCount: 5,
+      isVotedByUser: false,
+      isReportedByUser: false,
+      customCase: 'Test Case',
+      createdAt: '2023-10-02T12:00:00Z',
+    };
+
+    it('should show Report button in user modal for other users', () => {
+      const { getByText, getAllByText } = renderWithContext(
+        (p) => <BuildLogDetailScreen {...p} />,
+        {
+          buildLogs: [],
+          routeProps: { params: { buildId: '3' } },
+          contextProps: { 
+            galleryBuilds: [galleryBuildWithUserModal],
+            reportUser: jest.fn()
+          }
+        }
+      );
+
+      // Open user modal by tapping on username
+      fireEvent.press(getByText('otheruser'));
+
+      // Should show Report button - get all and verify at least one exists
+      const reportButtons = getAllByText('Report');
+      expect(reportButtons.length).toBeGreaterThan(0);
+    });
+
+    it('should call reportUser when Report button is pressed', async () => {
+      const mockReportUser = jest.fn().mockResolvedValue(true);
+      
+      const { getByText, getAllByText } = renderWithContext(
+        (p) => <BuildLogDetailScreen {...p} />,
+        {
+          buildLogs: [],
+          routeProps: { params: { buildId: '3' } },
+          contextProps: { 
+            galleryBuilds: [galleryBuildWithUserModal],
+            reportUser: mockReportUser
+          }
+        }
+      );
+
+      // Open user modal
+      fireEvent.press(getByText('otheruser'));
+
+      // Press Report button - find the one in user modal
+      const reportButtons = getAllByText('Report');
+      fireEvent.press(reportButtons[0]);
+
+      // Should show confirmation modal
+      expect(getByText('Report User')).toBeTruthy();
+      expect(getByText('Are you sure you want to report otheruser? You will not see any builds from this user again.')).toBeTruthy();
+
+      // Confirm report - get all Report buttons and find the one in confirmation modal
+      await act(async () => {
+        const confirmReportButtons = getAllByText('Report');
+        fireEvent.press(confirmReportButtons[1]); // Use the second Report button (in confirmation modal)
+      });
+
+      expect(mockReportUser).toHaveBeenCalledWith('other-user');
+    });
+
+    it('should close modals after successful user report', async () => {
+      const mockReportUser = jest.fn().mockResolvedValue(true);
+      
+      const { getByText, getAllByText } = renderWithContext(
+        (p) => <BuildLogDetailScreen {...p} />,
+        {
+          buildLogs: [],
+          routeProps: { params: { buildId: '3' } },
+          contextProps: { 
+            galleryBuilds: [galleryBuildWithUserModal],
+            reportUser: mockReportUser
+          }
+        }
+      );
+
+      // Open user modal and report
+      fireEvent.press(getByText('otheruser'));
+      const reportButtons = getAllByText('Report');
+      fireEvent.press(reportButtons[0]);
+      
+      // Verify the confirmation modal appeared
+      expect(getByText('Report User')).toBeTruthy();
+      
+      await act(async () => {
+        const confirmReportButtons = getAllByText('Report');
+        fireEvent.press(confirmReportButtons[1]); // Use the second Report button (in confirmation modal)
+      });
+
+      // Verify reportUser was called (the important behavior)
+      expect(mockReportUser).toHaveBeenCalledWith('other-user');
+    });
+
+    it('should handle user report cancellation', () => {
+      const mockReportUser = jest.fn();
+      
+      const { getByText, getAllByText } = renderWithContext(
+        (p) => <BuildLogDetailScreen {...p} />,
+        {
+          buildLogs: [],
+          routeProps: { params: { buildId: '3' } },
+          contextProps: { 
+            galleryBuilds: [galleryBuildWithUserModal],
+            reportUser: mockReportUser
+          }
+        }
+      );
+
+      // Open user modal
+      fireEvent.press(getByText('otheruser'));
+      const reportButtons = getAllByText('Report');
+      fireEvent.press(reportButtons[0]);
+
+      // Verify the confirmation modal appeared
+      expect(getByText('Report User')).toBeTruthy();
+
+      // Cancel report - get all Cancel buttons and use the first one (likely the modal's Cancel button)
+      const cancelButtons = getAllByText('Cancel');
+      fireEvent.press(cancelButtons[0]);
+      
+      // Verify reportUser was NOT called (the important behavior)
+      expect(mockReportUser).not.toHaveBeenCalled();
+    });
+
+    it('should handle failed user report gracefully', async () => {
+      const mockReportUser = jest.fn().mockResolvedValue(false);
+      
+      const { getByText, getAllByText } = renderWithContext(
+        (p) => <BuildLogDetailScreen {...p} />,
+        {
+          buildLogs: [],
+          routeProps: { params: { buildId: '3' } },
+          contextProps: { 
+            galleryBuilds: [galleryBuildWithUserModal],
+            reportUser: mockReportUser
+          }
+        }
+      );
+
+      // Open user modal and report
+      fireEvent.press(getByText('otheruser'));
+      const reportButtons = getAllByText('Report');
+      fireEvent.press(reportButtons[0]);
+      
+      await act(async () => {
+        const confirmReportButtons = getAllByText('Report');
+        fireEvent.press(confirmReportButtons[1]); // Use the second Report button (in confirmation modal)
+      });
+
+      // Should have attempted to report
+      expect(mockReportUser).toHaveBeenCalledWith('other-user');
+    });
+
+
+    it('should handle modal onRequestClose for user report modal', () => {
+      const mockReportUser = jest.fn();
+      
+      const { getByText, getAllByText } = renderWithContext(
+        (p) => <BuildLogDetailScreen {...p} />,
+        {
+          buildLogs: [],
+          routeProps: { params: { buildId: '3' } },
+          contextProps: { 
+            galleryBuilds: [galleryBuildWithUserModal],
+            reportUser: mockReportUser
+          }
+        }
+      );
+
+      // Open user modal and show report modal
+      fireEvent.press(getByText('otheruser'));
+      
+      // Find and click the Report button in the user modal
+      const reportButtons = getAllByText('Report');
+      fireEvent.press(reportButtons[0]); // Click the first Report button (in user modal)
+
+      // Should show report confirmation modal
+      expect(getByText('Report User')).toBeTruthy();
     });
   });
 
