@@ -383,7 +383,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         confirmText="Report"
         cancelText="Cancel"
         destructive={true}
-        animationType="none"
+        animationType="fade"
         onConfirm={confirmUserReport}
         onCancel={() => {
           setShowUserModal(false);
@@ -898,7 +898,7 @@ const styles = StyleSheet.create({
   userModalContent: {
     width: '100%',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
   },
   userModalOverlay: {
     flex: 1,
@@ -987,16 +987,22 @@ const styles = StyleSheet.create({
   },
   userModalReportButton: {
     position: 'absolute',
+    top: spacing.xs,
     right: spacing.xs,
-    paddingHorizontal: spacing.sm,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: colors.error + '20',
+    // paddingVertical: spacing.xs,
+    // paddingHorizontal: spacing.sm,
+    borderRadius: 0,
+    borderWidth: 2,
+    borderColor: colors.error + '80',
   },
   userModalReportText: {
-    ...typography.body,
+    ...typography.bodySmall,
     color: colors.error,
     fontWeight: '600',
-    marginTop: 3,
+    marginLeft: spacing.xs,
   },
   userModalSeparator: {
     height: 1,
