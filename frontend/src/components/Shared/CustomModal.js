@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     marginBottom: spacing.xl,
-    textAlign: 'justify',
+    textAlign: 'center',
   },
   buttonRow: {
     flexDirection: 'row',
