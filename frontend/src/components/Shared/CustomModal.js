@@ -1,9 +1,9 @@
 import React from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Modal, View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 
-export default function CustomModal({ visible, title, message, confirmText, cancelText, onConfirm, onCancel, destructive, onlyConfirm, animationType = "fade" }) {
+export default function CustomModal({ visible, title, message, confirmText, cancelText, onConfirm, onCancel, destructive, onlyConfirm, animationType = "fade", loading = false }) {
   return (
     <Modal
       visible={visible}
@@ -33,14 +33,24 @@ export default function CustomModal({ visible, title, message, confirmText, canc
                 </LinearGradient>
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.confirmButton} onPress={onConfirm} activeOpacity={0.8} testID="modal-confirm-button">
+            <TouchableOpacity 
+              style={[styles.confirmButton, loading && styles.disabledContainer]} 
+              onPress={loading ? null : onConfirm} 
+              activeOpacity={0.8} 
+              disabled={loading}
+              testID="modal-confirm-button"
+            >
               <LinearGradient
-                colors={destructive ? [colors.error, colors.error + '80'] : colors.gradientPrimary}
+                colors={loading ? colors.gradientDisabled : (destructive ? [colors.error, colors.error + '80'] : colors.gradientPrimary)}
                 style={styles.confirmButtonGradient}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                <Text style={styles.confirmButtonText}>{confirmText || 'OK'}</Text>
+                {loading ? (
+                  <ActivityIndicator size="small" color={colors.textPrimary} />
+                ) : (
+                  <Text style={styles.confirmButtonText}>{confirmText || 'OK'}</Text>
+                )}
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -117,5 +127,8 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
+  },
+  disabledContainer: {
+    opacity: 0.7,
   },
 }); 

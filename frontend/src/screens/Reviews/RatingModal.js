@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
+  ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +15,7 @@ import { colors, typography, spacing, borderRadius } from '../../constants/theme
 const RatingModal = ({ visible, onClose, vendor, onSubmitRating, existingRating = 0 }) => {
   const [selectedRating, setSelectedRating] = useState(0);
   const [animatedValue] = useState(new Animated.Value(0));
+  const [submitting, setSubmitting] = useState(false);
 
   React.useEffect(() => {
     if (visible) {
@@ -34,11 +36,16 @@ const RatingModal = ({ visible, onClose, vendor, onSubmitRating, existingRating 
     }
   }, [visible, existingRating]);
 
-  const handleSubmit = () => {
-    // Allow submission of 0 to remove rating, or positive rating to set/update
-    onSubmitRating(selectedRating);
-    setSelectedRating(0);
-    onClose();
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    try {
+      // Allow submission of 0 to remove rating, or positive rating to set/update
+      await onSubmitRating(selectedRating);
+      setSelectedRating(0);
+      onClose();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleClose = () => {
@@ -57,6 +64,7 @@ const RatingModal = ({ visible, onClose, vendor, onSubmitRating, existingRating 
 
   // Determine if submit button should be enabled
   const isSubmitEnabled = () => {
+    if (submitting) return false;
     if (existingRating === 0) {
       // No existing rating: enable only if a rating is selected
       return selectedRating > 0;
@@ -158,21 +166,25 @@ const RatingModal = ({ visible, onClose, vendor, onSubmitRating, existingRating 
               <LinearGradient
                 colors={
                   !isSubmitEnabled()
-                    ? [colors.surfaceTertiary + '60', colors.surface + '60']
-                    : [colors.primary + '20', colors.primary + '40']
+                    ? colors.gradientDisabled
+                    : colors.gradientPrimary
                 }
                 style={styles.submitButtonGradient}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                <Text 
-                  style={[
-                    styles.submitButtonText,
-                    !isSubmitEnabled() && styles.submitButtonTextDisabled
-                  ]}
-                >
-                  Submit
-                </Text>
+                {submitting ? (
+                  <ActivityIndicator size="small" color={colors.textPrimary} />
+                ) : (
+                  <Text 
+                    style={[
+                      styles.submitButtonText,
+                      !isSubmitEnabled() && styles.submitButtonTextDisabled
+                    ]}
+                  >
+                    Submit
+                  </Text>
+                )}
               </LinearGradient>
             </TouchableOpacity>
           </LinearGradient>
@@ -259,25 +271,23 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.primary + '60',
   },
   submitButtonDisabled: {
-    borderColor: colors.border,
+    opacity: 0.7,
   },
   submitButtonGradient: {
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   submitButtonText: {
     ...typography.body,
-    color: colors.primary,
-    fontWeight: '700',
+    color: colors.textPrimary,
+    fontWeight: '600',
   },
   submitButtonTextDisabled: {
-    color: colors.textTertiary,
+    color: colors.textPrimary,
   },
 });
 

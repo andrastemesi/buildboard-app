@@ -28,6 +28,11 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   const [showUserReportConfirm, setShowUserReportConfirm] = useState(false);
   const [showImageViewer, setShowImageViewer] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  
+  // Loading states
+  const [deletingBuild, setDeletingBuild] = useState(false);
+  const [reportingBuild, setReportingBuild] = useState(false);
+  const [reportingUser, setReportingUser] = useState(false);
 
   // Mock images - using the icon.png 5 times
   const buildImages = Array(5).fill(require('../../../assets/icon.png'));
@@ -42,7 +47,32 @@ export default function BuildLogDetailScreen({ route, navigation }) {
       );
       navigation.setParams({ ...route.params, success: undefined });
     }
-  }, [route?.params?.success]);
+    
+    // If coming from edit, clean up the editing steps from navigation stack
+    if (route?.params?.fromEdit) {
+      navigation.setParams({ ...route.params, fromEdit: undefined });
+      // Use a timeout to ensure the navigation completes first
+      setTimeout(() => {
+        const state = navigation.getState();
+        const routes = state.routes;
+        const currentIndex = state.index;
+        
+        // Find the detail screen and editing steps
+        const detailIndex = routes.findIndex(route => route.name === 'BuildLogDetail');
+        if (detailIndex !== -1 && detailIndex < currentIndex) {
+          // Remove the editing steps (Step1, Step2, Step3) from the stack
+          const cleanRoutes = routes.filter((route, index) => {
+            return index <= detailIndex || index === currentIndex;
+          });
+          
+          navigation.reset({
+            index: cleanRoutes.length - 1,
+            routes: cleanRoutes
+          });
+        }
+      }, 100);
+    }
+  }, [route?.params?.success, route?.params?.fromEdit]);
 
   // Set header right button for non-owner builds
   useEffect(() => {
@@ -121,33 +151,48 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   };
 
   const confirmDelete = async () => {
-    await deleteBuildLog(buildId);
-    setShowDeleteConfirm(false);
-    if (navigation.canGoBack()) {
-      navigation.popToTop();
+    setDeletingBuild(true);
+    try {
+      await deleteBuildLog(buildId);
+      setShowDeleteConfirm(false);
+      if (navigation.canGoBack()) {
+        navigation.popToTop();
+      }
+    } finally {
+      setDeletingBuild(false);
     }
   };
 
   const confirmReport = async () => {
-    setShowReportConfirm(false);
-    const success = await reportBuild(buildId);
-    if (success) {
-      // Navigate back since the build is now hidden from the user
-      if (navigation.canGoBack()) {
-        navigation.goBack();
+    setReportingBuild(true);
+    try {
+      const success = await reportBuild(buildId);
+      setShowReportConfirm(false);
+      if (success) {
+        // Navigate back since the build is now hidden from the user
+        if (navigation.canGoBack()) {
+          navigation.goBack();
+        }
       }
+    } finally {
+      setReportingBuild(false);
     }
   };
 
   const confirmUserReport = async () => {
-    setShowUserModal(false);
-    setShowUserReportConfirm(false);
-    const success = await reportUser(build.userId);
-    if (success) {
-      // Navigate back since all builds from this user are now hidden
-      if (navigation.canGoBack()) {
-        navigation.goBack();
+    setReportingUser(true);
+    try {
+      const success = await reportUser(build.userId);
+      setShowUserModal(false);
+      setShowUserReportConfirm(false);
+      if (success) {
+        // Navigate back since all builds from this user are now hidden
+        if (navigation.canGoBack()) {
+          navigation.goBack();
+        }
       }
+    } finally {
+      setReportingUser(false);
     }
   };
 
@@ -421,9 +466,10 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         visible={showDeleteConfirm}
         title="Delete Build"
         message={`Are you sure you want to delete "${build?.name}"? This action cannot be undone.`}
-        confirmText="Delete"
+        confirmText={deletingBuild ? "Deleting..." : "Delete"}
         cancelText="Cancel"
         destructive
+        loading={deletingBuild}
         onConfirm={confirmDelete}
         onCancel={() => setShowDeleteConfirm(false)}
       />
@@ -432,9 +478,10 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         visible={showReportConfirm}
         title="Report Build"
         message={`Are you sure you want to report "${build?.name}" as inappropriate? You will not see this build again.`}
-        confirmText="Report"
+        confirmText={reportingBuild ? "Reporting..." : "Report"}
         cancelText="Cancel"
         destructive={true}
+        loading={reportingBuild}
         onConfirm={confirmReport}
         onCancel={() => setShowReportConfirm(false)}
       />
@@ -443,9 +490,10 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         visible={showUserReportConfirm}
         title="Report User"
         message={`Are you sure you want to report ${build?.user?.username}? You will not see any builds from this user again.`}
-        confirmText="Report"
+        confirmText={reportingUser ? "Reporting..." : "Report"}
         cancelText="Cancel"
         destructive={true}
+        loading={reportingUser}
         animationType="fade"
         onConfirm={confirmUserReport}
         onCancel={() => {

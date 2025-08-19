@@ -397,6 +397,15 @@ export default function BuildLogStep1Screen({ navigation, route }) {
     });
   }, [navigation, editMode]);
 
+  // Close dropdown when navigating away from screen
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', () => {
+      setOpenDropdown(null);
+    });
+
+    return unsubscribe;
+  }, [navigation]);
+
   // Cleanup selected photos on unmount
   useEffect(() => {
     return () => {
@@ -405,6 +414,9 @@ export default function BuildLogStep1Screen({ navigation, route }) {
   }, []);
 
   const handleNext = () => {
+    // Close any open dropdown before navigation
+    setOpenDropdown(null);
+    
     if (!name.trim()) {
       setShowTitleRequired(true);
       return;

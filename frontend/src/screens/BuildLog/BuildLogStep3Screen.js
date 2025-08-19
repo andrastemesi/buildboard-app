@@ -53,6 +53,7 @@ export default function BuildLogStep3Screen({ navigation, route }) {
   );
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
   const [showTagLimitModal, setShowTagLimitModal] = useState(false);
+  const [submittingBuild, setSubmittingBuild] = useState(false);
   
   // Initialize all categories as collapsed except the first one
   const [collapsedCategories, setCollapsedCategories] = useState(() => {
@@ -199,23 +200,34 @@ export default function BuildLogStep3Screen({ navigation, route }) {
   };
 
   const handleSubmit = async () => {
-    // Filter out local file URIs for now - in production you'd upload images to cloud storage first
-    const processedPhotos = (buildData.photos || []).filter(photo => 
-      photo.uri && (photo.uri.startsWith('http://') || photo.uri.startsWith('https://'))
-    );
-    
-    const finalBuildData = {
-      ...buildData,
-      tags: selectedTags,
-      photos: processedPhotos.map(photo => photo.uri), // Convert to URI strings
-    };
+    setSubmittingBuild(true);
+    try {
+      // Filter out local file URIs for now - in production you'd upload images to cloud storage first
+      const processedPhotos = (buildData.photos || []).filter(photo => 
+        photo.uri && (photo.uri.startsWith('http://') || photo.uri.startsWith('https://'))
+      );
+      
+      const finalBuildData = {
+        ...buildData,
+        tags: selectedTags,
+        photos: processedPhotos.map(photo => photo.uri), // Convert to URI strings
+      };
 
-    if (editMode && buildData.id) {
-      await editBuildLog(buildData.id, finalBuildData);
-    } else {
-      await addBuildLog(finalBuildData);
+      if (editMode && buildData.id) {
+        await editBuildLog(buildData.id, finalBuildData);
+        // For edit mode, navigate back to detail and pop the editing steps from stack
+        navigation.navigate('BuildLogDetail', { 
+          buildId: buildData.id, 
+          success: 'updated',
+          fromEdit: true
+        });
+      } else {
+        await addBuildLog(finalBuildData);
+        navigation.navigate('BuildLogList');
+      }
+    } finally {
+      setSubmittingBuild(false);
     }
-    navigation.navigate('BuildLogList');
   };
 
 
@@ -360,19 +372,19 @@ export default function BuildLogStep3Screen({ navigation, route }) {
             </TouchableOpacity>
             
             <TouchableOpacity 
-              style={styles.submitButton}
+              style={[styles.submitButton, submittingBuild && styles.disabledContainer]}
               onPress={handleSubmit}
               activeOpacity={0.8}
-              disabled={loading}
+              disabled={submittingBuild}
               testID="submit-build-button"
             >
               <LinearGradient
-                colors={colors.gradientPrimary}
+                colors={submittingBuild ? colors.gradientDisabled : colors.gradientPrimary}
                 style={styles.submitButtonGradient}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                {loading ? (
+                {submittingBuild ? (
                   <ActivityIndicator size="small" color={colors.textPrimary} />
                 ) : (
                   <Text style={styles.submitButtonText}>
@@ -567,5 +579,8 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
+  },
+  disabledContainer: {
+    opacity: 0.7,
   },
 });

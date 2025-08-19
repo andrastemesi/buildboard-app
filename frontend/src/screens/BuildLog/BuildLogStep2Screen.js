@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 import ProgressBar from '../../components/ProgressBar';
@@ -165,6 +165,7 @@ function SearchableDropdownWithKit({ label, value, setValue, selectedId, setSele
 export default function BuildLogStep2Screen({ navigation, route }) {
   const buildData = route?.params?.buildData || {};
   const editMode = route?.params?.editMode || false;
+  const scrollViewRef = useRef(null);
   
   // For edit mode, need to handle case where component might be from catalog (show name only)
   const getInitialComponentValue = (customValue, catalogItem) => {
@@ -196,8 +197,20 @@ export default function BuildLogStep2Screen({ navigation, route }) {
     });
   }, [navigation, editMode]);
 
+  // Close dropdown when navigating away from screen
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', () => {
+      setOpenDropdown(null);
+    });
+
+    return unsubscribe;
+  }, [navigation]);
+
 
   const handleNext = () => {
+    // Close any open dropdown before navigation
+    setOpenDropdown(null);
+    
     const step2Data = {
       ...buildData,
       description: description.trim(),
@@ -217,6 +230,9 @@ export default function BuildLogStep2Screen({ navigation, route }) {
   };
 
   const handleBack = () => {
+    // Close any open dropdown before navigation
+    setOpenDropdown(null);
+    
     const currentData = {
       ...buildData,
       description: description.trim(),
@@ -246,7 +262,17 @@ export default function BuildLogStep2Screen({ navigation, route }) {
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
       >
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView 
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={100}
+      >
+        <ScrollView 
+          ref={scrollViewRef}
+          contentContainerStyle={styles.scrollContent} 
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
         <LinearGradient
           colors={[colors.surface, colors.surfaceSecondary]}
           style={styles.formContainer}
@@ -335,7 +361,13 @@ export default function BuildLogStep2Screen({ navigation, route }) {
                 const limitedValue = Math.min(parseInt(numericValue) || 0, 3000).toString();
                 setTotalPrice(numericValue === '' ? '' : limitedValue);
               }}
-              onFocus={() => setOpenDropdown(null)}
+              onFocus={() => {
+                setOpenDropdown(null);
+                // Scroll to show the input field above the keyboard
+                setTimeout(() => {
+                  scrollViewRef.current?.scrollTo({ y: 400, animated: true });
+                }, 100);
+              }}
               keyboardType="numeric"
               testID="total-price-input"
             />
@@ -368,7 +400,8 @@ export default function BuildLogStep2Screen({ navigation, route }) {
             </TouchableOpacity>
           </View>
         </LinearGradient>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
       </LinearGradient>
     </View>
   );
@@ -382,8 +415,12 @@ const styles = StyleSheet.create({
   gradientContainer: {
     flex: 1,
   },
+  keyboardContainer: {
+    flex: 1,
+  },
   scrollContent: {
     padding: spacing.sm,
+    flexGrow: 1,
   },
   formContainer: {
     padding: spacing.md,

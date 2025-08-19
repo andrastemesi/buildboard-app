@@ -8,6 +8,7 @@ const mockSetOptions = jest.fn();
 const mockNavigation = {
   navigate: mockNavigate,
   setOptions: mockSetOptions,
+  addListener: jest.fn(() => jest.fn()),
 };
 
 const mockRoute = {

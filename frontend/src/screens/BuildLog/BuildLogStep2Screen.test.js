@@ -114,6 +114,7 @@ const mockNavigation = {
   setOptions: jest.fn(),
   goBack: jest.fn(),
   canGoBack: () => true,
+  addListener: jest.fn(() => jest.fn()),
 };
 
 const mockRoute = {

@@ -9,6 +9,93 @@ jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
 }));
 
+// Mock ToastContext
+jest.mock('../../context/ToastContext', () => ({
+  useToast: jest.fn(() => ({
+    showToast: jest.fn(),
+  })),
+  ToastProvider: ({ children }) => children,
+}));
+
+// Mock theme constants
+jest.mock('../../constants/theme', () => ({
+  colors: {
+    primary: '#007bff',
+    surface: '#ffffff',
+    surfaceSecondary: '#f5f5f5',
+    surfaceTertiary: '#eeeeee',
+    border: '#e0e0e0',
+    textPrimary: '#000000',
+    textSecondary: '#666666',
+    textTertiary: '#999999',
+    warning: '#ffc107',
+    success: '#28a745',
+    error: '#dc3545',
+  },
+  typography: {
+    h3: { fontSize: 18, fontWeight: 'bold' },
+    body: { fontSize: 16 },
+    bodySmall: { fontSize: 14 },
+    caption: { fontSize: 12 },
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+  },
+  borderRadius: {
+    sm: 4,
+    md: 8,
+    lg: 16,
+    full: 999,
+  },
+}));
+
+// Mock expo-linear-gradient
+jest.mock('expo-linear-gradient', () => ({
+  LinearGradient: ({ children, ...props }) => {
+    const { View } = require('react-native');
+    return <View {...props}>{children}</View>;
+  },
+}));
+
+// Mock Ionicons
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: ({ name, size, color, ...props }) => {
+    const { Text } = require('react-native');
+    return <Text {...props}>{name}</Text>;
+  },
+}));
+
+// Mock Linking separately
+jest.mock('react-native/Libraries/Linking/Linking', () => ({
+  openURL: jest.fn(() => Promise.resolve()),
+}));
+
+// Mock RatingModal component
+jest.mock('./RatingModal', () => {
+  const { View, Text, TouchableOpacity } = require('react-native');
+  return ({ visible, vendor, onSubmitRating, onClose, existingRating }) => {
+    if (!visible) return null;
+    return (
+      <View testID="rating-modal">
+        <Text>Rating Modal for {vendor?.name}</Text>
+        <TouchableOpacity onPress={() => onSubmitRating(5)} testID="submit-rating">
+          <Text>Submit Rating 5</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onSubmitRating(0)} testID="delete-rating">
+          <Text>Delete Rating</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={onClose} testID="close-modal">
+          <Text>Close</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+});
+
 // Mock data
 const mockVendors = [
   {
@@ -456,7 +543,7 @@ describe('VendorReviews', () => {
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       
       // Mock Linking.openURL to reject
-      const mockLinking = require('react-native').Linking;
+      const mockLinking = require('react-native/Libraries/Linking/Linking');
       mockLinking.openURL.mockRejectedValue(new Error('Failed to open URL'));
 
       const { queryByText } = render(<VendorReviews />);
@@ -689,7 +776,7 @@ describe('VendorReviews', () => {
     });
 
     it('should handle URL opening with different URL formats', async () => {
-      const mockLinking = require('react-native').Linking;
+      const mockLinking = require('react-native/Libraries/Linking/Linking');
       let capturedUrl = '';
       
       mockLinking.openURL.mockImplementation((url) => {

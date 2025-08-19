@@ -578,7 +578,11 @@ describe('BuildLogStep3Screen', () => {
         );
       });
       
-      expect(mockNavigate).toHaveBeenCalledWith('BuildLogList');
+      expect(mockNavigate).toHaveBeenCalledWith('BuildLogDetail', {
+        buildId: 'build-123',
+        success: 'updated',
+        fromEdit: true
+      });
     });
 
     it('should filter out local photo URIs', async () => {

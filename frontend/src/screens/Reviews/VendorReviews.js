@@ -6,9 +6,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 import RatingModal from './RatingModal';
 import { fetchVendors, fetchVendorScores, submitVendorReview, deleteVendorReview } from '../../api/vendors';
+import { useToast } from '../../context/ToastContext';
 
 
 const VendorReviews = () => {
+  const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [vendors, setVendors] = useState([]);
   const [filteredVendors, setFilteredVendors] = useState([]);
@@ -113,13 +115,17 @@ const VendorReviews = () => {
         // Delete review
         const response = await deleteVendorReview(selectedVendor.id);
         updateVendorInState(response.vendor);
+        showToast('Review removed successfully', 'success');
       } else {
         // Submit review
         const response = await submitVendorReview(selectedVendor.id, rating);
         updateVendorInState(response.vendor);
+        showToast('Review submitted successfully', 'success');
       }
     } catch (error) {
       console.error('Error submitting rating:', error);
+      showToast('Failed to submit review. Please try again.', 'error');
+      throw error; // Re-throw to let the modal handle loading state
     }
   };
 

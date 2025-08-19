@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { View, Text, TouchableOpacity, Modal } from 'react-native';
 import BuildLogDetailScreen from './BuildLogDetailScreen';
 import { BuildLogContext } from '../../context/BuildLogContext';
@@ -1300,24 +1300,34 @@ describe('BuildLogDetailScreen – integration', () => {
         }
       );
 
-      // Open user modal
-      fireEvent.press(getByText('otheruser'));
+      // Open user modal by clicking on username
+      fireEvent.press(getByText('Built by otheruser'));
 
-      // Press Report button - find the one in user modal
-      const reportButtons = getAllByText('Report');
-      fireEvent.press(reportButtons[0]);
-
-      // Should show confirmation modal
-      expect(getByText('Report User')).toBeTruthy();
-      expect(getByText('Are you sure you want to report otheruser? You will not see any builds from this user again.')).toBeTruthy();
-
-      // Confirm report - get all Report buttons and find the one in confirmation modal
-      await act(async () => {
-        const confirmReportButtons = getAllByText('Report');
-        fireEvent.press(confirmReportButtons[1]); // Use the second Report button (in confirmation modal)
+      // Find and press the Report button in the user modal - there should be at least one
+      await waitFor(() => {
+        const reportButtons = getAllByText('Report');
+        expect(reportButtons.length).toBeGreaterThan(0);
+        fireEvent.press(reportButtons[0]);
       });
 
-      expect(mockReportUser).toHaveBeenCalledWith('other-user');
+      // Should show confirmation modal
+      await waitFor(() => {
+        expect(getByText('Report User')).toBeTruthy();
+      });
+
+      // Find the confirmation Report button and press it
+      await waitFor(() => {
+        const allReportButtons = getAllByText('Report');
+        // The confirmation modal should have a Report button
+        const confirmButton = allReportButtons.find((btn, index) => index > 0); // Not the first one
+        if (confirmButton) {
+          fireEvent.press(confirmButton);
+        }
+      });
+
+      await waitFor(() => {
+        expect(mockReportUser).toHaveBeenCalledWith('other-user');
+      });
     });
 
     it('should close modals after successful user report', async () => {
@@ -1336,20 +1346,30 @@ describe('BuildLogDetailScreen – integration', () => {
       );
 
       // Open user modal and report
-      fireEvent.press(getByText('otheruser'));
-      const reportButtons = getAllByText('Report');
-      fireEvent.press(reportButtons[0]);
+      fireEvent.press(getByText('Built by otheruser'));
+      
+      await waitFor(() => {
+        const reportButtons = getAllByText('Report');
+        fireEvent.press(reportButtons[0]);
+      });
       
       // Verify the confirmation modal appeared
-      expect(getByText('Report User')).toBeTruthy();
+      await waitFor(() => {
+        expect(getByText('Report User')).toBeTruthy();
+      });
       
       await act(async () => {
         const confirmReportButtons = getAllByText('Report');
-        fireEvent.press(confirmReportButtons[1]); // Use the second Report button (in confirmation modal)
+        const confirmButton = confirmReportButtons.find((btn, index) => index > 0);
+        if (confirmButton) {
+          fireEvent.press(confirmButton);
+        }
       });
 
       // Verify reportUser was called (the important behavior)
-      expect(mockReportUser).toHaveBeenCalledWith('other-user');
+      await waitFor(() => {
+        expect(mockReportUser).toHaveBeenCalledWith('other-user');
+      });
     });
 
     it('should handle user report cancellation', () => {
@@ -1399,17 +1419,25 @@ describe('BuildLogDetailScreen – integration', () => {
       );
 
       // Open user modal and report
-      fireEvent.press(getByText('otheruser'));
-      const reportButtons = getAllByText('Report');
-      fireEvent.press(reportButtons[0]);
+      fireEvent.press(getByText('Built by otheruser'));
+      
+      await waitFor(() => {
+        const reportButtons = getAllByText('Report');
+        fireEvent.press(reportButtons[0]);
+      });
       
       await act(async () => {
         const confirmReportButtons = getAllByText('Report');
-        fireEvent.press(confirmReportButtons[1]); // Use the second Report button (in confirmation modal)
+        const confirmButton = confirmReportButtons.find((btn, index) => index > 0);
+        if (confirmButton) {
+          fireEvent.press(confirmButton);
+        }
       });
 
       // Should have attempted to report
-      expect(mockReportUser).toHaveBeenCalledWith('other-user');
+      await waitFor(() => {
+        expect(mockReportUser).toHaveBeenCalledWith('other-user');
+      });
     });
 
 
