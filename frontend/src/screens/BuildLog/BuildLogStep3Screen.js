@@ -376,7 +376,7 @@ export default function BuildLogStep3Screen({ navigation, route }) {
                   <ActivityIndicator size="small" color={colors.textPrimary} />
                 ) : (
                   <Text style={styles.submitButtonText}>
-                    {editMode ? 'Update Build ✨' : 'Create Build ✨'}
+                    {editMode ? 'Update Build' : 'Create Build'}
                   </Text>
                 )}
               </LinearGradient>

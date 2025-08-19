@@ -2,8 +2,6 @@ import React from 'react';
 import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import BuildLogStep2Screen from './BuildLogStep2Screen';
 import catalogApi from '../../api/catalog';
-import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
 
 // Mock React Navigation
 jest.mock('@react-navigation/native', () => ({
@@ -17,19 +15,7 @@ jest.mock('../../api/catalog', () => ({
   getStabilizers: jest.fn(),
 }));
 
-// Mock Expo ImagePicker
-jest.mock('expo-image-picker', () => ({
-  requestMediaLibraryPermissionsAsync: jest.fn(),
-  launchImageLibraryAsync: jest.fn(),
-}));
 
-// Mock Alert
-jest.spyOn(Alert, 'alert').mockImplementation((title, message, buttons) => {
-  // Simulate pressing the first button if it exists
-  if (buttons && buttons[0] && buttons[0].onPress) {
-    buttons[0].onPress();
-  }
-});
 
 // Mock theme and components
 jest.mock('../../constants/theme', () => ({
@@ -166,15 +152,6 @@ describe('BuildLogStep2Screen', () => {
       ],
     });
 
-    // Mock ImagePicker
-    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    });
-    
-    ImagePicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [{ uri: 'file://test-image.jpg' }],
-    });
   });
 
   it('renders all form fields correctly', () => {
@@ -191,7 +168,7 @@ describe('BuildLogStep2Screen', () => {
     expect(getByTestId('keycaps-dropdown-input')).toBeTruthy();
     expect(getByTestId('stabilizers-dropdown-input')).toBeTruthy();
     expect(getByTestId('build-notes-input')).toBeTruthy();
-    expect(getByTestId('add-photo-button')).toBeTruthy();
+    expect(getByTestId('total-price-input')).toBeTruthy();
     expect(getByTestId('back-step-button')).toBeTruthy();
     expect(getByTestId('next-step-button')).toBeTruthy();
   });
@@ -232,7 +209,7 @@ describe('BuildLogStep2Screen', () => {
       customStabilizers: 'Durock V2',
       stabilizersPartOfKit: false,
       description: 'Test description',
-      photos: [{ uri: 'test1.jpg' }, { uri: 'test2.jpg' }],
+      totalPrice: '350',
     };
 
     const populatedRoute = {
@@ -247,6 +224,7 @@ describe('BuildLogStep2Screen', () => {
     expect(getByTestId('keycaps-dropdown-input').props.value).toBe('GMK Olivia');
     expect(getByTestId('stabilizers-dropdown-input').props.value).toBe('Durock V2');
     expect(getByTestId('build-notes-input').props.value).toBe('Test description');
+    expect(getByTestId('total-price-input').props.value).toBe('350');
   });
 
   it('handles switches input correctly', () => {
@@ -358,93 +336,48 @@ describe('BuildLogStep2Screen', () => {
     });
   });
 
-  it('handles photo addition successfully', async () => {
+  it('handles total price input correctly', () => {
     const { getByTestId } = render(
       <BuildLogStep2Screen navigation={mockNavigation} route={mockRoute} />
     );
 
-    const addPhotoButton = getByTestId('add-photo-button');
+    const priceInput = getByTestId('total-price-input');
     
-    await act(async () => {
-      fireEvent.press(addPhotoButton);
-    });
-
-    expect(ImagePicker.requestMediaLibraryPermissionsAsync).toHaveBeenCalled();
-    expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith({
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.8,
-    });
+    fireEvent.changeText(priceInput, '250');
+    expect(priceInput.props.value).toBe('250');
   });
 
-  it('handles photo permission denial', async () => {
-    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: false,
-    });
-
+  it('filters non-numeric characters from price input', () => {
     const { getByTestId } = render(
       <BuildLogStep2Screen navigation={mockNavigation} route={mockRoute} />
     );
 
-    const addPhotoButton = getByTestId('add-photo-button');
+    const priceInput = getByTestId('total-price-input');
     
-    await act(async () => {
-      fireEvent.press(addPhotoButton);
-    });
-
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'Permission Required',
-      'Please allow access to your photo library to add photos.'
-    );
+    fireEvent.changeText(priceInput, 'abc123def');
+    expect(priceInput.props.value).toBe('123');
   });
 
-  it('handles cancelled photo selection', async () => {
-    ImagePicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: true,
-    });
-
+  it('limits total price to 3000', () => {
     const { getByTestId } = render(
       <BuildLogStep2Screen navigation={mockNavigation} route={mockRoute} />
     );
 
-    const addPhotoButton = getByTestId('add-photo-button');
+    const priceInput = getByTestId('total-price-input');
     
-    await act(async () => {
-      fireEvent.press(addPhotoButton);
-    });
-
-    // Should not show alert since user cancelled
-    expect(Alert.alert).not.toHaveBeenCalledWith(
-      expect.stringContaining('Photo Added'),
-      expect.any(String),
-      expect.any(Array)
-    );
+    fireEvent.changeText(priceInput, '5000');
+    expect(priceInput.props.value).toBe('3000');
   });
 
-  it('handles photo picker errors gracefully', async () => {
-    // Mock console.error to suppress expected error logs in test output
-    const originalConsoleError = console.error;
-    console.error = jest.fn();
-    
-    ImagePicker.launchImageLibraryAsync.mockRejectedValue(new Error('Picker Error'));
-
+  it('handles empty price input', () => {
     const { getByTestId } = render(
       <BuildLogStep2Screen navigation={mockNavigation} route={mockRoute} />
     );
 
-    const addPhotoButton = getByTestId('add-photo-button');
+    const priceInput = getByTestId('total-price-input');
     
-    await act(async () => {
-      fireEvent.press(addPhotoButton);
-    });
-
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'Error',
-      'Unable to select photo: Picker Error'
-    );
-    
-    // Restore console.error
-    console.error = originalConsoleError;
+    fireEvent.changeText(priceInput, '');
+    expect(priceInput.props.value).toBe('');
   });
 
   it('navigates back to step 1 with preserved data', () => {
@@ -455,6 +388,7 @@ describe('BuildLogStep2Screen', () => {
     // Add some data
     fireEvent.changeText(getByTestId('switches-dropdown-input'), 'Cherry MX Red');
     fireEvent.changeText(getByTestId('build-notes-input'), 'Nice switches');
+    fireEvent.changeText(getByTestId('total-price-input'), '275');
     
     // Press back
     fireEvent.press(getByTestId('back-step-button'));
@@ -463,6 +397,7 @@ describe('BuildLogStep2Screen', () => {
       buildData: expect.objectContaining({
         customSwitches: 'Cherry MX Red',
         description: 'Nice switches',
+        totalPrice: '275',
         switchesPartOfKit: false,
         keycapsPartOfKit: false,
         stabilizersPartOfKit: false,
@@ -480,6 +415,7 @@ describe('BuildLogStep2Screen', () => {
     fireEvent.changeText(getByTestId('switches-dropdown-input'), 'Gateron Yellow');
     fireEvent.changeText(getByTestId('keycaps-dropdown-input'), 'GMK Olivia');
     fireEvent.changeText(getByTestId('build-notes-input'), 'Lubed and filmed');
+    fireEvent.changeText(getByTestId('total-price-input'), '450');
     
     // Press next
     fireEvent.press(getByTestId('next-step-button'));
@@ -489,7 +425,7 @@ describe('BuildLogStep2Screen', () => {
         customSwitches: 'Gateron Yellow',
         customKeycaps: 'GMK Olivia',
         description: 'Lubed and filmed',
-        photos: [],
+        totalPrice: '450',
       }),
       editMode: false,
     });
@@ -533,6 +469,7 @@ describe('BuildLogStep2Screen', () => {
     // Add whitespace to inputs
     fireEvent.changeText(getByTestId('switches-dropdown-input'), '  Gateron Yellow  ');
     fireEvent.changeText(getByTestId('build-notes-input'), '  Great switches  ');
+    fireEvent.changeText(getByTestId('total-price-input'), '  300  ');
     
     fireEvent.press(getByTestId('next-step-button'));
 
@@ -540,6 +477,7 @@ describe('BuildLogStep2Screen', () => {
       buildData: expect.objectContaining({
         customSwitches: 'Gateron Yellow', // Trimmed
         description: 'Great switches', // Trimmed
+        totalPrice: '300', // Trimmed
       }),
       editMode: false,
     });
@@ -635,21 +573,21 @@ describe('BuildLogStep2Screen', () => {
     expect(getByTestId('keycaps-dropdown-input').props.value).toBe('Olivia');
   });
 
-  it('handles empty photos array', () => {
+  it('handles empty total price', () => {
     const buildData = {
-      photos: [],
+      totalPrice: '',
     };
 
-    const routeWithEmptyPhotos = {
+    const routeWithEmptyPrice = {
       params: { buildData, editMode: false },
     };
 
     const { getByTestId } = render(
-      <BuildLogStep2Screen navigation={mockNavigation} route={routeWithEmptyPhotos} />
+      <BuildLogStep2Screen navigation={mockNavigation} route={routeWithEmptyPrice} />
     );
 
-    // Should render add photo button
-    expect(getByTestId('add-photo-button')).toBeTruthy();
+    // Should render price input with empty value
+    expect(getByTestId('total-price-input').props.value).toBe('');
   });
 
   // NEW COMPREHENSIVE TESTS TO IMPROVE COVERAGE
@@ -816,87 +754,38 @@ describe('BuildLogStep2Screen', () => {
     });
   });
 
-  describe('Photo Section Error Handling', () => {
-    it('should handle permission already granted scenario', async () => {
-      ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-        granted: true,
-      });
-      
-      ImagePicker.launchImageLibraryAsync.mockResolvedValue({
-        canceled: false,
-        assets: [{ uri: 'test-image.jpg' }],
-      });
-
+  describe('Price Input Edge Cases', () => {
+    it('should handle zero price input', () => {
       const { getByTestId } = render(
         <BuildLogStep2Screen navigation={mockNavigation} route={mockRoute} />
       );
 
-      const addPhotoButton = getByTestId('add-photo-button');
+      const priceInput = getByTestId('total-price-input');
       
-      await act(async () => {
-        fireEvent.press(addPhotoButton);
-      });
-
-      // Should show success alert
-      expect(Alert.alert).toHaveBeenCalledWith(
-        'Photo Added',
-        expect.stringContaining('Photo added successfully'),
-        expect.any(Array)
-      );
+      fireEvent.changeText(priceInput, '0');
+      expect(priceInput.props.value).toBe('0');
     });
 
-    it('should handle image picker returning no assets', async () => {
-      ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-        granted: true,
-      });
-      
-      ImagePicker.launchImageLibraryAsync.mockResolvedValue({
-        canceled: false,
-        assets: null, // No assets returned
-      });
-
+    it('should handle decimal input by removing non-numeric characters', () => {
       const { getByTestId } = render(
         <BuildLogStep2Screen navigation={mockNavigation} route={mockRoute} />
       );
 
-      const addPhotoButton = getByTestId('add-photo-button');
+      const priceInput = getByTestId('total-price-input');
       
-      await act(async () => {
-        fireEvent.press(addPhotoButton);
-      });
-
-      // Should not crash or show error
-      expect(Alert.alert).not.toHaveBeenCalledWith(
-        'Error',
-        expect.any(String)
-      );
+      fireEvent.changeText(priceInput, '25.99');
+      expect(priceInput.props.value).toBe('2599');
     });
 
-    it('should handle image picker returning empty assets array', async () => {
-      ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-        granted: true,
-      });
-      
-      ImagePicker.launchImageLibraryAsync.mockResolvedValue({
-        canceled: false,
-        assets: [], // Empty assets array
-      });
-
+    it('should handle very large numbers above 3000', () => {
       const { getByTestId } = render(
         <BuildLogStep2Screen navigation={mockNavigation} route={mockRoute} />
       );
 
-      const addPhotoButton = getByTestId('add-photo-button');
+      const priceInput = getByTestId('total-price-input');
       
-      await act(async () => {
-        fireEvent.press(addPhotoButton);
-      });
-
-      // Should not crash or show error
-      expect(Alert.alert).not.toHaveBeenCalledWith(
-        'Error',
-        expect.any(String)
-      );
+      fireEvent.changeText(priceInput, '999999');
+      expect(priceInput.props.value).toBe('3000');
     });
   });
 
@@ -1163,28 +1052,20 @@ describe('BuildLogStep2Screen', () => {
       expect(switchesInput.props.value).toBe('ExactMatch');
     });
 
-    it('should test photo section edge cases lines 188-189', async () => {
-      ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-        granted: true,
-      });
-      
-      ImagePicker.launchImageLibraryAsync.mockResolvedValue({
-        canceled: false,
-        assets: [{ uri: 'test-image.jpg' }],
-      });
-
+    it('should test price input validation edge cases', () => {
       const { getByTestId } = render(
         <BuildLogStep2Screen navigation={mockNavigation} route={mockRoute} />
       );
 
-      const addPhotoButton = getByTestId('add-photo-button');
+      const priceInput = getByTestId('total-price-input');
       
-      await act(async () => {
-        fireEvent.press(addPhotoButton);
-      });
-
-      // This tests the photo handling logic lines 188-189
-      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalled();
+      // Test leading zeros
+      fireEvent.changeText(priceInput, '000123');
+      expect(priceInput.props.value).toBe('123');
+      
+      // Test mixed characters
+      fireEvent.changeText(priceInput, '1a2b3c');
+      expect(priceInput.props.value).toBe('123');
     });
   });
 });

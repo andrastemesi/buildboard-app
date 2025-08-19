@@ -85,15 +85,23 @@ jest.mock('expo-linear-gradient', () => ({
   }
 }));
 
+jest.mock('expo-image-picker', () => ({
+  requestMediaLibraryPermissionsAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+}));
+
 
 // Import component after all mocks are set up
 import BuildLogStep1Screen from './BuildLogStep1Screen';
 
 // Import the mocked module to access the mock functions
 import catalogApi from '../../api/catalog';
+import * as ImagePicker from 'expo-image-picker';
 const mockGetCases = catalogApi.getCases;
 const mockGetPcbs = catalogApi.getPcbs;
 const mockGetPlates = catalogApi.getPlates;
+const mockRequestPermissions = ImagePicker.requestMediaLibraryPermissionsAsync;
+const mockLaunchImageLibrary = ImagePicker.launchImageLibraryAsync;
 
 describe('BuildLogStep1Screen', () => {
   beforeEach(() => {
@@ -127,6 +135,13 @@ describe('BuildLogStep1Screen', () => {
         { id: 2, brand: 'PlateBrand2', name: 'Plate2' }
       ]
     });
+    
+    // Default ImagePicker mocks
+    mockRequestPermissions.mockResolvedValue({ granted: true });
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'test-photo.jpg' }]
+    });
   });
 
   describe('Rendering', () => {
@@ -140,7 +155,7 @@ describe('BuildLogStep1Screen', () => {
       expect(getByTestId('case-dropdown-input')).toBeTruthy();
       expect(getByTestId('pcb-dropdown-input')).toBeTruthy();
       expect(getByTestId('plate-dropdown-input')).toBeTruthy();
-      expect(getByTestId('total-price-input')).toBeTruthy();
+      expect(getByTestId('add-photo-button')).toBeTruthy();
       expect(getByTestId('next-step-button')).toBeTruthy();
     });
 
@@ -189,7 +204,7 @@ describe('BuildLogStep1Screen', () => {
         pcbPartOfKit: false,
         customPlate: 'Test Plate',
         platePartOfKit: false,
-        totalPrice: '250',
+        photos: [{ uri: 'test-photo.jpg' }],
       };
       
       const editRoute = {
@@ -207,7 +222,6 @@ describe('BuildLogStep1Screen', () => {
       expect(getByTestId('case-dropdown-input').props.value).toBe('Test Case');
       expect(getByTestId('pcb-dropdown-input').props.value).toBe('Test PCB');
       expect(getByTestId('plate-dropdown-input').props.value).toBe('Test Plate');
-      expect(getByTestId('total-price-input').props.value).toBe('250');
     });
 
     it('should handle catalog items in edit mode', () => {
@@ -268,26 +282,113 @@ describe('BuildLogStep1Screen', () => {
       expect(caseInput.props.value).toBe('Custom Case');
     });
 
-    it('should update total price with numeric input only', () => {
+    it('should show add photo button', () => {
       const { getByTestId } = render(
         <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
       );
       
-      const priceInput = getByTestId('total-price-input');
-      fireEvent.changeText(priceInput, 'abc123def');
+      const addPhotoButton = getByTestId('add-photo-button');
+      expect(addPhotoButton).toBeTruthy();
+    });
+  });
+
+  describe('Photo Functionality', () => {
+    it('should render add photo button', () => {
+      const { getByTestId } = render(
+        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+      );
       
-      expect(priceInput.props.value).toBe('123');
+      expect(getByTestId('add-photo-button')).toBeTruthy();
     });
 
-    it('should limit total price to 3000', () => {
+    it('should handle successful photo addition', async () => {
       const { getByTestId } = render(
         <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
       );
       
-      const priceInput = getByTestId('total-price-input');
-      fireEvent.changeText(priceInput, '5000');
+      const addPhotoButton = getByTestId('add-photo-button');
+      fireEvent.press(addPhotoButton);
       
-      expect(priceInput.props.value).toBe('3000');
+      await waitFor(() => {
+        expect(mockRequestPermissions).toHaveBeenCalled();
+        expect(mockLaunchImageLibrary).toHaveBeenCalled();
+      });
+    });
+
+    it('should handle permission denied', async () => {
+      mockRequestPermissions.mockResolvedValue({ granted: false });
+      
+      const { getByTestId } = render(
+        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+      );
+      
+      const addPhotoButton = getByTestId('add-photo-button');
+      fireEvent.press(addPhotoButton);
+      
+      await waitFor(() => {
+        expect(mockRequestPermissions).toHaveBeenCalled();
+        expect(mockLaunchImageLibrary).not.toHaveBeenCalled();
+      });
+    });
+
+    it('should handle canceled image selection', async () => {
+      mockLaunchImageLibrary.mockResolvedValue({ canceled: true });
+      
+      const { getByTestId } = render(
+        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+      );
+      
+      const addPhotoButton = getByTestId('add-photo-button');
+      fireEvent.press(addPhotoButton);
+      
+      await waitFor(() => {
+        expect(mockLaunchImageLibrary).toHaveBeenCalled();
+      });
+    });
+
+    it('should handle image picker errors', async () => {
+      mockLaunchImageLibrary.mockRejectedValue(new Error('Image picker error'));
+      
+      const { getByTestId } = render(
+        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+      );
+      
+      const addPhotoButton = getByTestId('add-photo-button');
+      fireEvent.press(addPhotoButton);
+      
+      await waitFor(() => {
+        expect(mockLaunchImageLibrary).toHaveBeenCalled();
+      });
+    });
+
+    it('should include photos in navigation data', () => {
+      const buildDataWithPhotos = {
+        photos: [{ uri: 'test-photo.jpg' }]
+      };
+      
+      const routeWithPhotos = {
+        params: {
+          buildData: buildDataWithPhotos,
+          editMode: false,
+        },
+      };
+      
+      const { getByTestId } = render(
+        <BuildLogStep1Screen navigation={mockNavigation} route={routeWithPhotos} />
+      );
+      
+      const titleInput = getByTestId('build-title-input');
+      fireEvent.changeText(titleInput, 'Test Build');
+      
+      const nextButton = getByTestId('next-step-button');
+      fireEvent.press(nextButton);
+      
+      expect(mockNavigate).toHaveBeenCalledWith('BuildLogStep2', {
+        buildData: expect.objectContaining({
+          photos: [{ uri: 'test-photo.jpg' }]
+        }),
+        editMode: false
+      });
     });
   });
 
@@ -447,9 +548,6 @@ describe('BuildLogStep1Screen', () => {
       const caseInput = getByTestId('case-dropdown-input');
       fireEvent.changeText(caseInput, 'Test Case');
       
-      const priceInput = getByTestId('total-price-input');
-      fireEvent.changeText(priceInput, '250');
-      
       const nextButton = getByTestId('next-step-button');
       fireEvent.press(nextButton);
       
@@ -457,7 +555,7 @@ describe('BuildLogStep1Screen', () => {
         buildData: expect.objectContaining({
           name: 'Test Build',
           customCase: 'Test Case',
-          totalPrice: '250'
+          photos: []
         }),
         editMode: false
       });
@@ -480,7 +578,8 @@ describe('BuildLogStep1Screen', () => {
       expect(mockNavigate).toHaveBeenCalledWith('BuildLogStep2', {
         buildData: expect.objectContaining({
           name: 'Test Build',
-          customCase: 'Test Case'
+          customCase: 'Test Case',
+          photos: []
         }),
         editMode: false
       });

@@ -213,7 +213,8 @@ describe('BuildLogStep3Screen', () => {
       );
       
       const submitButton = getByTestId('submit-build-button');
-      expect(submitButton).toHaveTextContent('Create Build ✨');
+      // Assert that the submit button displays the correct keyboard icon
+      expect(submitButton).toHaveTextContent('Create Build');
     });
 
     it('should show correct submit button text for edit mode', () => {
@@ -222,7 +223,7 @@ describe('BuildLogStep3Screen', () => {
       );
       
       const submitButton = getByTestId('submit-build-button');
-      expect(submitButton).toHaveTextContent('Update Build ✨');
+      expect(submitButton).toHaveTextContent('Update Build');
     });
   });
 

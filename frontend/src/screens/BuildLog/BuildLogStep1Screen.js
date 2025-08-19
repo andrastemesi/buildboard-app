@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, Image, Alert } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as ImagePicker from 'expo-image-picker';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
 import ProgressBar from '../../components/ProgressBar';
@@ -290,6 +291,79 @@ function SearchableDropdownWithKit({ label, value, setValue, selectedId, setSele
   );
 }
 
+function PhotoSection({ photos, setPhotos }) {
+  const addPhoto = async () => {
+    try {
+      // Request permissions
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (permissionResult.granted === false) {
+        Alert.alert('Permission Required', 'Please allow access to your photo library to add photos.');
+        return;
+      }
+
+      // Launch image picker (images is default mediaType)
+      const result = await ImagePicker.launchImageLibraryAsync({
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets && result.assets[0]) {
+        const newPhoto = { uri: result.assets[0].uri };
+        setPhotos([...photos, newPhoto]);
+        
+        // Show info about photo handling for local development
+        Alert.alert(
+          'Photo Added', 
+          'Photo added successfully. Note: For now, photos are only stored locally and won\'t be saved to your build permanently. In the full version, photos will be uploaded to cloud storage.',
+          [{ text: 'OK' }]
+        );
+      }
+    } catch (error) {
+      Alert.alert('Error', `Unable to select photo: ${error.message}`);
+    }
+  };
+
+  const removePhoto = (index) => {
+    const newPhotos = photos.filter((_, i) => i !== index);
+    setPhotos(newPhotos);
+  };
+
+  return (
+    <View style={{ marginBottom: spacing.sm }}>
+      <View style={styles.labelContainer}>
+        <View style={styles.labelAccent} />
+        <Text style={styles.label}>Photos</Text>
+      </View>
+      <ScrollView horizontal style={styles.photoContainer}>
+        {photos.map((photo, index) => (
+          <View key={index} style={styles.photoWrapper}>
+            <Image source={photo} style={styles.photo} />
+            <TouchableOpacity 
+              style={styles.removePhotoButton}
+              onPress={() => removePhoto(index)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.removePhotoText}>×</Text>
+            </TouchableOpacity>
+          </View>
+        ))}
+        <TouchableOpacity style={styles.addPhotoButton} onPress={addPhoto} activeOpacity={0.8} testID="add-photo-button">
+          <LinearGradient
+            colors={[colors.surfaceTertiary, colors.surfaceSecondary]}
+            style={styles.addPhotoGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={styles.addPhotoText}>+</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function BuildLogStep1Screen({ navigation, route }) {
   const buildData = route?.params?.buildData || {};
   const editMode = route?.params?.editMode || false;
@@ -311,7 +385,7 @@ export default function BuildLogStep1Screen({ navigation, route }) {
   const [customPlate, setCustomPlate] = useState(getInitialComponentValue(buildData.customPlate, buildData.plate));
   const [selectedPlateId, setSelectedPlateId] = useState(buildData.plateId || null);
   const [platePartOfKit, setPlatePartOfKit] = useState(buildData.platePartOfKit || false);
-  const [totalPrice, setTotalPrice] = useState(buildData.totalPrice || '');
+  const [photos, setPhotos] = useState(buildData.photos || []);
 
   const [showTitleRequired, setShowTitleRequired] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -322,6 +396,13 @@ export default function BuildLogStep1Screen({ navigation, route }) {
       title: editMode ? 'Edit Build - Core' : 'New Build - Core'
     });
   }, [navigation, editMode]);
+
+  // Cleanup selected photos on unmount
+  useEffect(() => {
+    return () => {
+      setPhotos([]);
+    };
+  }, []);
 
   const handleNext = () => {
     if (!name.trim()) {
@@ -340,7 +421,7 @@ export default function BuildLogStep1Screen({ navigation, route }) {
       customPlate: customPlate.trim(),
       plateId: selectedPlateId,
       platePartOfKit,
-      totalPrice: totalPrice.trim(),
+      photos,
     };
 
     navigation.navigate('BuildLogStep2', { buildData: step1Data, editMode });
@@ -442,27 +523,7 @@ export default function BuildLogStep1Screen({ navigation, route }) {
             }}
           />
 
-          <View style={{ marginBottom: spacing.sm }}>
-            <View style={styles.labelContainer}>
-              <View style={styles.labelAccent} />
-              <Text style={styles.label}>Total Price ($)</Text>
-            </View>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., 250 or leave empty"
-              placeholderTextColor={colors.textTertiary}
-              value={totalPrice}
-              onChangeText={(text) => {
-                // Only allow numbers and limit to 3000
-                const numericValue = text.replace(/[^0-9]/g, '');
-                const limitedValue = Math.min(parseInt(numericValue) || 0, 3000).toString();
-                setTotalPrice(numericValue === '' ? '' : limitedValue);
-              }}
-              onFocus={() => setOpenDropdown(null)}
-              keyboardType="numeric"
-              testID="total-price-input"
-            />
-          </View>
+          <PhotoSection photos={photos} setPhotos={setPhotos} />
 
           <View style={styles.buttonContainer}>
             <TouchableOpacity 
@@ -654,5 +715,53 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
+  },
+  photoContainer: {
+    flexDirection: 'row',
+    marginBottom: spacing.sm,
+  },
+  photoWrapper: {
+    marginRight: spacing.md,
+    position: 'relative',
+  },
+  photo: {
+    width: 80,
+    height: 60, // 4:3 aspect ratio (80x60)
+    borderRadius: borderRadius.md,
+  },
+  removePhotoButton: {
+    position: 'absolute',
+    top: -spacing.xs,
+    right: -spacing.xs,
+    backgroundColor: colors.error,
+    borderRadius: borderRadius.full,
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  removePhotoText: {
+    color: colors.textPrimary,
+    ...typography.bodySmall,
+    fontWeight: 'bold',
+  },
+  addPhotoButton: {
+    width: 80,
+    height: 60, // 4:3 aspect ratio (80x60)
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+  },
+  addPhotoGradient: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+  },
+  addPhotoText: {
+    ...typography.h3,
+    color: colors.textTertiary,
   },
 });
