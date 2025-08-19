@@ -115,6 +115,10 @@ const sampleBuilds = [
     customPlate: 'Aluminum',
     customSwitches: 'Gateron Ink Black V2',
     customKeycaps: 'GMK Frost Witch',
+    customStabilizers: 'Durock V2',
+    stabilizersPartOfKit: false,
+    totalPrice: '350',
+    tags: ['65-percent', 'tactile', 'premium'],
     photos: ['photo1.jpg'],
     createdAt: '2023-10-01T12:00:00Z',
   },
@@ -172,13 +176,21 @@ describe('BuildLogDetailScreen – integration', () => {
     expect(getByText('Frost65')).toBeTruthy();
     expect(getByText('Gateron Ink Black V2')).toBeTruthy();
     expect(getByText('GMK Frost Witch')).toBeTruthy();
+    expect(getByText('Durock V2')).toBeTruthy();
+    expect(getByText('$350')).toBeTruthy();
     expect(getByText('Lubed switches, filmed')).toBeTruthy();
   });
 
   it('navigates to edit screen', () => {
     const { getByTestId, navigation } = renderWithContext((p) => <BuildLogDetailScreen {...p} />);
     fireEvent.press(getByTestId('edit-build-button'));
-    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogEdit', { buildId: '1' });
+    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogStep1', { 
+      buildData: expect.objectContaining({
+        id: '1',
+        name: 'Frost65 – Winter Edition'
+      }), 
+      editMode: true 
+    });
   });
 
   it('navigates to share screen', () => {
@@ -282,6 +294,8 @@ describe('BuildLogDetailScreen – integration', () => {
       ...sampleBuilds[0],
       customPlate: null,
       customSwitches: undefined,
+      customStabilizers: '',
+      totalPrice: null,
     };
     
     const { getAllByText } = renderWithContext(
@@ -290,6 +304,74 @@ describe('BuildLogDetailScreen – integration', () => {
     );
     
     expect(getAllByText('N/A').length).toBeGreaterThan(0);
+  });
+
+  it('shows part of kit for components marked as part of kit', () => {
+    const buildWithKitComponents = {
+      ...sampleBuilds[0],
+      pcbPartOfKit: true,
+      platePartOfKit: true,
+      switchesPartOfKit: true,
+      keycapsPartOfKit: true,
+      stabilizersPartOfKit: true,
+    };
+    
+    const { getAllByText } = renderWithContext(
+      (p) => <BuildLogDetailScreen {...p} />,
+      { buildLogs: [buildWithKitComponents] }
+    );
+    
+    expect(getAllByText('Part of the kit').length).toBe(5);
+  });
+
+  it('shows catalog item format for catalog components', () => {
+    const buildWithCatalogComponents = {
+      ...sampleBuilds[0],
+      case: { brand: 'KBDfans', name: 'Tofu60' },
+      pcb: { brand: 'Hiney', name: 'H87a' },
+      switches: { brand: 'Gateron', name: 'Ink Black V2' },
+      keycaps: { brand: 'GMK', name: 'Olivia' },
+      stabilizers: { brand: 'Durock', name: 'V2' },
+      customCase: '', // Clear custom values to show catalog format
+      customPcb: '',
+      customSwitches: '',
+      customKeycaps: '',
+      customStabilizers: '',
+    };
+    
+    const { getByText } = renderWithContext(
+      (p) => <BuildLogDetailScreen {...p} />,
+      { buildLogs: [buildWithCatalogComponents] }
+    );
+    
+    expect(getByText('[KBDfans] Tofu60')).toBeTruthy();
+    expect(getByText('[Hiney] H87a')).toBeTruthy();
+    expect(getByText('[Gateron] Ink Black V2')).toBeTruthy();
+    expect(getByText('[GMK] Olivia')).toBeTruthy();
+    expect(getByText('[Durock] V2')).toBeTruthy();
+  });
+
+  it('renders tags section when tags are present', () => {
+    const { getByText } = renderWithContext((p) => <BuildLogDetailScreen {...p} />);
+    
+    expect(getByText('Tags')).toBeTruthy();
+    expect(getByText('65-percent')).toBeTruthy();
+    expect(getByText('tactile')).toBeTruthy();
+    expect(getByText('premium')).toBeTruthy();
+  });
+
+  it('does not render tags section when no tags', () => {
+    const buildWithoutTags = {
+      ...sampleBuilds[0],
+      tags: null,
+    };
+    
+    const { queryByText } = renderWithContext(
+      (p) => <BuildLogDetailScreen {...p} />,
+      { buildLogs: [buildWithoutTags] }
+    );
+    
+    expect(queryByText('Tags')).toBeNull();
   });
 
   it('conditionally renders notes section', () => {

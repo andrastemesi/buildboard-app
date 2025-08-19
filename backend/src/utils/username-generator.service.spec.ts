@@ -39,9 +39,9 @@ describe('UsernameGeneratorService', () => {
 
       const username = await service.generateUniqueUsername();
 
-      expect(username).toMatch(/^[A-Z][a-z]+[A-Z][a-zA-Z]+_\d+$/);
+      expect(username).toMatch(/^[a-zA-Z](?:[a-zA-Z0-9_-]{1,13}[a-zA-Z0-9])$/);
       expect(username.length).toBeGreaterThanOrEqual(3);
-      expect(username.length).toBeLessThanOrEqual(30);
+      expect(username.length).toBeLessThanOrEqual(15);
     });
 
     it('should generate unique usernames on multiple calls', async () => {
@@ -102,7 +102,7 @@ describe('UsernameGeneratorService', () => {
         expect(username).toMatch(/^[A-Za-z0-9_]+$/);
         // Should not be too short or too long
         expect(username.length).toBeGreaterThanOrEqual(3);
-        expect(username.length).toBeLessThanOrEqual(30);
+        expect(username.length).toBeLessThanOrEqual(15);
       });
     });
   });
@@ -190,7 +190,7 @@ describe('UsernameGeneratorService', () => {
 
       usernames.forEach(username => {
         expect(username.length).toBeGreaterThanOrEqual(3);
-        expect(username.length).toBeLessThanOrEqual(30);
+        expect(username.length).toBeLessThanOrEqual(15);
       });
 
       // Should have some variety in lengths

@@ -97,6 +97,25 @@ export default function BuildLogDetailScreen({ route, navigation }) {
     });
   };
 
+  const formatComponentValue = (customValue, catalogItem, partOfKit) => {
+    // Scenario A: Part of kit
+    if (partOfKit) {
+      return 'Part of the kit';
+    }
+    
+    // Scenario B: Catalog item (show as "[brand] name")
+    if (catalogItem?.brand && catalogItem?.name) {
+      return `[${catalogItem.brand}] ${catalogItem.name}`;
+    }
+    
+    // Scenario C: Custom string or N/A
+    if (customValue && customValue.trim()) {
+      return customValue;
+    }
+    
+    return 'N/A';
+  };
+
   const handleDelete = () => {
     setShowDeleteConfirm(true);
   };
@@ -259,28 +278,53 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Case</Text>
-            <Text style={styles.specValue}>{build.customCase || build.case?.name || 'N/A'}</Text>
+            <Text style={styles.specValue}>
+              {formatComponentValue(build.customCase, build.case, false)}
+            </Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>PCB</Text>
-            <Text style={styles.specValue}>{build.customPcb || build.pcb?.name || 'N/A'}</Text>
+            <Text style={styles.specValue}>
+              {formatComponentValue(build.customPcb, build.pcb, build.pcbPartOfKit)}
+            </Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Plate</Text>
-            <Text style={styles.specValue}>{build.customPlate || build.plate?.name || 'N/A'}</Text>
+            <Text style={styles.specValue}>
+              {formatComponentValue(build.customPlate, build.plate, build.platePartOfKit)}
+            </Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Switches</Text>
-            <Text style={styles.specValue}>{build.customSwitches || build.switches?.name || 'N/A'}</Text>
+            <Text style={styles.specValue}>
+              {formatComponentValue(build.customSwitches, build.switches, build.switchesPartOfKit)}
+            </Text>
           </View>
           
           <View style={styles.specItem}>
             <Text style={styles.specLabel}>Keycaps</Text>
-            <Text style={styles.specValue}>{build.customKeycaps || build.keycaps?.name || 'N/A'}</Text>
+            <Text style={styles.specValue}>
+              {formatComponentValue(build.customKeycaps, build.keycaps, build.keycapsPartOfKit)}
+            </Text>
           </View>
+
+          <View style={styles.specItem}>
+            <Text style={styles.specLabel}>Stabilizers</Text>
+            <Text style={styles.specValue}>
+              {formatComponentValue(build.customStabilizers, build.stabilizers, build.stabilizersPartOfKit)}
+            </Text>
+          </View>
+
+          {/* Price Section */}
+          {build.totalPrice && (
+            <View style={styles.specItem}>
+              <Text style={styles.specLabel}>Total Price</Text>
+              <Text style={styles.specValue}>${build.totalPrice}</Text>
+            </View>
+          )}
         </LinearGradient>
 
         {/* Notes Section */}
@@ -298,13 +342,32 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           </LinearGradient>
         )}
 
+        {/* Tags Section */}
+        {build.tags && build.tags.length > 0 && (
+          <LinearGradient
+            colors={[colors.surface, colors.surfaceSecondary]}
+            style={styles.tagsSection}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={styles.sectionTitle}>Tags</Text>
+            <View style={styles.tagsContainer}>
+              {build.tags.map((tag, index) => (
+                <View key={index} style={styles.tag}>
+                  <Text style={styles.tagText}>{tag}</Text>
+                </View>
+              ))}
+            </View>
+          </LinearGradient>
+        )}
+
         {/* Action Buttons - Only show for user's own builds */}
         {isOwnBuild && (
           <View style={styles.actionSection}>
             <View style={styles.buttonRow}>
               <TouchableOpacity 
                 style={styles.editButton}
-                onPress={() => navigation.navigate('BuildLogEdit', { buildId })}
+                onPress={() => navigation.navigate('BuildLogStep1', { buildData: build, editMode: true })}
                 activeOpacity={0.8}
                 testID="edit-build-button"
               >
@@ -762,6 +825,35 @@ const styles = StyleSheet.create({
     ...typography.body,
     lineHeight: 24,
     color: colors.textPrimary,
+  },
+  tagsSection: {
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  tag: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.full,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  tagText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    fontWeight: '600',
   },
   actionSection: {
     margin: spacing.md,

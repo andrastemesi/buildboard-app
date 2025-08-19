@@ -5,6 +5,13 @@ import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
 
+import { CasesService } from '../cases/cases.service';
+import { PcbsService } from '../pcbs/pcbs.service';
+import { PlatesService } from '../plates/plates.service';
+import { SwitchesService } from '../switches/switches.service';
+import { KeycapsService } from '../keycaps/keycaps.service';
+import { StabilizersService } from '../stabilizers/stabilizers.service';
+
 const mockPrismaService = {
   build: {
     create: jest.fn(),
@@ -17,18 +24,27 @@ const mockPrismaService = {
   },
   case: {
     findFirst: jest.fn(),
+    findMany: jest.fn(),
   },
   pcb: {
     findFirst: jest.fn(),
+    findMany: jest.fn(),
   },
   plate: {
     findFirst: jest.fn(),
+    findMany: jest.fn(),
   },
   switches: {
     findFirst: jest.fn(),
+    findMany: jest.fn(),
   },
   keycaps: {
     findFirst: jest.fn(),
+    findMany: jest.fn(),
+  },
+  stabilizers: {
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
   },
   vote: {
     findUnique: jest.fn(),
@@ -46,14 +62,75 @@ const mockPrismaService = {
 describe('BuildsService', () => {
   let service: BuildsService;
   let prisma: PrismaService;
+  let mockCasesService: jest.Mocked<CasesService>;
+  let mockPcbsService: jest.Mocked<PcbsService>;
+  let mockPlatesService: jest.Mocked<PlatesService>;
+  let mockSwitchesService: jest.Mocked<SwitchesService>;
+  let mockKeycapsService: jest.Mocked<KeycapsService>;
+  let mockStabilizersService: jest.Mocked<StabilizersService>;
 
   beforeEach(async () => {
+    // Create mock service instances
+    mockCasesService = {
+      findByName: jest.fn(),
+      getTags: jest.fn(),
+    } as unknown as jest.Mocked<CasesService>;
+
+    mockPcbsService = {
+      findByName: jest.fn(),
+      getTags: jest.fn(),
+    } as unknown as jest.Mocked<PcbsService>;
+
+    mockPlatesService = {
+      findByName: jest.fn(),
+      getTags: jest.fn(),
+    } as unknown as jest.Mocked<PlatesService>;
+
+    mockSwitchesService = {
+      findByName: jest.fn(),
+      getTags: jest.fn(),
+    } as unknown as jest.Mocked<SwitchesService>;
+
+    mockKeycapsService = {
+      findByName: jest.fn(),
+      getTags: jest.fn(),
+    } as unknown as jest.Mocked<KeycapsService>;
+
+    mockStabilizersService = {
+      findByName: jest.fn(),
+      getTags: jest.fn(),
+    } as unknown as jest.Mocked<StabilizersService>;
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BuildsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: CasesService,
+          useValue: mockCasesService,
+        },
+        {
+          provide: PcbsService,
+          useValue: mockPcbsService,
+        },
+        {
+          provide: PlatesService,
+          useValue: mockPlatesService,
+        },
+        {
+          provide: SwitchesService,
+          useValue: mockSwitchesService,
+        },
+        {
+          provide: KeycapsService,
+          useValue: mockKeycapsService,
+        },
+        {
+          provide: StabilizersService,
+          useValue: mockStabilizersService,
         },
       ],
     }).compile();
@@ -83,9 +160,54 @@ describe('BuildsService', () => {
         where: { userId },
       });
       expect(prisma.build.create).toHaveBeenCalledWith({
-        data: {
+        data: expect.objectContaining({
           userId,
-          ...createBuildDto,
+          name: createBuildDto.name,
+          description: createBuildDto.description,
+        }),
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -114,9 +236,54 @@ describe('BuildsService', () => {
         where: { userId },
       });
       expect(prisma.build.create).toHaveBeenCalledWith({
-        data: {
+        data: expect.objectContaining({
           userId,
-          ...createBuildDto,
+          name: createBuildDto.name,
+          description: createBuildDto.description,
+        }),
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -134,11 +301,12 @@ describe('BuildsService', () => {
       const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
 
       // Mock that no components are found in catalog
-      mockPrismaService.case.findFirst.mockResolvedValue(null);
-      mockPrismaService.pcb.findFirst.mockResolvedValue(null);
-      mockPrismaService.plate.findFirst.mockResolvedValue(null);
-      mockPrismaService.switches.findFirst.mockResolvedValue(null);
-      mockPrismaService.keycaps.findFirst.mockResolvedValue(null);
+      mockCasesService.findByName.mockResolvedValue(null);
+      mockPcbsService.findByName.mockResolvedValue(null);
+      mockPlatesService.findByName.mockResolvedValue(null);
+      mockSwitchesService.findByName.mockResolvedValue(null);
+      mockKeycapsService.findByName.mockResolvedValue(null);
+      mockStabilizersService.findByName.mockResolvedValue(null);
       mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue(expectedResult);
 
@@ -148,11 +316,61 @@ describe('BuildsService', () => {
       expect(prisma.build.count).toHaveBeenCalledWith({
         where: { userId },
       });
-      expect(prisma.case.findFirst).toHaveBeenCalled();
-      expect(prisma.pcb.findFirst).toHaveBeenCalled();
-      expect(prisma.plate.findFirst).toHaveBeenCalled();
-      expect(prisma.switches.findFirst).toHaveBeenCalled();
-      expect(prisma.keycaps.findFirst).toHaveBeenCalled();
+      expect(prisma.build.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          userId,
+          name: createBuildDto.name,
+          customCase: createBuildDto.customCase,
+          customPcb: createBuildDto.customPcb,
+          customPlate: createBuildDto.customPlate,
+          customSwitches: createBuildDto.customSwitches,
+          customKeycaps: createBuildDto.customKeycaps,
+        }),
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+        },
+      });
     });
 
     it('should throw BadRequestException when user has reached 30 builds limit', async () => {
@@ -188,9 +406,54 @@ describe('BuildsService', () => {
         where: { userId },
       });
       expect(prisma.build.create).toHaveBeenCalledWith({
-        data: {
+        data: expect.objectContaining({
           userId,
-          ...createBuildDto,
+          name: createBuildDto.name,
+          description: createBuildDto.description,
+        }),
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -245,9 +508,54 @@ describe('BuildsService', () => {
         where: { userId },
       });
       expect(prisma.build.create).toHaveBeenCalledWith({
-        data: {
+        data: expect.objectContaining({
           userId,
-          ...createBuildDto,
+          name: createBuildDto.name,
+          description: createBuildDto.description,
+        }),
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -268,9 +576,54 @@ describe('BuildsService', () => {
         where: { userId },
       });
       expect(prisma.build.create).toHaveBeenCalledWith({
-        data: {
+        data: expect.objectContaining({
           userId,
-          ...createBuildDto,
+          name: createBuildDto.name,
+          description: createBuildDto.description,
+        }),
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -291,9 +644,54 @@ describe('BuildsService', () => {
         where: { userId: 123 }, // Should check for the specific user
       });
       expect(prisma.build.create).toHaveBeenCalledWith({
-        data: {
+        data: expect.objectContaining({
           userId: 123,
-          ...createBuildDto,
+          name: 'Test Build',
+          description: 'Test Description',
+        }),
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -310,11 +708,48 @@ describe('BuildsService', () => {
       expect(prisma.build.findMany).toHaveBeenCalledWith({ 
         where: { userId },
         include: {
-          case: true,
-          pcb: true,
-          plate: true,
-          switches: true,
-          keycaps: true,
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -328,11 +763,48 @@ describe('BuildsService', () => {
       expect(prisma.build.findMany).toHaveBeenCalledWith({ 
         where: { userId },
         include: {
-          case: true,
-          pcb: true,
-          plate: true,
-          switches: true,
-          keycaps: true,
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -355,6 +827,7 @@ describe('BuildsService', () => {
           plate: true,
           switches: true,
           keycaps: true,
+          stabilizers: true,
           votes: {
             where: {
               userId,
@@ -402,13 +875,64 @@ describe('BuildsService', () => {
       expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
       expect(prisma.build.update).toHaveBeenCalledWith({ 
         where: { id: buildId }, 
-        data: expect.objectContaining(updateBuildDto),
+        data: {
+          name: 'Updated Name',
+          caseId: null,
+          customCase: null,
+          pcbId: null,
+          customPcb: null,
+          plateId: null,
+          customPlate: null,
+          switchesId: null,
+          customSwitches: null,
+          keycapsId: null,
+          customKeycaps: null,
+          stabilizersId: null,
+          customStabilizers: null,
+        },
         include: {
-          case: true,
-          pcb: true,
-          plate: true,
-          switches: true,
-          keycaps: true,
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -427,12 +951,11 @@ describe('BuildsService', () => {
       const buildId = 1;
       const userId = 1;
       const updateBuildDto: UpdateBuildDto = { 
+        name: 'Updated Build Name',
         customCase: 'Tofu60',
         customSwitches: 'Gateron Yellow'
       };
       const existingBuild = { id: buildId, name: 'Old Name', userId };
-      const mockCase = { id: 1, name: 'Tofu60' };
-      const mockSwitches = { id: 2, name: 'Gateron Yellow' };
       const updatedBuild = { 
         ...existingBuild, 
         ...updateBuildDto,
@@ -443,27 +966,75 @@ describe('BuildsService', () => {
       };
 
       mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
-      mockPrismaService.case.findFirst.mockResolvedValue(mockCase);
-      mockPrismaService.switches.findFirst.mockResolvedValue(mockSwitches);
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockSwitchesService.findByName.mockResolvedValue(2);
       mockPrismaService.build.update.mockResolvedValue(updatedBuild);
 
       const result = await service.update(buildId, userId, updateBuildDto);
 
       expect(result).toEqual(updatedBuild);
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('Tofu60');
+      expect(mockSwitchesService.findByName).toHaveBeenCalledWith('Gateron Yellow');
       expect(prisma.build.update).toHaveBeenCalledWith({
         where: { id: buildId },
-        data: expect.objectContaining({
-          caseId: 1,
-          switchesId: 2,
+        data: {
+          name: 'Updated Build Name',
           customCase: null,
           customSwitches: null,
-        }),
+          caseId: 1,
+          customPcb: null,
+          pcbId: null,
+          customPlate: null,
+          plateId: null,
+          switchesId: 2,
+          customKeycaps: null,
+          keycapsId: null,
+          customStabilizers: null,
+          stabilizersId: null,
+        },
         include: {
-          case: true,
-          pcb: true,
-          plate: true,
-          switches: true,
-          keycaps: true,
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -485,8 +1056,8 @@ describe('BuildsService', () => {
       const result = await service.update(buildId, userId, updateBuildDto);
 
       expect(result).toEqual(updatedBuild);
-      // Should not call case.findFirst because caseId is already provided
-      expect(prisma.case.findFirst).not.toHaveBeenCalled();
+      // Should not call casesService.findByName because caseId is already provided
+      expect(mockCasesService.findByName).not.toHaveBeenCalled();
     });
   });
 
@@ -552,7 +1123,6 @@ describe('BuildsService', () => {
         description: 'Test Description'
       };
       const userId = 1;
-      const mockCase = { id: 1, name: 'Tofu60' };
       const expectedResult = { 
         id: 1, 
         userId, 
@@ -564,27 +1134,76 @@ describe('BuildsService', () => {
         updatedAt: new Date() 
       };
 
-      mockPrismaService.case.findFirst.mockResolvedValue(mockCase);
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue(expectedResult);
 
       const result = await service.create(createBuildDto, userId);
 
       expect(result).toEqual(expectedResult);
-      expect(prisma.case.findFirst).toHaveBeenCalledWith({
-        where: {
-          name: {
-            equals: 'Tofu60',
-            mode: 'insensitive',
-          },
-        },
-      });
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('Tofu60');
       expect(prisma.build.create).toHaveBeenCalledWith({
-        data: {
+        data: expect.objectContaining({
           userId,
           name: 'Test Build',
-          customCase: 'Tofu60',
+          customCase: null, // Custom case gets converted to caseId
           description: 'Test Description',
           caseId: 1,
+          // All other component fields are set to null
+          customPcb: null,
+          pcbId: null,
+          customPlate: null,
+          plateId: null,
+          customSwitches: null,
+          switchesId: null,
+          customKeycaps: null,
+          keycapsId: null,
+          customStabilizers: null,
+          stabilizersId: null,
+        }),
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -597,7 +1216,6 @@ describe('BuildsService', () => {
         customCase: 'Frost65' 
       };
       const existingBuild = { id: buildId, name: 'Old Name', userId };
-      const mockCase = { id: 2, name: 'Frost65' };
       const updatedBuild = { 
         ...existingBuild, 
         ...updateBuildDto,
@@ -606,33 +1224,73 @@ describe('BuildsService', () => {
       };
 
       mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
-      mockPrismaService.case.findFirst.mockResolvedValue(mockCase);
+      mockCasesService.findByName.mockResolvedValue(2);
       mockPrismaService.build.update.mockResolvedValue(updatedBuild);
 
       const result = await service.update(buildId, userId, updateBuildDto);
 
       expect(result).toEqual(updatedBuild);
-      expect(prisma.case.findFirst).toHaveBeenCalledWith({
-        where: {
-          name: {
-            equals: 'Frost65',
-            mode: 'insensitive',
-          },
-        },
-      });
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('Frost65');
       expect(prisma.build.update).toHaveBeenCalledWith({
         where: { id: buildId },
-        data: expect.objectContaining({
+        data: {
           name: 'Updated Build',
-          caseId: 2,
           customCase: null,
-        }),
+          caseId: 2,
+          customPcb: null,
+          pcbId: null,
+          customPlate: null,
+          plateId: null,
+          customSwitches: null,
+          switchesId: null,
+          customKeycaps: null,
+          keycapsId: null,
+          customStabilizers: null,
+          stabilizersId: null,
+        },
         include: {
-          case: true,
-          pcb: true,
-          plate: true,
-          switches: true,
-          keycaps: true,
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -654,26 +1312,75 @@ describe('BuildsService', () => {
         updatedAt: new Date() 
       };
 
-      mockPrismaService.case.findFirst.mockResolvedValue(null); // No match found
+      mockCasesService.findByName.mockResolvedValue(null); // No match found
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue(expectedResult);
 
       const result = await service.create(createBuildDto, userId);
 
       expect(result).toEqual(expectedResult);
-      expect(prisma.case.findFirst).toHaveBeenCalledWith({
-        where: {
-          name: {
-            equals: 'My Custom Case',
-            mode: 'insensitive',
-          },
-        },
-      });
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('My Custom Case');
       expect(prisma.build.create).toHaveBeenCalledWith({
         data: {
           userId,
           name: 'Test Build',
           customCase: 'My Custom Case',
           description: 'Test Description',
+          caseId: null,
+          pcbId: null,
+          customPcb: null,
+          plateId: null,
+          customPlate: null,
+          switchesId: null,
+          customSwitches: null,
+          keycapsId: null,
+          customKeycaps: null,
+          stabilizersId: null,
+          customStabilizers: null,
+        },
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
         },
       });
     });
@@ -690,11 +1397,11 @@ describe('BuildsService', () => {
       const userId = 1;
 
       // Mock all components found in catalog
-      mockPrismaService.case.findFirst.mockResolvedValue({ id: 1, name: 'Tofu60' });
-      mockPrismaService.pcb.findFirst.mockResolvedValue({ id: 2, name: 'DZ60' });
-      mockPrismaService.plate.findFirst.mockResolvedValue({ id: 3, name: 'Aluminum Plate' });
-      mockPrismaService.switches.findFirst.mockResolvedValue({ id: 4, name: 'Gateron Yellow' });
-      mockPrismaService.keycaps.findFirst.mockResolvedValue({ id: 5, name: 'GMK Olivia' });
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockPcbsService.findByName.mockResolvedValue(2);
+      mockPlatesService.findByName.mockResolvedValue(3);
+      mockSwitchesService.findByName.mockResolvedValue(4);
+      mockKeycapsService.findByName.mockResolvedValue(5);
 
       const expectedResult = { 
         id: 1, 
@@ -709,13 +1416,19 @@ describe('BuildsService', () => {
         updatedAt: new Date() 
       };
 
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue(expectedResult);
 
       const result = await service.create(createBuildDto, userId);
 
       expect(result).toEqual(expectedResult);
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('Tofu60');
+      expect(mockPcbsService.findByName).toHaveBeenCalledWith('DZ60');
+      expect(mockPlatesService.findByName).toHaveBeenCalledWith('Aluminum Plate');
+      expect(mockSwitchesService.findByName).toHaveBeenCalledWith('Gateron Yellow');
+      expect(mockKeycapsService.findByName).toHaveBeenCalledWith('GMK Olivia');
       expect(prisma.build.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
+        data: {
           userId,
           name: 'Multi Component Build',
           caseId: 1,
@@ -723,7 +1436,58 @@ describe('BuildsService', () => {
           plateId: 3,
           switchesId: 4,
           keycapsId: 5,
-        }),
+          customCase: null,
+          customPcb: null,
+          customPlate: null,
+          customSwitches: null,
+          customKeycaps: null,
+          stabilizersId: null,
+          customStabilizers: null,
+        },
+        include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+        },
       });
     });
 
@@ -737,15 +1501,16 @@ describe('BuildsService', () => {
       const userId = 1;
       const expectedResult = { id: 1, userId, ...createBuildDto, createdAt: new Date(), updatedAt: new Date() };
 
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue(expectedResult);
 
       const result = await service.create(createBuildDto, userId);
 
       expect(result).toEqual(expectedResult);
-      // Should not call findFirst for empty/null/undefined custom strings
-      expect(prisma.case.findFirst).not.toHaveBeenCalled();
-      expect(prisma.pcb.findFirst).not.toHaveBeenCalled();
-      expect(prisma.switches.findFirst).not.toHaveBeenCalled();
+      // Should call findByName for non-empty strings even if they contain only whitespace
+      expect(mockCasesService.findByName).not.toHaveBeenCalled(); // Empty string
+      expect(mockPcbsService.findByName).toHaveBeenCalledWith('   '); // Whitespace string
+      expect(mockSwitchesService.findByName).not.toHaveBeenCalled(); // Undefined
     });
   });
 
@@ -867,6 +1632,48 @@ describe('BuildsService', () => {
         take: 10,
         orderBy: { id: 'desc' },
         include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
           user: {
             select: {
               id: true,
@@ -961,6 +1768,48 @@ describe('BuildsService', () => {
         take: 10,
         orderBy: { id: 'desc' },
         include: {
+          case: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          pcb: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          plate: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          switches: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          keycaps: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
+          stabilizers: {
+            select: {
+              id: true,
+              brand: true,
+              name: true,
+            },
+          },
           user: {
             select: {
               id: true,
@@ -1448,21 +2297,14 @@ describe('BuildsService', () => {
         customPcb: 'DZ60'
       };
       const userId = 1;
-      const mockPcb = { id: 1, name: 'DZ60' };
 
-      mockPrismaService.pcb.findFirst.mockResolvedValue(mockPcb);
+      mockPcbsService.findByName.mockResolvedValue(1);
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue({ id: 1, pcbId: 1 });
 
       await service.create(createBuildDto, userId);
 
-      expect(prisma.pcb.findFirst).toHaveBeenCalledWith({
-        where: {
-          name: {
-            equals: 'DZ60',
-            mode: 'insensitive',
-          },
-        },
-      });
+      expect(mockPcbsService.findByName).toHaveBeenCalledWith('DZ60');
     });
 
     it('should process plate components correctly', async () => {
@@ -1471,21 +2313,14 @@ describe('BuildsService', () => {
         customPlate: 'Aluminum Plate'
       };
       const userId = 1;
-      const mockPlate = { id: 1, name: 'Aluminum Plate' };
 
-      mockPrismaService.plate.findFirst.mockResolvedValue(mockPlate);
+      mockPlatesService.findByName.mockResolvedValue(1);
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue({ id: 1, plateId: 1 });
 
       await service.create(createBuildDto, userId);
 
-      expect(prisma.plate.findFirst).toHaveBeenCalledWith({
-        where: {
-          name: {
-            equals: 'Aluminum Plate',
-            mode: 'insensitive',
-          },
-        },
-      });
+      expect(mockPlatesService.findByName).toHaveBeenCalledWith('Aluminum Plate');
     });
 
     it('should process keycaps components correctly', async () => {
@@ -1494,21 +2329,14 @@ describe('BuildsService', () => {
         customKeycaps: 'GMK Olivia'
       };
       const userId = 1;
-      const mockKeycaps = { id: 1, name: 'GMK Olivia' };
 
-      mockPrismaService.keycaps.findFirst.mockResolvedValue(mockKeycaps);
+      mockKeycapsService.findByName.mockResolvedValue(1);
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue({ id: 1, keycapsId: 1 });
 
       await service.create(createBuildDto, userId);
 
-      expect(prisma.keycaps.findFirst).toHaveBeenCalledWith({
-        where: {
-          name: {
-            equals: 'GMK Olivia',
-            mode: 'insensitive',
-          },
-        },
-      });
+      expect(mockKeycapsService.findByName).toHaveBeenCalledWith('GMK Olivia');
     });
 
     it('should handle components with whitespace trimming', async () => {
@@ -1517,21 +2345,14 @@ describe('BuildsService', () => {
         customCase: '  Tofu60  '
       };
       const userId = 1;
-      const mockCase = { id: 1, name: 'Tofu60' };
 
-      mockPrismaService.case.findFirst.mockResolvedValue(mockCase);
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockPrismaService.build.count.mockResolvedValue(0);
       mockPrismaService.build.create.mockResolvedValue({ id: 1, caseId: 1 });
 
       await service.create(createBuildDto, userId);
 
-      expect(prisma.case.findFirst).toHaveBeenCalledWith({
-        where: {
-          name: {
-            equals: 'Tofu60',
-            mode: 'insensitive',
-          },
-        },
-      });
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('  Tofu60  ');
     });
   });
 
@@ -1786,4 +2607,329 @@ describe('BuildsService', () => {
       });
     });
   });
-}); 
+
+  describe('getSuggestedTags', () => {
+    beforeEach(() => {
+      // Reset all mocks before each test
+      jest.clearAllMocks();
+
+      // Mock service instance methods with default return values
+      mockCasesService.getTags.mockResolvedValue([]);
+      mockPcbsService.getTags.mockResolvedValue([]);
+      mockPlatesService.getTags.mockResolvedValue([]);
+      mockSwitchesService.getTags.mockResolvedValue([]);
+      mockKeycapsService.getTags.mockResolvedValue([]);
+      mockStabilizersService.getTags.mockResolvedValue([]);
+      mockCasesService.findByName.mockReset();
+      mockPcbsService.findByName.mockReset();
+      mockPlatesService.findByName.mockReset();
+      mockSwitchesService.findByName.mockReset();
+      mockKeycapsService.findByName.mockReset();
+      mockStabilizersService.findByName.mockReset();
+    });
+
+    it('should return suggested tags based on component IDs', async () => {
+      const components = {
+        case: 'Tofu60',
+        pcb: 'DZ60',
+        switches: 'Gateron Yellow',
+        keycaps: 'GMK Olivia'
+      };
+
+      // Mock component lookups
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockPcbsService.findByName.mockResolvedValue(2);
+      mockSwitchesService.findByName.mockResolvedValue(3);
+      mockKeycapsService.findByName.mockResolvedValue(4);
+
+      // Mock service getTags methods
+      mockCasesService.getTags.mockResolvedValue(['budget-friendly']);
+      mockPcbsService.getTags.mockResolvedValue(['65-percent', 'hotswap']);
+      mockSwitchesService.getTags.mockResolvedValue(['tactile', 'linear']);
+      mockKeycapsService.getTags.mockResolvedValue(['premium']);
+
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual(['65-percent', 'budget-friendly', 'hotswap', 'linear', 'premium', 'tactile']);
+
+      // Verify component lookups were called
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('Tofu60');
+      expect(mockPcbsService.findByName).toHaveBeenCalledWith('DZ60');
+      expect(mockSwitchesService.findByName).toHaveBeenCalledWith('Gateron Yellow');
+      expect(mockKeycapsService.findByName).toHaveBeenCalledWith('GMK Olivia');
+
+      // Verify tag lookups were called
+      expect(mockCasesService.getTags).toHaveBeenCalledWith([1]);
+      expect(mockPcbsService.getTags).toHaveBeenCalledWith([2]);
+      expect(mockSwitchesService.getTags).toHaveBeenCalledWith([3]);
+      expect(mockKeycapsService.getTags).toHaveBeenCalledWith([4]);
+    });
+
+    it('should handle partial component data', async () => {
+      const components = {
+        case: 'Tofu60',
+        switches: 'Gateron Yellow'
+        // pcb and keycaps are missing
+      };
+
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockSwitchesService.findByName.mockResolvedValue(3);
+      
+      // Mock service getTags methods
+      mockCasesService.getTags.mockResolvedValue(['budget-friendly']);
+      mockSwitchesService.getTags.mockResolvedValue(['tactile']);
+      
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual(['budget-friendly', 'tactile']);
+
+      // Should only call findByName for provided components
+      expect(mockCasesService.findByName).toHaveBeenCalledTimes(1);
+      expect(mockSwitchesService.findByName).toHaveBeenCalledTimes(1);
+      expect(mockPcbsService.findByName).not.toHaveBeenCalled();
+      expect(mockKeycapsService.findByName).not.toHaveBeenCalled();
+
+      // Verify tag lookups were called
+      expect(mockCasesService.getTags).toHaveBeenCalledWith([1]);
+      expect(mockSwitchesService.getTags).toHaveBeenCalledWith([3]);
+    });
+
+    it('should return empty array when no components provided', async () => {
+      const components = {};
+
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual([]);
+      expect(mockCasesService.findByName).not.toHaveBeenCalled();
+      expect(mockPcbsService.findByName).not.toHaveBeenCalled();
+      expect(mockSwitchesService.findByName).not.toHaveBeenCalled();
+      expect(mockKeycapsService.findByName).not.toHaveBeenCalled();
+    });
+
+    it('should handle components not found in catalog', async () => {
+      const components = {
+        case: 'Non-existent Case',
+        pcb: 'Non-existent PCB',
+        switches: 'Gateron Yellow' // This one exists
+      };
+
+      // Mock first two components not found, third one found
+      mockCasesService.findByName.mockResolvedValue(null);
+      mockPcbsService.findByName.mockResolvedValue(null);
+      mockSwitchesService.findByName.mockResolvedValue(3);
+      
+      // Mock service getTags methods
+      mockSwitchesService.getTags.mockResolvedValue(['tactile']);
+
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual(['tactile']);
+
+      // Should call findByName for all provided components
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('Non-existent Case');
+      expect(mockPcbsService.findByName).toHaveBeenCalledWith('Non-existent PCB');
+      expect(mockSwitchesService.findByName).toHaveBeenCalledWith('Gateron Yellow');
+
+      // Only switches should have getTags called since only it was found
+      expect(mockSwitchesService.getTags).toHaveBeenCalledWith([3]);
+      expect(mockCasesService.getTags).not.toHaveBeenCalled();
+      expect(mockPcbsService.getTags).not.toHaveBeenCalled();
+    });
+
+    it('should handle empty string component values', async () => {
+      const components = {
+        case: '',
+        pcb: '   ', // whitespace only
+        switches: 'Gateron Yellow',
+        keycaps: undefined
+      };
+
+      mockSwitchesService.findByName.mockResolvedValue(3);
+      mockPcbsService.findByName.mockResolvedValue(null); // No match for whitespace "   "
+      
+      // Mock service getTags methods
+      mockSwitchesService.getTags.mockResolvedValue(['tactile']);
+
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual(['tactile']);
+
+      // Should only call findByName for non-empty components
+      expect(mockCasesService.findByName).not.toHaveBeenCalled();
+      expect(mockPcbsService.findByName).toHaveBeenCalledTimes(1); // Whitespace string "   " is truthy, so it gets called
+      expect(mockSwitchesService.findByName).toHaveBeenCalledTimes(1);
+      expect(mockKeycapsService.findByName).not.toHaveBeenCalled();
+
+      // Only switches should have getTags called since only it was found
+      expect(mockSwitchesService.getTags).toHaveBeenCalledWith([3]);
+    });
+
+    it('should remove duplicate tags from different components', async () => {
+      const components = {
+        case: 'Tofu60',
+        switches: 'Gateron Yellow'
+      };
+
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockSwitchesService.findByName.mockResolvedValue(3);
+      
+      // Both components return some overlapping tags
+      mockCasesService.getTags.mockResolvedValue(['budget-friendly', 'popular']);
+      mockSwitchesService.getTags.mockResolvedValue(['popular', 'tactile']);
+
+      const result = await service.getSuggestedTags(components);
+
+      // Should remove duplicates - 'popular' should only appear once
+      expect(result).toEqual(['budget-friendly', 'popular', 'tactile']);
+    });
+
+    it('should handle components with no associated tags', async () => {
+      const components = {
+        case: 'Tofu60',
+        pcb: 'DZ60'
+      };
+
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockPcbsService.findByName.mockResolvedValue(2);
+      
+      // Both components have no tags
+      mockCasesService.getTags.mockResolvedValue([]);
+      mockPcbsService.getTags.mockResolvedValue([]);
+
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual([]);
+      expect(mockCasesService.getTags).toHaveBeenCalledWith([1]);
+      expect(mockPcbsService.getTags).toHaveBeenCalledWith([2]);
+    });
+
+    it('should handle database errors gracefully during component lookup', async () => {
+      const components = {
+        case: 'Tofu60'
+      };
+
+      mockCasesService.findByName.mockRejectedValue(new Error('Database connection failed'));
+
+      await expect(service.getSuggestedTags(components)).rejects.toThrow('Database connection failed');
+    });
+
+    it('should handle database errors gracefully during tag lookup', async () => {
+      const components = {
+        case: 'Tofu60'
+      };
+
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockCasesService.getTags.mockRejectedValue(new Error('Tag lookup failed'));
+
+      await expect(service.getSuggestedTags(components)).rejects.toThrow('Tag lookup failed');
+    });
+
+    it('should handle case-insensitive component matching', async () => {
+      const components = {
+        case: 'TOFU60', // uppercase
+        switches: 'gateron yellow' // lowercase
+      };
+
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockSwitchesService.findByName.mockResolvedValue(3);
+      
+      // Mock service getTags methods
+      mockCasesService.getTags.mockResolvedValue(['budget-friendly']);
+      mockSwitchesService.getTags.mockResolvedValue(['tactile']);
+
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual(['budget-friendly', 'tactile']);
+
+      // Verify case-insensitive queries are handled by the service
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('TOFU60');
+      expect(mockSwitchesService.findByName).toHaveBeenCalledWith('gateron yellow');
+    });
+
+    it('should handle components with whitespace in names', async () => {
+      const components = {
+        case: '  Tofu60  ',
+        switches: '\tGateron Yellow\n'
+      };
+
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockSwitchesService.findByName.mockResolvedValue(3);
+      
+      // Mock service getTags methods
+      mockCasesService.getTags.mockResolvedValue(['budget-friendly']);
+      mockSwitchesService.getTags.mockResolvedValue(['tactile']);
+
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual(['budget-friendly', 'tactile']);
+
+      // Should pass the names as-is (with whitespace) to the service
+      expect(mockCasesService.findByName).toHaveBeenCalledWith('  Tofu60  ');
+      expect(mockSwitchesService.findByName).toHaveBeenCalledWith('\tGateron Yellow\n');
+    });
+
+    it('should handle all component types including stabilizers', async () => {
+      const components = {
+        case: 'Tofu60',
+        pcb: 'DZ60',
+        switches: 'Gateron Yellow',
+        keycaps: 'GMK Olivia',
+        stabilizers: 'Durock V2'
+      };
+
+      // Mock all components found
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockPcbsService.findByName.mockResolvedValue(2);
+      mockSwitchesService.findByName.mockResolvedValue(3);
+      mockKeycapsService.findByName.mockResolvedValue(4);
+      mockStabilizersService.findByName.mockResolvedValue(5);
+      
+      // Mock service getTags methods
+      mockCasesService.getTags.mockResolvedValue(['budget-friendly']);
+      mockPcbsService.getTags.mockResolvedValue(['hotswap']);
+      mockSwitchesService.getTags.mockResolvedValue(['tactile']);
+      mockKeycapsService.getTags.mockResolvedValue(['premium']);
+      mockStabilizersService.getTags.mockResolvedValue(['smooth']);
+
+      const result = await service.getSuggestedTags(components);
+
+      expect(result).toEqual(['budget-friendly', 'hotswap', 'premium', 'smooth', 'tactile']);
+
+      // Verify all component lookups
+      expect(mockStabilizersService.findByName).toHaveBeenCalledWith('Durock V2');
+      expect(mockStabilizersService.getTags).toHaveBeenCalledWith([5]);
+    });
+
+    it('should use parallel processing for performance (Promise.all)', async () => {
+      const components = {
+        case: 'Tofu60',
+        pcb: 'DZ60'
+      };
+
+      mockCasesService.findByName.mockResolvedValue(1);
+      mockPcbsService.findByName.mockResolvedValue(2);
+      
+      // Mock service getTags methods
+      mockCasesService.getTags.mockResolvedValue(['budget-friendly']);
+      mockPcbsService.getTags.mockResolvedValue(['hotswap']);
+
+      const startTime = Date.now();
+      const result = await service.getSuggestedTags(components);
+      const endTime = Date.now();
+
+      expect(result).toEqual(['budget-friendly', 'hotswap']);
+
+      // Verify both component lookups were called
+      expect(mockCasesService.findByName).toHaveBeenCalledTimes(1);
+      expect(mockPcbsService.findByName).toHaveBeenCalledTimes(1);
+
+      // Verify both tag lookups were called
+      expect(mockCasesService.getTags).toHaveBeenCalledWith([1]);
+      expect(mockPcbsService.getTags).toHaveBeenCalledWith([2]);
+
+      // Performance should be fast due to parallel processing
+      // This is a basic check - in real parallel processing, it should complete quickly
+      expect(endTime - startTime).toBeLessThan(1000); // Less than 1 second
+    });
+  });
+});

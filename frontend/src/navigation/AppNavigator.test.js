@@ -74,6 +74,21 @@ jest.mock('../screens/BuildLog/BuildLogEditScreen', () => {
   return () => <Text testID="build-log-edit-screen">BuildLogEditScreen</Text>;
 });
 
+jest.mock('../screens/BuildLog/BuildLogStep1Screen', () => {
+  const { Text } = require('react-native');
+  return () => <Text testID="build-log-step1-screen">BuildLogStep1Screen</Text>;
+});
+
+jest.mock('../screens/BuildLog/BuildLogStep2Screen', () => {
+  const { Text } = require('react-native');
+  return () => <Text testID="build-log-step2-screen">BuildLogStep2Screen</Text>;
+});
+
+jest.mock('../screens/BuildLog/BuildLogStep3Screen', () => {
+  const { Text } = require('react-native');
+  return () => <Text testID="build-log-step3-screen">BuildLogStep3Screen</Text>;
+});
+
 jest.mock('../screens/Gallery/GalleryScreen', () => {
   const { Text } = require('react-native');
   return () => <Text testID="gallery-screen">GalleryScreen</Text>;
@@ -97,6 +112,11 @@ jest.mock('../screens/Auth/RegisterScreen', () => {
 jest.mock('../screens/Settings/SettingsScreen', () => {
   const { Text } = require('react-native');
   return () => <Text testID="settings-screen">SettingsScreen</Text>;
+});
+
+jest.mock('../screens/Reviews/ReviewsScreen', () => {
+  const { Text } = require('react-native');
+  return () => <Text testID="reviews-screen">ReviewsScreen</Text>;
 });
 
 // Mock AuthContext

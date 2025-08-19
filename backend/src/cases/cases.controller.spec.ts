@@ -32,7 +32,7 @@ describe('CasesController', () => {
 
   describe('findAll', () => {
     it('should call the service with the correct parameters', () => {
-      const paginationQuery: PaginationQueryDto = { limit: 10, skip: 0, search: 'test' };
+      const paginationQuery: PaginationQueryDto = { limit: 10, search: 'test' };
       controller.findAll(paginationQuery);
       expect(service.findAll).toHaveBeenCalledWith(paginationQuery);
     });
@@ -40,7 +40,7 @@ describe('CasesController', () => {
     it('should return the result from the service', () => {
       const result = [{ id: '1', name: 'Test Case' }];
       mockCasesService.findAll.mockReturnValue(result);
-      const paginationQuery: PaginationQueryDto = {};
+      const paginationQuery: PaginationQueryDto = { search: 'test' };
       expect(controller.findAll(paginationQuery)).toBe(result);
     });
   });

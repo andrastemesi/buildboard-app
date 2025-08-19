@@ -1,17 +1,16 @@
-import { IsString, IsInt, IsOptional, Length, ValidateIf } from 'class-validator';
+import { IsString, IsInt, IsOptional, Length, ValidateIf, IsBoolean, IsArray } from 'class-validator';
 
 export class CreateBuildDto {
   @IsString()
-  @Length(1, 255)
+  @Length(1, 55) // Frontend constraint: 55 chars max
   name: string;
 
   @IsString()
   @IsOptional()
+  @Length(0, 150) // Frontend constraint: 150 chars max for notes
   description?: string;
 
-  // For each component, we accept either an ID from the catalog or a custom string value.
-  // The DTO ensures that if the ID is provided, the custom value is not, and vice-versa.
-  
+  // Core Components (Step 1)
   @IsInt()
   @IsOptional()
   @ValidateIf(o => !o.customCase)
@@ -19,6 +18,7 @@ export class CreateBuildDto {
 
   @IsString()
   @IsOptional()
+  @Length(0, 55) // Frontend constraint: 55 chars max
   @ValidateIf(o => !o.caseId)
   customCase?: string;
 
@@ -29,28 +29,13 @@ export class CreateBuildDto {
 
   @IsString()
   @IsOptional()
+  @Length(0, 55) // Frontend constraint: 55 chars max
   @ValidateIf(o => !o.pcbId)
   customPcb?: string;
 
-  @IsInt()
+  @IsBoolean()
   @IsOptional()
-  @ValidateIf(o => !o.customKeycaps)
-  keycapsId?: number;
-
-  @IsString()
-  @IsOptional()
-  @ValidateIf(o => !o.keycapsId)
-  customKeycaps?: string;
-  
-  @IsInt()
-  @IsOptional()
-  @ValidateIf(o => !o.customSwitches)
-  switchesId?: number;
-  
-  @IsString()
-  @IsOptional()
-  @ValidateIf(o => !o.switchesId)
-  customSwitches?: string;
+  pcbPartOfKit?: boolean;
 
   @IsInt()
   @IsOptional()
@@ -59,8 +44,48 @@ export class CreateBuildDto {
   
   @IsString()
   @IsOptional()
+  @Length(0, 55) // Frontend constraint: 55 chars max
   @ValidateIf(o => !o.plateId)
   customPlate?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  platePartOfKit?: boolean;
+
+  @IsString()
+  @IsOptional()
+  totalPrice?: string; // Optional price field from Step 1
+
+  // Detail Components (Step 2)
+  @IsInt()
+  @IsOptional()
+  @ValidateIf(o => !o.customSwitches)
+  switchesId?: number;
+  
+  @IsString()
+  @IsOptional()
+  @Length(0, 55) // Frontend constraint: 55 chars max
+  @ValidateIf(o => !o.switchesId)
+  customSwitches?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  switchesPartOfKit?: boolean;
+
+  @IsInt()
+  @IsOptional()
+  @ValidateIf(o => !o.customKeycaps)
+  keycapsId?: number;
+
+  @IsString()
+  @IsOptional()
+  @Length(0, 55) // Frontend constraint: 55 chars max
+  @ValidateIf(o => !o.keycapsId)
+  customKeycaps?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  keycapsPartOfKit?: boolean;
 
   @IsInt()
   @IsOptional()
@@ -69,6 +94,23 @@ export class CreateBuildDto {
 
   @IsString()
   @IsOptional()
+  @Length(0, 55) // Frontend constraint: 55 chars max
   @ValidateIf(o => !o.stabilizersId)
   customStabilizers?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  stabilizersPartOfKit?: boolean;
+
+  // Photos (Step 2)
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  photos?: string[];
+
+  // Tags (Step 3)
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  tags?: string[];
 }

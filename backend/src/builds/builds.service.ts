@@ -1,75 +1,92 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
+import { ProcessedBuildData } from './dto/processed-build.dto';
+import { ComponentProcessorResult } from './interfaces/component-processor.interface';
 import { PrismaService } from '../prisma/prisma.service';
+import { CasesService } from '../cases/cases.service';
+import { PcbsService } from '../pcbs/pcbs.service';
+import { PlatesService } from '../plates/plates.service';
+import { SwitchesService } from '../switches/switches.service';
+import { KeycapsService } from '../keycaps/keycaps.service';
+import { StabilizersService } from '../stabilizers/stabilizers.service';
 
 @Injectable()
 export class BuildsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly casesService: CasesService,
+    private readonly pcbsService: PcbsService,
+    private readonly platesService: PlatesService,
+    private readonly switchesService: SwitchesService,
+    private readonly keycapsService: KeycapsService,
+    private readonly stabilizersService: StabilizersService,
+  ) {}
 
-  private async processComponentIds(buildData: CreateBuildDto | UpdateBuildDto) {
+  private async processComponentIds(buildData: CreateBuildDto | UpdateBuildDto): Promise<ProcessedBuildData> {
     const processedData = { ...buildData };
 
-    // Helper function to check if a custom string matches a component in the database
-    const findComponentByName = async (tableName: string, customName: string) => {
-      if (!customName?.trim()) return null;
-      
-      const component = await this.prisma[tableName].findFirst({
-        where: {
-          name: {
-            equals: customName.trim(),
-            mode: 'insensitive',
-          },
-        },
-      });
-      
-      return component;
+
+    // Helper function to process a single component type
+    const processComponent = async (
+      customValue: string | undefined,
+      catalogId: number | undefined, 
+      partOfKit: boolean | undefined,
+      componentName: string,
+      findByNameFn: (name: string) => Promise<number | null>
+    ): Promise<ComponentProcessorResult> => {
+      // Scenario A: Part of Kit - all other fields should be null/empty
+      if (partOfKit) {
+        return {
+          [`${componentName}Id`]: null,
+          [`custom${componentName.charAt(0).toUpperCase() + componentName.slice(1)}`]: null,
+        };
+      }
+
+      // Scenario B: Catalog item selected - ID provided, custom should be null
+      if (catalogId) {
+        return {
+          [`${componentName}Id`]: catalogId,
+          [`custom${componentName.charAt(0).toUpperCase() + componentName.slice(1)}`]: null,
+        };
+      }
+
+      // Scenario C: Try to find component by custom string name
+      if (customValue) {
+        const foundId = await findByNameFn(customValue);
+        if (foundId) {
+          return {
+            [`${componentName}Id`]: foundId,
+            [`custom${componentName.charAt(0).toUpperCase() + componentName.slice(1)}`]: null,
+          };
+        }
+      }
+
+      // Scenario D: Custom string (including empty string) - only custom field used
+      return {
+        [`${componentName}Id`]: null,
+        [`custom${componentName.charAt(0).toUpperCase() + componentName.slice(1)}`]: customValue || null,
+      };
     };
 
-    // Process Case
-    if (processedData.customCase && !processedData.caseId) {
-      const caseComponent = await findComponentByName('case', processedData.customCase);
-      if (caseComponent) {
-        processedData.caseId = caseComponent.id;
-        // Don't delete customCase here - we'll handle clearing it in the update call
-      }
-    }
+    // Process each component type
+    const caseFields = await processComponent(processedData.customCase, processedData.caseId, false, 'case', this.casesService.findByName.bind(this.casesService));
+    Object.assign(processedData, caseFields);
 
-    // Process PCB
-    if (processedData.customPcb && !processedData.pcbId) {
-      const pcbComponent = await findComponentByName('pcb', processedData.customPcb);
-      if (pcbComponent) {
-        processedData.pcbId = pcbComponent.id;
-        // Don't delete customPcb here - we'll handle clearing it in the update call
-      }
-    }
+    const pcbFields = await processComponent(processedData.customPcb, processedData.pcbId, processedData.pcbPartOfKit, 'pcb', this.pcbsService.findByName.bind(this.pcbsService));
+    Object.assign(processedData, pcbFields);
 
-    // Process Plate
-    if (processedData.customPlate && !processedData.plateId) {
-      const plateComponent = await findComponentByName('plate', processedData.customPlate);
-      if (plateComponent) {
-        processedData.plateId = plateComponent.id;
-        // Don't delete customPlate here - we'll handle clearing it in the update call
-      }
-    }
+    const plateFields = await processComponent(processedData.customPlate, processedData.plateId, processedData.platePartOfKit, 'plate', this.platesService.findByName.bind(this.platesService));
+    Object.assign(processedData, plateFields);
 
-    // Process Switches
-    if (processedData.customSwitches && !processedData.switchesId) {
-      const switchesComponent = await findComponentByName('switches', processedData.customSwitches);
-      if (switchesComponent) {
-        processedData.switchesId = switchesComponent.id;
-        // Don't delete customSwitches here - we'll handle clearing it in the update call
-      }
-    }
+    const switchesFields = await processComponent(processedData.customSwitches, processedData.switchesId, processedData.switchesPartOfKit, 'switches', this.switchesService.findByName.bind(this.switchesService));
+    Object.assign(processedData, switchesFields);
 
-    // Process Keycaps
-    if (processedData.customKeycaps && !processedData.keycapsId) {
-      const keycapsComponent = await findComponentByName('keycaps', processedData.customKeycaps);
-      if (keycapsComponent) {
-        processedData.keycapsId = keycapsComponent.id;
-        // Don't delete customKeycaps here - we'll handle clearing it in the update call
-      }
-    }
+    const keycapsFields = await processComponent(processedData.customKeycaps, processedData.keycapsId, processedData.keycapsPartOfKit, 'keycaps', this.keycapsService.findByName.bind(this.keycapsService));
+    Object.assign(processedData, keycapsFields);
+
+    const stabilizersFields = await processComponent(processedData.customStabilizers, processedData.stabilizersId, processedData.stabilizersPartOfKit, 'stabilizers', this.stabilizersService.findByName.bind(this.stabilizersService));
+    Object.assign(processedData, stabilizersFields);
 
     return processedData;
   }
@@ -90,7 +107,51 @@ export class BuildsService {
       data: {
         userId,
         ...processedData,
-      } as any,
+      },
+      include: {
+        case: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        pcb: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        plate: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        switches: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        keycaps: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        stabilizers: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+      },
     });
   }
 
@@ -98,11 +159,48 @@ export class BuildsService {
     return this.prisma.build.findMany({
       where: { userId },
       include: {
-        case: true,
-        pcb: true,
-        plate: true,
-        switches: true,
-        keycaps: true,
+        case: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        pcb: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        plate: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        switches: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        keycaps: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        stabilizers: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
       },
     });
   }
@@ -116,6 +214,7 @@ export class BuildsService {
         plate: true,
         switches: true,
         keycaps: true,
+        stabilizers: true,
         votes: userId ? {
           where: {
             userId,
@@ -158,13 +257,51 @@ export class BuildsService {
         ...(processedData.plateId && { customPlate: null }),
         ...(processedData.switchesId && { customSwitches: null }),
         ...(processedData.keycapsId && { customKeycaps: null }),
-      } as any,
+        ...(processedData.stabilizersId && { customStabilizers: null }),
+      },
       include: {
-        case: true,
-        pcb: true,
-        plate: true,
-        switches: true,
-        keycaps: true,
+        case: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        pcb: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        plate: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        switches: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        keycaps: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        stabilizers: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
       },
     });
   }
@@ -278,6 +415,48 @@ export class BuildsService {
       take: limit,
       orderBy,
       include: {
+        case: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        pcb: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        plate: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        switches: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        keycaps: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        stabilizers: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
         user: {
           select: {
             id: true,
@@ -480,5 +659,138 @@ export class BuildsService {
       });
       return { reported: true, message: 'Build reported successfully' };
     }
+  }
+
+  async getSuggestedTags(components: {
+    caseId?: number;
+    pcbId?: number;
+    plateId?: number;
+    switchesId?: number;
+    keycapsId?: number;
+    stabilizersId?: number;
+    customCase?: string;
+    customPcb?: string;
+    customPlate?: string;
+    customSwitches?: string;
+    customKeycaps?: string;
+    customStabilizers?: string;
+    // Alternative naming that frontend actually sends
+    case?: string;
+    pcb?: string;
+    plate?: string;
+    switches?: string;
+    keycaps?: string;
+    stabilizers?: string;
+    casePartOfKit?: boolean;
+    pcbPartOfKit?: boolean;
+    platePartOfKit?: boolean;
+    switchesPartOfKit?: boolean;
+    keycapsPartOfKit?: boolean;
+    stabilizersPartOfKit?: boolean;
+  }): Promise<string[]> {
+    const allTags: Set<string> = new Set();
+
+
+    // Process all components in parallel for better performance
+    const componentLookups: Promise<{ type: string; id: number | null }>[] = [];
+
+    // Cases - check both ID and name lookup
+    const caseName = components.case || components.customCase;
+    if (!components.casePartOfKit && (components.caseId || caseName)) {
+      componentLookups.push(
+        (async () => {
+          const id = components.caseId || (caseName ? await this.casesService.findByName(caseName) : null);
+          return { type: 'case', id };
+        })()
+      );
+    }
+
+    // PCBs - check both ID and name lookup
+    const pcbName = components.pcb || components.customPcb;
+    if (!components.pcbPartOfKit && (components.pcbId || pcbName)) {
+      componentLookups.push(
+        (async () => {
+          const id = components.pcbId || (pcbName ? await this.pcbsService.findByName(pcbName) : null);
+          return { type: 'pcb', id };
+        })()
+      );
+    }
+
+    // Plates - check both ID and name lookup
+    const plateName = components.plate || components.customPlate;
+    if (!components.platePartOfKit && (components.plateId || plateName)) {
+      componentLookups.push(
+        (async () => {
+          const id = components.plateId || (plateName ? await this.platesService.findByName(plateName) : null);
+          return { type: 'plate', id };
+        })()
+      );
+    }
+
+    // Switches - check both ID and name lookup
+    const switchesName = components.switches || components.customSwitches;
+    if (!components.switchesPartOfKit && (components.switchesId || switchesName)) {
+      componentLookups.push(
+        (async () => {
+          const id = components.switchesId || (switchesName ? await this.switchesService.findByName(switchesName) : null);
+          return { type: 'switches', id };
+        })()
+      );
+    }
+
+    // Keycaps - check both ID and name lookup
+    const keycapsName = components.keycaps || components.customKeycaps;
+    if (!components.keycapsPartOfKit && (components.keycapsId || keycapsName)) {
+      componentLookups.push(
+        (async () => {
+          const id = components.keycapsId || (keycapsName ? await this.keycapsService.findByName(keycapsName) : null);
+          return { type: 'keycaps', id };
+        })()
+      );
+    }
+
+    // Stabilizers - check both ID and name lookup
+    const stabilizersName = components.stabilizers || components.customStabilizers;
+    if (!components.stabilizersPartOfKit && (components.stabilizersId || stabilizersName)) {
+      componentLookups.push(
+        (async () => {
+          const id = components.stabilizersId || (stabilizersName ? await this.stabilizersService.findByName(stabilizersName) : null);
+          return { type: 'stabilizers', id };
+        })()
+      );
+    }
+
+    // Wait for all lookups to complete
+    const resolvedComponents = await Promise.all(componentLookups);
+    const validComponents = resolvedComponents.filter(comp => comp.id !== null);
+
+    // Now get tags for all valid components in parallel
+    const tagPromises = validComponents.map(async (comp) => {
+      switch (comp.type) {
+        case 'case':
+          return this.casesService.getTags([comp.id!]);
+        case 'pcb':
+          return this.pcbsService.getTags([comp.id!]);
+        case 'plate':
+          return this.platesService.getTags([comp.id!]);
+        case 'switches':
+          return this.switchesService.getTags([comp.id!]);
+        case 'keycaps':
+          return this.keycapsService.getTags([comp.id!]);
+        case 'stabilizers':
+          return this.stabilizersService.getTags([comp.id!]);
+        default:
+          return [];
+      }
+    });
+
+    const tagResults = await Promise.all(tagPromises);
+    
+    // Combine all tags
+    tagResults.forEach(tags => {
+      tags.forEach(tag => allTags.add(tag));
+    });
+
+    return Array.from(allTags).sort();
   }
 }

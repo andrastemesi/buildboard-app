@@ -24,6 +24,26 @@ export default function GalleryScreen({ navigation }) {
   const [sortDropdownVisible, setSortDropdownVisible] = useState(false);
   const [selectedSort, setSelectedSort] = useState('newest');
 
+  // Helper function to format component values (same as other screens)
+  const formatComponentValue = (customValue, catalogItem, partOfKit) => {
+    // Scenario A: Part of kit
+    if (partOfKit) {
+      return 'Part of the kit';
+    }
+    
+    // Scenario B: Catalog item (show just name)
+    if (catalogItem?.name) {
+      return catalogItem.name;
+    }
+    
+    // Scenario C: Custom string or N/A
+    if (customValue && customValue.trim()) {
+      return customValue;
+    }
+    
+    return 'N/A';
+  };
+
   const sortOptions = [
     { id: 'newest', label: 'Newest', icon: '🕐' },
     { id: 'top', label: 'Top', icon: '🔥' },
@@ -106,7 +126,7 @@ export default function GalleryScreen({ navigation }) {
             {item.name}
           </Text>
           <Text style={styles.buildSubtitle} numberOfLines={1}>
-            {item.customCase || 'N/A'}
+            {formatComponentValue(item.customCase, item.case, false)}
           </Text>
         </View>
       </LinearGradient>

@@ -87,4 +87,10 @@ export class BuildsController {
     const userId = req.user.userId;
     return this.buildsService.reportBuild(+id, userId);
   }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('suggested-tags')
+  async getSuggestedTags(@Body() components: any, @Request() req) {
+    return this.buildsService.getSuggestedTags(components);
+  }
 }

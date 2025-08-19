@@ -1,4 +1,7 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType, PickType } from '@nestjs/mapped-types';
 import { CreateBuildDto } from './create-build.dto';
 
-export class UpdateBuildDto extends PartialType(CreateBuildDto) {}
+export class UpdateBuildDto extends PartialType(CreateBuildDto) {
+  // Override to make name required for updates
+  name: string;
+}

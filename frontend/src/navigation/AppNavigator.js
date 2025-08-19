@@ -6,7 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import BuildLogListScreen from '../screens/BuildLog/BuildLogListScreen';
 import BuildLogDetailScreen from '../screens/BuildLog/BuildLogDetailScreen';
-import BuildLogEditScreen from '../screens/BuildLog/BuildLogEditScreen';
+import BuildLogStep1Screen from '../screens/BuildLog/BuildLogStep1Screen';
+import BuildLogStep2Screen from '../screens/BuildLog/BuildLogStep2Screen';
+import BuildLogStep3Screen from '../screens/BuildLog/BuildLogStep3Screen';
 import GalleryScreen from '../screens/Gallery/GalleryScreen';
 import ShareToRedditScreen from '../screens/Share/ShareToRedditScreen';
 import LoginScreen from '../screens/Auth/LoginScreen';
@@ -65,11 +67,52 @@ function BuildLogStack() {
         })}
       />
       <Stack.Screen 
-        name="BuildLogEdit" 
-        component={BuildLogEditScreen} 
+        name="BuildLogStep1" 
+        component={BuildLogStep1Screen} 
         options={{ 
-          title: 'Edit Build',
+          title: 'New Build - Core',
           headerBackTitle: 'Cancel',
+          headerStyle: {
+            backgroundColor: colors.surface,
+            borderBottomWidth: 6,
+            borderBottomColor: colors.primary,
+            shadowColor: colors.primary,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.5,
+            shadowRadius: 8,
+            elevation: 8,
+          },
+        }} 
+      />
+      <Stack.Screen 
+        name="BuildLogStep2" 
+        component={BuildLogStep2Screen} 
+        options={{ 
+          title: 'New Build - Details',
+          headerBackTitle: 'Back',
+          headerStyle: {
+            backgroundColor: colors.surface,
+            borderBottomWidth: 6,
+            borderBottomColor: colors.primary,
+            shadowColor: colors.primary,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.5,
+            shadowRadius: 8,
+            elevation: 8,
+          },
+        }} 
+      />
+      <Stack.Screen 
+        name="BuildLogStep3" 
+        component={BuildLogStep3Screen} 
+        options={{ 
+          title: 'New Build - Tags',
+          headerBackTitle: 'Back',
+          headerStyle: {
+            backgroundColor: colors.surface,
+            borderBottomWidth: 6,
+            borderBottomColor: colors.primary,
+          },
         }} 
       />
       <Stack.Screen 
@@ -130,11 +173,52 @@ function GalleryStack() {
         })}
       />
       <Stack.Screen 
-        name="BuildLogEdit" 
-        component={BuildLogEditScreen} 
+        name="BuildLogStep1" 
+        component={BuildLogStep1Screen} 
         options={{ 
-          title: 'Edit Build',
+          title: 'New Build - Core',
           headerBackTitle: 'Cancel',
+          headerStyle: {
+            backgroundColor: colors.surface,
+            borderBottomWidth: 6,
+            borderBottomColor: colors.primary,
+            shadowColor: colors.primary,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.5,
+            shadowRadius: 8,
+            elevation: 8,
+          },
+        }} 
+      />
+      <Stack.Screen 
+        name="BuildLogStep2" 
+        component={BuildLogStep2Screen} 
+        options={{ 
+          title: 'New Build - Details',
+          headerBackTitle: 'Back',
+          headerStyle: {
+            backgroundColor: colors.surface,
+            borderBottomWidth: 6,
+            borderBottomColor: colors.primary,
+            shadowColor: colors.primary,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.5,
+            shadowRadius: 8,
+            elevation: 8,
+          },
+        }} 
+      />
+      <Stack.Screen 
+        name="BuildLogStep3" 
+        component={BuildLogStep3Screen} 
+        options={{ 
+          title: 'New Build - Tags',
+          headerBackTitle: 'Back',
+          headerStyle: {
+            backgroundColor: colors.surface,
+            borderBottomWidth: 6,
+            borderBottomColor: colors.primary,
+          },
         }} 
       />
       <Stack.Screen 

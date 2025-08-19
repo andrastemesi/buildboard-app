@@ -150,13 +150,13 @@ describe('BuildLogListScreen – integration', () => {
     expect(getByText('2 builds in your collection')).toBeTruthy();
   });
 
-  it('navigates to BuildLogEdit when Add button pressed (non-empty state)', () => {
+  it('navigates to BuildLogStep1 when Add button pressed (non-empty state)', () => {
     const { getByText, navigation } = renderWithContext(
       BuildLogListScreen, 
       { buildLogs: sampleLogs }
     );
     fireEvent.press(getByText('+ Add New Build'));
-    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogEdit');
+    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogStep1');
   });
 
   it('navigates to BuildLogDetail when a build item is pressed', () => {
@@ -175,7 +175,7 @@ describe('BuildLogListScreen – integration', () => {
     );
     expect(getByText('Ready to flex your KEEB?')).toBeTruthy();
     fireEvent.press(getByText('Add First Build'));
-    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogEdit');
+    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogStep1');
   });
 
   it('scrolls to top after deletion', () => {
@@ -806,7 +806,7 @@ describe('BuildLogListScreen - Build Limit Threshold Tests', () => {
     
     // Button should be functional
     fireEvent.press(getByText('+ Add New Build'));
-    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogEdit');
+    expect(navigation.navigate).toHaveBeenCalledWith('BuildLogStep1');
   });
 
   it('shows disabled add button and limit message when user has exactly 30 builds', () => {

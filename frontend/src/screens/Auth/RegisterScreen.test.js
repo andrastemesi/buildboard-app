@@ -432,7 +432,10 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
@@ -455,7 +458,10 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith(errorMessage, 'error');
@@ -492,9 +498,11 @@ describe('RegisterScreen', () => {
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
 
-      expect(() => {
-        fireEvent.press(registerButton);
-      }).not.toThrow();
+      await act(async () => {
+        expect(() => {
+          fireEvent.press(registerButton);
+        }).not.toThrow();
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalled();
@@ -514,7 +522,10 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith('Registration failed', 'error');
@@ -649,7 +660,10 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       await waitFor(() => {
         expect(mockRegister).toHaveBeenCalled();
@@ -677,12 +691,18 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       expect(mockRegister).toHaveBeenCalled();
       expect(mockShowToast).not.toHaveBeenCalled();
 
-      resolveRegister();
+      await act(async () => {
+        resolveRegister();
+      });
+      
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
       });
@@ -701,7 +721,10 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'new@example.com');
       fireEvent.changeText(passwordInput, 'newpassword');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       // Check that keyboard is dismissed first
       expect(Keyboard.dismiss).toHaveBeenCalled();
@@ -754,7 +777,10 @@ describe('RegisterScreen', () => {
 
       // Start registration
       const registerButton = component.getByTestId('auth-button');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       // Wait for the registration to start
       await waitFor(() => {
@@ -766,7 +792,9 @@ describe('RegisterScreen', () => {
       expect(buttonAfterPress.props.disabled).toBe(true);
 
       // Complete registration
-      resolveRegister();
+      await act(async () => {
+        resolveRegister();
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
@@ -784,7 +812,10 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith('Welcome to Keebuilder!', 'success');
@@ -806,7 +837,10 @@ describe('RegisterScreen', () => {
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
-      fireEvent.press(registerButton);
+      
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith('Registration failed', 'error');

@@ -52,6 +52,25 @@ export default function BuildLogListScreen({ navigation }) {
   // Check if user has reached the build limit
   const hasReachedBuildLimit = sortedBuildLogs.length >= 30;
 
+  const formatComponentValue = (customValue, catalogItem, partOfKit) => {
+    // Scenario A: Part of kit
+    if (partOfKit) {
+      return 'Part of the kit';
+    }
+    
+    // Scenario B: Catalog item (show just name)
+    if (catalogItem?.name) {
+      return catalogItem.name;
+    }
+    
+    // Scenario C: Custom string or N/A
+    if (customValue && customValue.trim()) {
+      return customValue;
+    }
+    
+    return 'N/A';
+  };
+
   const renderBuildItem = ({ item }) => (
     <View
       style={styles.item}
@@ -85,15 +104,21 @@ export default function BuildLogListScreen({ navigation }) {
         <View style={styles.itemSpecs}>
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Case</Text>
-            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">{item.customCase || 'N/A'}</Text>
+            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">
+              {formatComponentValue(item.customCase, item.case, false)}
+            </Text>
           </View>
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Switches</Text>
-            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">{item.customSwitches || 'N/A'}</Text>
+            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">
+              {formatComponentValue(item.customSwitches, item.switches, item.switchesPartOfKit)}
+            </Text>
           </View>
           <View style={[styles.specRow, styles.lastSpecRow]}>
             <Text style={styles.specLabel}>Keycaps</Text>
-            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">{item.customKeycaps || 'N/A'}</Text>
+            <Text style={styles.specValue} numberOfLines={2} ellipsizeMode="tail">
+              {formatComponentValue(item.customKeycaps, item.keycaps, item.keycapsPartOfKit)}
+            </Text>
           </View>
         </View>
         
@@ -144,7 +169,7 @@ export default function BuildLogListScreen({ navigation }) {
         </View>
         <TouchableOpacity 
           style={styles.addFirstBuildButton}
-          onPress={() => navigation.navigate('BuildLogEdit')}
+          onPress={() => navigation.navigate('BuildLogStep1')}
           activeOpacity={0.8}
           testID="add-first-build-button"
         >
@@ -235,7 +260,7 @@ export default function BuildLogListScreen({ navigation }) {
             <View style={styles.addButtonContainer}>
               <TouchableOpacity 
                 style={[styles.addButton, hasReachedBuildLimit && styles.addButtonDisabled]}
-                onPress={hasReachedBuildLimit ? null : () => navigation.navigate('BuildLogEdit')}
+                onPress={hasReachedBuildLimit ? null : () => navigation.navigate('BuildLogStep1')}
                 activeOpacity={hasReachedBuildLimit ? 1 : 0.8}
                 testID="add-new-build-button"
                 disabled={hasReachedBuildLimit}

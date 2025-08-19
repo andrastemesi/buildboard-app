@@ -17,6 +17,7 @@ const mockBuildsService = {
   remove: jest.fn(),
   toggleVote: jest.fn(),
   reportBuild: jest.fn(),
+  getSuggestedTags: jest.fn(),
 };
 
 const mockJwtAuthGuard = {
@@ -284,6 +285,88 @@ describe('BuildsController', () => {
 
       await expect(controller.reportBuild('1', req)).rejects.toEqual(badRequestError);
       expect(service.reportBuild).toHaveBeenCalledWith(1, req.user.userId);
+    });
+  });
+
+  describe('getSuggestedTags', () => {
+    it('should return suggested tags based on components', async () => {
+      const componentsDto = {
+        case: 'Tofu60',
+        pcb: 'DZ60',
+        switches: 'Gateron Yellow',
+        keycaps: 'GMK Olivia'
+      };
+      const result = ['tactile', 'budget-friendly', 'hotswap', '65-percent'];
+      mockBuildsService.getSuggestedTags.mockResolvedValue(result);
+
+      const req = { user: { userId: 1 } };
+      expect(await controller.getSuggestedTags(componentsDto, req)).toBe(result);
+      expect(service.getSuggestedTags).toHaveBeenCalledWith(componentsDto);
+    });
+
+    it('should return empty array when no components provided', async () => {
+      const componentsDto = {};
+      const result = [];
+      mockBuildsService.getSuggestedTags.mockResolvedValue(result);
+
+      const req = { user: { userId: 1 } };
+      expect(await controller.getSuggestedTags(componentsDto, req)).toBe(result);
+      expect(service.getSuggestedTags).toHaveBeenCalledWith(componentsDto);
+    });
+
+    it('should handle partial component data', async () => {
+      const componentsDto = {
+        case: 'Tofu60',
+        switches: 'Gateron Yellow'
+      };
+      const result = ['tactile', 'budget-friendly'];
+      mockBuildsService.getSuggestedTags.mockResolvedValue(result);
+
+      const req = { user: { userId: 1 } };
+      expect(await controller.getSuggestedTags(componentsDto, req)).toBe(result);
+      expect(service.getSuggestedTags).toHaveBeenCalledWith(componentsDto);
+    });
+
+    it('should handle service errors gracefully', async () => {
+      const componentsDto = {
+        case: 'Tofu60',
+        pcb: 'DZ60'
+      };
+      const error = new Error('Database error');
+      mockBuildsService.getSuggestedTags.mockRejectedValue(error);
+
+      const req = { user: { userId: 1 } };
+      await expect(controller.getSuggestedTags(componentsDto, req)).rejects.toThrow(error);
+      expect(service.getSuggestedTags).toHaveBeenCalledWith(componentsDto);
+    });
+
+    it('should handle invalid component names', async () => {
+      const componentsDto = {
+        case: 'Non-existent Case',
+        pcb: 'Non-existent PCB',
+        switches: 'Non-existent Switches'
+      };
+      const result = [];
+      mockBuildsService.getSuggestedTags.mockResolvedValue(result);
+
+      const req = { user: { userId: 1 } };
+      expect(await controller.getSuggestedTags(componentsDto, req)).toBe(result);
+      expect(service.getSuggestedTags).toHaveBeenCalledWith(componentsDto);
+    });
+
+    it('should handle empty string component values', async () => {
+      const componentsDto = {
+        case: '',
+        pcb: '',
+        switches: 'Gateron Yellow',
+        keycaps: ''
+      };
+      const result = ['tactile'];
+      mockBuildsService.getSuggestedTags.mockResolvedValue(result);
+
+      const req = { user: { userId: 1 } };
+      expect(await controller.getSuggestedTags(componentsDto, req)).toBe(result);
+      expect(service.getSuggestedTags).toHaveBeenCalledWith(componentsDto);
     });
   });
 }); 
