@@ -926,6 +926,8 @@ const styles = StyleSheet.create({
     marginRight: spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.error + '20',
+    borderRadius: borderRadius.sm,
   },
   reportButtonText: {
     ...typography.body,
