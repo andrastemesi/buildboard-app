@@ -463,6 +463,58 @@ describe('SettingsScreen', () => {
     });
   });
 
+  describe('Legal Links', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('displays the legal links section', () => {
+      const { getByText } = render(<SettingsScreen />);
+
+      expect(getByText(/By using this app, you agree to our/)).toBeTruthy();
+      expect(getByText('Terms of Service')).toBeTruthy();
+      expect(getByText('Privacy Policy')).toBeTruthy();
+    });
+
+    it('opens Terms of Service URL when Terms of Service link is pressed', () => {
+      const { getByText } = render(<SettingsScreen />);
+
+      const termsText = getByText('Terms of Service');
+      fireEvent.press(termsText);
+
+      expect(Linking.openURL).toHaveBeenCalledWith('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
+    });
+
+    it('opens Privacy Policy URL when Privacy Policy link is pressed', () => {
+      const { getByText } = render(<SettingsScreen />);
+
+      const privacyText = getByText('Privacy Policy');
+      fireEvent.press(privacyText);
+
+      expect(Linking.openURL).toHaveBeenCalledWith('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
+    });
+
+    it('handles Terms of Service link press without errors', () => {
+      const { getByText } = render(<SettingsScreen />);
+
+      const termsText = getByText('Terms of Service');
+      
+      expect(() => {
+        fireEvent.press(termsText);
+      }).not.toThrow();
+    });
+
+    it('handles Privacy Policy link press without errors', () => {
+      const { getByText } = render(<SettingsScreen />);
+
+      const privacyText = getByText('Privacy Policy');
+      
+      expect(() => {
+        fireEvent.press(privacyText);
+      }).not.toThrow();
+    });
+  });
+
   it('displays newsletter icon in Keeb Updates section', () => {
     const { getByTestId } = render(<SettingsScreen />);
 

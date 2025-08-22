@@ -101,6 +101,14 @@ const SettingsScreen = () => {
     Linking.openURL('mailto:keebuilder@gmail.com');
   };
 
+  const openTermsOfService = () => {
+    Linking.openURL('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
+  };
+
+  const openPrivacyPolicy = () => {
+    Linking.openURL('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
+  };
+
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
@@ -290,6 +298,15 @@ const SettingsScreen = () => {
                 </TouchableOpacity>
               </View>
             </LinearGradient>
+          </View>
+
+          {/* Legal Links */}
+          <View style={styles.legalLinksContainer}>
+            <Text style={styles.legalText}>
+              By using this app, you agree to our{' '}
+              <Text style={styles.legalLinkText} onPress={openTermsOfService}>Terms of Service</Text> and{' '}
+              <Text style={styles.legalLinkText} onPress={openPrivacyPolicy}>Privacy Policy</Text>.
+            </Text>
           </View>
         </ScrollView>
 
@@ -548,7 +565,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   socialLinksChip: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.xs,
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 2,
@@ -606,6 +623,20 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontFamily: 'monospace',
     textAlign: 'center',
+  },
+  legalLinksContainer: {
+    marginTop: 0,
+    paddingHorizontal: spacing.md,
+  },
+  legalText: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    textAlign: 'center',
+    opacity: 0.8,
+  },
+  legalLinkText: {
+    color: colors.primary,
+    textDecorationLine: 'underline',
   },
 });
 

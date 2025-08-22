@@ -113,6 +113,7 @@ describe('LoginScreen', () => {
       expect(emailInput.props.placeholder).toBe('Enter your email');
       expect(emailInput.props.autoCapitalize).toBe('none');
       expect(emailInput.props.keyboardType).toBe('email-address');
+      expect(emailInput.props.maxLength).toBe(254);
     });
 
     it('should render password input with correct props', () => {
@@ -123,6 +124,52 @@ describe('LoginScreen', () => {
       const passwordInput = getByTestId('auth-text-input-password');
       expect(passwordInput.props.placeholder).toBe('Enter your password');
       expect(passwordInput.props.secureTextEntry).toBe(true);
+      expect(passwordInput.props.maxLength).toBe(128);
+    });
+  });
+
+  describe('Character Limits', () => {
+    it('should enforce 254 character limit for email input', () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      expect(emailInput.props.maxLength).toBe(254);
+    });
+
+    it('should enforce 128 character limit for password input', () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('auth-text-input-password');
+      expect(passwordInput.props.maxLength).toBe(128);
+    });
+
+    it('should accept email at exactly 254 characters', () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('auth-text-input-email');
+      // Create a 254 character email (248 chars + "@a.com" = 254 chars)
+      const longEmail = 'a'.repeat(248) + '@a.com';
+      
+      fireEvent.changeText(emailInput, longEmail);
+      expect(emailInput.props.value).toBe(longEmail);
+    });
+
+    it('should accept password at exactly 128 characters', () => {
+      const { getByTestId } = render(
+        <LoginScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('auth-text-input-password');
+      const longPassword = 'a'.repeat(128);
+      
+      fireEvent.changeText(passwordInput, longPassword);
+      expect(passwordInput.props.value).toBe(longPassword);
     });
   });
 

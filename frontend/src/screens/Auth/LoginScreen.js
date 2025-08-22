@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, View, StyleSheet } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthScreen from '../../components/Auth/AuthScreen';
 import AuthTextInput from '../../components/Auth/AuthTextInput';
 import AuthButton from '../../components/Auth/AuthButton';
 import AuthSwitchButton from '../../components/Auth/AuthSwitchButton';
+import { spacing } from '../../constants/theme';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -55,38 +56,60 @@ const LoginScreen = ({ navigation }) => {
   };
 
   return (
-    <AuthScreen title="Welcome Back">
-      <AuthTextInput
-        label="Email"
-        placeholder="Enter your email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        disabled={isLoading}
-      />
-      <AuthTextInput
-        label="Password"
-        placeholder="Enter your password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-        disabled={isLoading}
-      />
-      <AuthButton 
-        title="Login" 
-        onPress={handleLogin} 
-        loading={isLoading}
-        disabled={isLoading}
-      />
-      <AuthSwitchButton
-        title="Don't have an account? Register"
-        onPress={() => navigation.navigate('Register')}
-        disabled={isLoading}
-      />
-    </AuthScreen>
+    <View style={styles.screenContainer}>
+      <AuthScreen title="Welcome Back">
+        <AuthTextInput
+          label="Email"
+          placeholder="Enter your email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          disabled={isLoading}
+          maxLength={254}
+        />
+        <AuthTextInput
+          label="Password"
+          placeholder="Enter your password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          disabled={isLoading}
+          maxLength={128}
+        />
+        <AuthButton 
+          title="Login" 
+          onPress={handleLogin} 
+          loading={isLoading}
+          disabled={isLoading}
+        />
+        <View style={styles.spacer} />
+      </AuthScreen>
+      <View style={styles.switchButtonContainer}>
+        <AuthSwitchButton
+          title="Don't have an account? Register"
+          onPress={() => navigation.navigate('Register')}
+          disabled={isLoading}
+        />
+      </View>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  screenContainer: {
+    flex: 1,
+  },
+  switchButtonContainer: {
+    position: 'absolute',
+    bottom: 150,
+    left: spacing.lg,
+    right: spacing.lg,
+  },
+  spacer: {
+    height: 56,
+  },
+});
 
 export default LoginScreen;

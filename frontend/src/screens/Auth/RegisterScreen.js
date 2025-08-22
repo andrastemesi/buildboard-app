@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Linking } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthScreen from '../../components/Auth/AuthScreen';
@@ -15,6 +15,14 @@ const RegisterScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(false);
   const { register } = useAuth();
   const { showToast } = useToast();
+
+  const openPrivacyPolicy = () => {
+    Linking.openURL('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
+  };
+
+  const openTermsOfService = () => {
+    Linking.openURL('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
+  };
 
   const validateInput = () => {
     if (!email.trim()) {
@@ -71,46 +79,66 @@ const RegisterScreen = ({ navigation }) => {
   );
 
   return (
-    <AuthScreen title="Create Account">
-      <View style={styles.emailContainer}>
-        <EmailLabel />
-        <TextInput
-          testID="email-input"
-          style={[styles.emailInput, isLoading && styles.disabledInput]}
-          placeholder="Enter your email"
-          placeholderTextColor={colors.textTertiary}
-          value={email}
-          onChangeText={setEmail}
+    <View style={styles.screenContainer}>
+      <AuthScreen title="Create Account">
+        <View style={styles.emailContainer}>
+          <EmailLabel />
+          <TextInput
+            testID="email-input"
+            style={[styles.emailInput, isLoading && styles.disabledInput]}
+            placeholder="Enter your email"
+            placeholderTextColor={colors.textTertiary}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            editable={!isLoading}
+            maxLength={254}
+          />
+        </View>
+        <AuthTextInput
+          label="Password"
+          placeholder="Enter your password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
           autoCapitalize="none"
-          keyboardType="email-address"
-          editable={!isLoading}
+          disabled={isLoading}
+          maxLength={128}
+        />
+        <AuthButton 
+          title="Register" 
+          onPress={handleRegister} 
+          loading={isLoading}
+          disabled={isLoading}
+        />
+        <Text style={styles.termsText}>
+          By signing up, you agree to our{' '}
+          <Text style={styles.linkText} onPress={openTermsOfService}>Terms of Service</Text> and{' '}
+          <Text style={styles.linkText} onPress={openPrivacyPolicy}>Privacy Policy</Text>.
+        </Text>
+      </AuthScreen>
+      <View style={styles.switchButtonContainer}>
+        <AuthSwitchButton
+          title="Already have an account? Login"
+          onPress={() => navigation.navigate('Login')}
+          disabled={isLoading}
         />
       </View>
-      <AuthTextInput
-        label="Password"
-        placeholder="Enter your password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-        disabled={isLoading}
-      />
-      <AuthButton 
-        title="Register" 
-        onPress={handleRegister} 
-        loading={isLoading}
-        disabled={isLoading}
-      />
-      <AuthSwitchButton
-        title="Already have an account? Login"
-        onPress={() => navigation.navigate('Login')}
-        disabled={isLoading}
-      />
-    </AuthScreen>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  screenContainer: {
+    flex: 1,
+  },
+  switchButtonContainer: {
+    position: 'absolute',
+    bottom: 150,
+    left: spacing.lg,
+    right: spacing.lg,
+  },
   emailContainer: {
     marginBottom: spacing.md,
   },
@@ -143,6 +171,18 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     fontStyle: 'italic',
     opacity: 0.9,
+  },
+  termsText: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+    opacity: 0.8,
+  },
+  linkText: {
+    color: colors.primary,
+    textDecorationLine: 'underline',
   },
 });
 

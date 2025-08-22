@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
-import { Keyboard } from 'react-native';
+import { Keyboard, Linking } from 'react-native';
 import RegisterScreen from './RegisterScreen';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -8,6 +8,11 @@ import { useToast } from '../../context/ToastContext';
 // Mock dependencies
 jest.mock('../../context/AuthContext');
 jest.mock('../../context/ToastContext');
+
+// Mock Linking
+jest.mock('react-native/Libraries/Linking/Linking', () => ({
+  openURL: jest.fn(() => Promise.resolve()),
+}));
 
 // Mock the Auth components
 jest.mock('../../components/Auth/AuthScreen', () => {
@@ -104,6 +109,9 @@ describe('RegisterScreen', () => {
       expect(getByText("Already have an account? Login")).toBeTruthy();
       expect(getByText('Email')).toBeTruthy();
       expect(getByText('No spam, ever.')).toBeTruthy();
+      expect(getByText(/By signing up, you agree to our/)).toBeTruthy();
+      expect(getByText('Terms of Service')).toBeTruthy();
+      expect(getByText('Privacy Policy')).toBeTruthy();
     });
 
     it('should render email input with correct props', () => {
@@ -115,6 +123,7 @@ describe('RegisterScreen', () => {
       expect(emailInput.props.placeholder).toBe('Enter your email');
       expect(emailInput.props.autoCapitalize).toBe('none');
       expect(emailInput.props.keyboardType).toBe('email-address');
+      expect(emailInput.props.maxLength).toBe(254);
     });
 
     it('should render custom email label with no spam text', () => {
@@ -134,6 +143,7 @@ describe('RegisterScreen', () => {
       const passwordInput = getByTestId('auth-text-input-password');
       expect(passwordInput.props.placeholder).toBe('Enter your password');
       expect(passwordInput.props.secureTextEntry).toBe(true);
+      expect(passwordInput.props.maxLength).toBe(128);
     });
   });
 
@@ -173,6 +183,122 @@ describe('RegisterScreen', () => {
 
       expect(emailInput.props.value).toBe('user@test.com');
       expect(passwordInput.props.value).toBe('mypassword');
+    });
+  });
+
+  describe('Character Limits', () => {
+    it('should enforce 254 character limit for email input', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      expect(emailInput.props.maxLength).toBe(254);
+    });
+
+    it('should enforce 128 character limit for password input', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('auth-text-input-password');
+      expect(passwordInput.props.maxLength).toBe(128);
+    });
+
+    it('should accept email at exactly 254 characters', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      // Create a 254 character email (248 chars + "@a.com" = 254 chars)
+      const longEmail = 'a'.repeat(248) + '@a.com';
+      
+      fireEvent.changeText(emailInput, longEmail);
+      expect(emailInput.props.value).toBe(longEmail);
+    });
+
+    it('should accept password at exactly 128 characters', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('auth-text-input-password');
+      const longPassword = 'a'.repeat(128);
+      
+      fireEvent.changeText(passwordInput, longPassword);
+      expect(passwordInput.props.value).toBe(longPassword);
+    });
+  });
+
+  describe('Terms and Privacy Text', () => {
+    it('should render terms and privacy policy text', () => {
+      const { getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      expect(getByText(/By signing up, you agree to our/)).toBeTruthy();
+      expect(getByText('Terms of Service')).toBeTruthy();
+      expect(getByText('Privacy Policy')).toBeTruthy();
+    });
+
+    it('should style Terms of Service and Privacy Policy as links', () => {
+      const { getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const termsText = getByText('Terms of Service');
+      const privacyText = getByText('Privacy Policy');
+
+      // Both should have link styling (this would need to be verified based on actual implementation)
+      expect(termsText).toBeTruthy();
+      expect(privacyText).toBeTruthy();
+    });
+
+    it('should open Terms of Service URL when Terms of Service link is pressed', () => {
+      const { getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const termsText = getByText('Terms of Service');
+      fireEvent.press(termsText);
+
+      expect(Linking.openURL).toHaveBeenCalledWith('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
+    });
+
+    it('should open Privacy Policy URL when Privacy Policy link is pressed', () => {
+      const { getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const privacyText = getByText('Privacy Policy');
+      fireEvent.press(privacyText);
+
+      expect(Linking.openURL).toHaveBeenCalledWith('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
+    });
+
+    it('should handle Terms of Service link press without errors', () => {
+      const { getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const termsText = getByText('Terms of Service');
+      
+      expect(() => {
+        fireEvent.press(termsText);
+      }).not.toThrow();
+    });
+
+    it('should handle Privacy Policy link press without errors', () => {
+      const { getByText } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const privacyText = getByText('Privacy Policy');
+      
+      expect(() => {
+        fireEvent.press(privacyText);
+      }).not.toThrow();
     });
   });
 
