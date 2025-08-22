@@ -238,18 +238,6 @@ describe('GalleryScreen', () => {
       expect(getByText('by mechmaster')).toBeTruthy();
     });
 
-    it('shows photo count badge for multiple photos', () => {
-      const { getByText, queryByText } = renderWithContext(GalleryScreen, {
-        galleryBuilds: sampleBuilds,
-      });
-      
-      // First build has 2 photos, should show +1
-      expect(getByText('+1')).toBeTruthy();
-      
-      // Only one +1 badge should exist (second build has only 1 photo)
-      const badges = queryByText('+0');
-      expect(badges).toBeNull();
-    });
 
     it('navigates to BuildLogDetail when build is pressed', () => {
       const { getByTestId, navigation } = renderWithContext(GalleryScreen, {
@@ -659,23 +647,6 @@ describe('GalleryScreen', () => {
       expect(getByText('Trending')).toBeTruthy();
     });
 
-    it('shows photo count bubble for builds with multiple photos', () => {
-      const multiPhotoBuild = [
-        {
-          ...sampleBuilds[0],
-          photos: [
-            require('../../../assets/icon.png'),
-            require('../../../assets/icon.png'),
-            require('../../../assets/icon.png')
-          ],
-        }
-      ];
-      const { getByText } = renderWithContext(GalleryScreen, {
-        galleryBuilds: multiPhotoBuild,
-      });
-      
-      expect(getByText('+2')).toBeTruthy(); // 3 photos - 1 = +2
-    });
 
     it('renders owner overlay correctly positioned', () => {
       const { getByText } = renderWithContext(GalleryScreen, {
@@ -767,10 +738,6 @@ describe('GalleryScreen', () => {
       expect(navigation.navigate).toHaveBeenCalledWith('BuildLogDetail', { buildId: '1' });
     });
 
-    it('shows correct photo count badge', () => {
-      const { getByText } = renderWithContext(GalleryScreen, { galleryBuilds: sampleBuilds });
-      expect(getByText('+1')).toBeTruthy();
-    });
 
     it('renders FlatList with empty data', () => {
       const { getByText } = renderWithContext(GalleryScreen, { galleryBuilds: [] });

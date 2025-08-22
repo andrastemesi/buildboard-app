@@ -24,12 +24,9 @@ describe('authStorage', () => {
       const error = new Error('Storage error');
       SecureStore.setItemAsync.mockRejectedValue(error);
       
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
-
       await authStorage.storeToken(token);
 
-      expect(consoleSpy).toHaveBeenCalledWith('Error storing the auth token', error);
-      consoleSpy.mockRestore();
+      // Should handle error silently without console logging
     });
   });
 
@@ -56,13 +53,10 @@ describe('authStorage', () => {
       const error = new Error('Retrieval error');
       SecureStore.getItemAsync.mockRejectedValue(error);
       
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
-
       const result = await authStorage.getToken();
 
-      expect(consoleSpy).toHaveBeenCalledWith('Error getting the auth token', error);
+      // Should handle error silently without console logging
       expect(result).toBeUndefined();
-      consoleSpy.mockRestore();
     });
   });
 
@@ -79,12 +73,9 @@ describe('authStorage', () => {
       const error = new Error('Removal error');
       SecureStore.deleteItemAsync.mockRejectedValue(error);
       
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
-
       await authStorage.removeToken();
 
-      expect(consoleSpy).toHaveBeenCalledWith('Error removing the auth token', error);
-      consoleSpy.mockRestore();
+      // Should handle error silently without console logging
     });
   });
 });

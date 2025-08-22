@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 import { ORGANIZED_TAGS } from '../../constants/buildTags';
@@ -110,7 +111,6 @@ export default function BuildLogStep3Screen({ navigation, route }) {
         }
       } catch (error) {
         // Fallback to local suggestion logic if API fails
-        console.warn('Failed to fetch suggested tags, using fallback logic', error);
         
         const suggestions = [];
         
@@ -202,15 +202,18 @@ export default function BuildLogStep3Screen({ navigation, route }) {
   const handleSubmit = async () => {
     setSubmittingBuild(true);
     try {
-      // Filter out local file URIs for now - in production you'd upload images to cloud storage first
-      const processedPhotos = (buildData.photos || []).filter(photo => 
-        photo.uri && (photo.uri.startsWith('http://') || photo.uri.startsWith('https://'))
-      );
+      // Photos are now uploaded to cloud storage and contain valid URLs
+      const processedPhotos = (buildData.photos || []);
+      
+      // Filter out local file URIs and convert to strings
+      const validPhotos = processedPhotos
+        .map(photo => typeof photo === 'string' ? photo : photo.uri)
+        .filter(uri => uri && !uri.startsWith('file://'));
       
       const finalBuildData = {
         ...buildData,
         tags: selectedTags,
-        photos: processedPhotos.map(photo => photo.uri), // Convert to URI strings
+        photos: validPhotos,
       };
 
       if (editMode && buildData.id) {
@@ -387,9 +390,12 @@ export default function BuildLogStep3Screen({ navigation, route }) {
                 {submittingBuild ? (
                   <ActivityIndicator size="small" color={colors.textPrimary} />
                 ) : (
-                  <Text style={styles.submitButtonText}>
-                    {editMode ? 'Update Build' : 'Create Build'}
-                  </Text>
+                  <View style={styles.submitButtonContent}>
+                    <Text style={styles.submitButtonText}>
+                      {editMode ? 'Update Build' : 'Create Build'}
+                    </Text>
+                    <Ionicons name="checkbox-outline" size={24} color={colors.textPrimary} style={styles.submitButtonIcon} />
+                  </View>
                 )}
               </LinearGradient>
             </TouchableOpacity>
@@ -527,7 +533,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   categoryContainer: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   categoryHeader: {
     flexDirection: 'row',
@@ -548,7 +554,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   buttonContainer: {
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
     flexDirection: 'row',
     gap: spacing.md,
   },
@@ -572,13 +578,21 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   submitButtonGradient: {
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.lg + 2,
+    alignItems: 'center',
+  },
+  submitButtonContent: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
   submitButtonText: {
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
+    fontSize: 18,
+  },
+  submitButtonIcon: {
+    marginLeft: spacing.xs,
   },
   disabledContainer: {
     opacity: 0.7,

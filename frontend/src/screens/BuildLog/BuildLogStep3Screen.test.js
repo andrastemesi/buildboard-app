@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
+import { useBuildLogs } from '../../context/BuildLogContext';
 
 // Mock all external dependencies before importing the component
 const mockNavigate = jest.fn();
@@ -49,6 +50,8 @@ const routeWith20Tags = {
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
 }));
+
+jest.mock('../../context/BuildLogContext');
 
 jest.mock('../../api/catalog', () => ({
   __esModule: true,
@@ -329,10 +332,7 @@ describe('BuildLogStep3Screen', () => {
         expect(getByText('🧠 Suggested For You')).toBeTruthy();
       });
       
-      expect(console.warn).toHaveBeenCalledWith(
-        'Failed to fetch suggested tags, using fallback logic',
-        expect.any(Error)
-      );
+      // Fallback logic should work silently without console logging
     });
 
     it('should use fallback suggestions based on build components', async () => {
@@ -759,6 +759,396 @@ describe('BuildLogStep3Screen', () => {
         // Line 314: selectedNonSuggestedTags.map - these tags are not in suggestions
         expect(getByTestId('selected-tag-Custom Tag')).toBeTruthy();
         expect(getByTestId('selected-tag-Another Custom Tag')).toBeTruthy();
+      });
+    });
+  });
+
+  describe('Photo Save Logic', () => {
+    // Use existing mocks from main test setup
+    beforeEach(() => {
+      // Reset existing mocks for photo tests
+      mockAddBuildLog.mockReset();
+      mockEditBuildLog.mockReset();
+      mockAddBuildLog.mockResolvedValue();
+      mockEditBuildLog.mockResolvedValue();
+    });
+
+    describe('Photo Format Handling', () => {
+      it('should handle string URLs when saving new build', async () => {
+        const routeWithStringPhotos = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [
+                'https://storage.googleapis.com/bucket/image1.webp',
+                'https://storage.googleapis.com/bucket/image2.webp',
+              ],
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={routeWithStringPhotos} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockAddBuildLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+              photos: [
+                'https://storage.googleapis.com/bucket/image1.webp',
+                'https://storage.googleapis.com/bucket/image2.webp',
+              ],
+            })
+          );
+        });
+      });
+
+      it('should handle object URIs when saving new build', async () => {
+        const routeWithObjectPhotos = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [
+                { uri: 'https://storage.googleapis.com/bucket/image1.webp' },
+                { uri: 'https://storage.googleapis.com/bucket/image2.webp' },
+              ],
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={routeWithObjectPhotos} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockAddBuildLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+              photos: [
+                'https://storage.googleapis.com/bucket/image1.webp',
+                'https://storage.googleapis.com/bucket/image2.webp',
+              ],
+            })
+          );
+        });
+      });
+
+      it('should handle mixed photo formats when saving', async () => {
+        const routeWithMixedPhotos = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [
+                'https://storage.googleapis.com/bucket/image1.webp', // String
+                { uri: 'https://storage.googleapis.com/bucket/image2.webp' }, // Object
+              ],
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={routeWithMixedPhotos} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockAddBuildLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+              photos: [
+                'https://storage.googleapis.com/bucket/image1.webp',
+                'https://storage.googleapis.com/bucket/image2.webp',
+              ],
+            })
+          );
+        });
+      });
+
+      it('should handle empty photos array', async () => {
+        const routeWithNoPhotos = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [],
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={routeWithNoPhotos} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockAddBuildLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+              photos: [],
+            })
+          );
+        });
+      });
+
+      it('should handle undefined photos', async () => {
+        const routeWithUndefinedPhotos = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              // photos: undefined
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={routeWithUndefinedPhotos} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockAddBuildLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+              photos: [],
+            })
+          );
+        });
+      });
+    });
+
+    describe('Edit Mode Photo Handling', () => {
+      it('should save photos correctly when editing build', async () => {
+        const editRoute = {
+          params: {
+            buildData: {
+              id: 123,
+              name: 'Test Build',
+              photos: [
+                'https://storage.googleapis.com/bucket/existing.webp', // Existing photo (string)
+                { uri: 'https://storage.googleapis.com/bucket/new.webp' }, // New photo (object)
+              ],
+            },
+            editMode: true,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={editRoute} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockEditBuildLog).toHaveBeenCalledWith(
+            123,
+            expect.objectContaining({
+              photos: [
+                'https://storage.googleapis.com/bucket/existing.webp',
+                'https://storage.googleapis.com/bucket/new.webp',
+              ],
+            })
+          );
+        });
+      });
+
+      it('should navigate back to detail screen after edit', async () => {
+        const editRoute = {
+          params: {
+            buildData: {
+              id: 123,
+              name: 'Test Build',
+              photos: [],
+            },
+            editMode: true,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={editRoute} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockNavigation.navigate).toHaveBeenCalledWith('BuildLogDetail', {
+            buildId: 123,
+            success: 'updated',
+            fromEdit: true,
+          });
+        });
+      });
+
+      it('should navigate to list screen after creating new build', async () => {
+        const newBuildRoute = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [],
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={newBuildRoute} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockNavigation.navigate).toHaveBeenCalledWith('BuildLogList');
+        });
+      });
+    });
+
+    describe('Loading States', () => {
+      it('should show loading state during submission', async () => {
+        let resolveSubmit;
+        const submitPromise = new Promise(resolve => {
+          resolveSubmit = resolve;
+        });
+        mockAddBuildLog.mockReturnValue(submitPromise);
+
+        const route = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [],
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={route} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        // Should be in loading state
+        expect(mockAddBuildLog).toHaveBeenCalledWith(
+          expect.objectContaining({
+            name: 'Test Build',
+            photos: [],
+          })
+        );
+
+        // Complete submission
+        act(() => {
+          resolveSubmit();
+        });
+
+        await waitFor(() => {
+          expect(mockAddBuildLog).toHaveBeenCalled();
+        });
+      });
+    });
+
+    describe('Tag Handling with Photos', () => {
+      it('should include selected tags when saving build with photos', async () => {
+        const route = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [{ uri: 'test.jpg' }],
+              tags: ['60%', 'Hotswap'],
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={route} />
+        );
+
+        const submitButton = getByTestId('submit-build-button');
+        
+        await act(async () => {
+          fireEvent.press(submitButton);
+        });
+
+        await waitFor(() => {
+          expect(mockAddBuildLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+              photos: ['test.jpg'],
+              tags: ['60%', 'Hotswap'],
+            })
+          );
+        });
+      });
+    });
+
+    describe('Back Navigation', () => {
+      it('should preserve photos when going back', async () => {
+        const route = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [{ uri: 'test.jpg' }],
+            },
+            editMode: false,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep3Screen navigation={mockNavigation} route={route} />
+        );
+
+        const backButton = getByTestId('back-step-button');
+        
+        await act(async () => {
+          fireEvent.press(backButton);
+        });
+
+        expect(mockNavigation.navigate).toHaveBeenCalledWith('BuildLogStep2', {
+          buildData: expect.objectContaining({
+            photos: [{ uri: 'test.jpg' }],
+          }),
+          editMode: false,
+        });
       });
     });
   });

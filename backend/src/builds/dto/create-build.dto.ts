@@ -1,4 +1,4 @@
-import { IsString, IsInt, IsOptional, Length, ValidateIf, IsBoolean, IsArray } from 'class-validator';
+import { IsString, IsInt, IsOptional, Length, ValidateIf, IsBoolean, IsArray, ArrayMaxSize } from 'class-validator';
 
 export class CreateBuildDto {
   @IsString()
@@ -105,6 +105,7 @@ export class CreateBuildDto {
   // Photos (Step 2)
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(5)
   @IsOptional()
   photos?: string[];
 

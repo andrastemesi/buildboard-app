@@ -1,5 +1,8 @@
 import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import apiClient from '../../api/client';
 
 // Mock all external dependencies before importing the component
 const mockNavigate = jest.fn();
@@ -21,6 +24,30 @@ const mockRoute = {
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
 }));
+
+// Mock showToast
+const mockShowToast = jest.fn();
+
+// Mock useToast hook
+jest.mock('../../context/ToastContext', () => ({
+  ToastProvider: ({ children }) => children,
+  useToast: () => ({
+    showToast: mockShowToast,
+  }),
+}));
+
+// Mock fetch to prevent "not implemented... yet..." errors
+global.fetch = jest.fn(() =>
+  Promise.resolve({
+    ok: true,
+    blob: () => Promise.resolve(new Blob(['fake image data'], { type: 'image/webp' })),
+  })
+);
+
+// Mock Alert for permission dialogs
+jest.spyOn(Alert, 'alert').mockImplementation();
+
+jest.mock('../../api/client');
 
 jest.mock('../../api/catalog', () => ({
   __esModule: true,
@@ -97,12 +124,12 @@ import BuildLogStep1Screen from './BuildLogStep1Screen';
 
 // Import the mocked module to access the mock functions
 import catalogApi from '../../api/catalog';
-import * as ImagePicker from 'expo-image-picker';
 const mockGetCases = catalogApi.getCases;
 const mockGetPcbs = catalogApi.getPcbs;
 const mockGetPlates = catalogApi.getPlates;
 const mockRequestPermissions = ImagePicker.requestMediaLibraryPermissionsAsync;
 const mockLaunchImageLibrary = ImagePicker.launchImageLibraryAsync;
+
 
 describe('BuildLogStep1Screen', () => {
   beforeEach(() => {
@@ -294,101 +321,343 @@ describe('BuildLogStep1Screen', () => {
   });
 
   describe('Photo Functionality', () => {
-    it('should render add photo button', () => {
-      const { getByTestId } = render(
-        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
-      );
+    beforeEach(() => {
+      // Mock ImagePicker permissions
+      ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+        granted: true,
+      });
       
-      expect(getByTestId('add-photo-button')).toBeTruthy();
-    });
-
-    it('should handle successful photo addition', async () => {
-      const { getByTestId } = render(
-        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
-      );
-      
-      const addPhotoButton = getByTestId('add-photo-button');
-      fireEvent.press(addPhotoButton);
-      
-      await waitFor(() => {
-        expect(mockRequestPermissions).toHaveBeenCalled();
-        expect(mockLaunchImageLibrary).toHaveBeenCalled();
+      // Mock successful image upload
+      apiClient.post.mockResolvedValue({
+        data: { urls: ['https://storage.googleapis.com/bucket/test-image.webp'] },
       });
     });
 
-    it('should handle permission denied', async () => {
-      mockRequestPermissions.mockResolvedValue({ granted: false });
-      
-      const { getByTestId } = render(
-        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
-      );
-      
-      const addPhotoButton = getByTestId('add-photo-button');
-      fireEvent.press(addPhotoButton);
-      
-      await waitFor(() => {
-        expect(mockRequestPermissions).toHaveBeenCalled();
-        expect(mockLaunchImageLibrary).not.toHaveBeenCalled();
+    describe('Photo Upload Functionality', () => {
+      it('should add photo successfully', async () => {
+        // Mock image picker result
+        ImagePicker.launchImageLibraryAsync.mockResolvedValue({
+          canceled: false,
+          assets: [{
+            uri: 'file://local/image.jpg',
+          }],
+        });
+
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+        );
+
+        const addPhotoButton = getByTestId('add-photo-button');
+        
+        await act(async () => {
+          fireEvent.press(addPhotoButton);
+        });
+
+        await waitFor(() => {
+          expect(ImagePicker.requestMediaLibraryPermissionsAsync).toHaveBeenCalled();
+          expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith({
+            allowsEditing: true,
+            aspect: [4, 3],
+            quality: 1.0,
+          });
+          expect(apiClient.post).toHaveBeenCalledWith(
+            '/images/upload-build-images',
+            expect.any(FormData),
+            { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 30000 }
+          );
+          expect(mockShowToast).toHaveBeenCalledWith('Photo uploaded successfully!', 'success');
+        });
+      });
+
+      it('should handle permission denied', async () => {
+        ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+          granted: false,
+        });
+
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+        );
+
+        const addPhotoButton = getByTestId('add-photo-button');
+        
+        await act(async () => {
+          fireEvent.press(addPhotoButton);
+        });
+
+        await waitFor(() => {
+          expect(Alert.alert).toHaveBeenCalledWith(
+            'Permission Required',
+            'Please allow access to your photo library to add photos.'
+          );
+        });
+      });
+
+      it('should handle upload failure', async () => {
+        ImagePicker.launchImageLibraryAsync.mockResolvedValue({
+          canceled: false,
+          assets: [{ uri: 'file://local/image.jpg' }],
+        });
+
+        apiClient.post.mockRejectedValue({
+          response: { data: { message: 'Invalid aspect ratio' } },
+        });
+
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+        );
+
+        const addPhotoButton = getByTestId('add-photo-button');
+        
+        await act(async () => {
+          fireEvent.press(addPhotoButton);
+        });
+
+        await waitFor(() => {
+          expect(mockShowToast).toHaveBeenCalledWith(
+            'Upload failed: Upload failed: Invalid aspect ratio',
+            'error'
+          );
+        });
+      });
+
+      it('should prevent adding more than 5 photos', () => {
+        const routeWithMaxPhotos = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [
+                { uri: 'photo1.jpg' },
+                { uri: 'photo2.jpg' },
+                { uri: 'photo3.jpg' },
+                { uri: 'photo4.jpg' },
+                { uri: 'photo5.jpg' },
+              ],
+            },
+          },
+        };
+
+        const { getByTestId, getByText } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={routeWithMaxPhotos} />
+        );
+
+        const addPhotoButton = getByTestId('add-photo-button');
+        
+        // Should show 5/5 instead of + when at limit
+        expect(getByText('5/5')).toBeTruthy();
+        
+        // Button should not be pressable
+        act(() => {
+          fireEvent.press(addPhotoButton);
+        });
+        
+        // Should not trigger image picker
+        expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+      });
+
+      it('should show upload progress', async () => {
+        ImagePicker.launchImageLibraryAsync.mockResolvedValue({
+          canceled: false,
+          assets: [{ uri: 'file://local/image.jpg' }],
+        });
+
+        // Make upload take some time
+        let resolveUpload;
+        const uploadPromise = new Promise(resolve => {
+          resolveUpload = resolve;
+        });
+        apiClient.post.mockReturnValue(uploadPromise);
+
+        const { getByTestId, getByText } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+        );
+
+        const addPhotoButton = getByTestId('add-photo-button');
+        
+        await act(async () => {
+          fireEvent.press(addPhotoButton);
+        });
+
+        // Should show loading state (check for activity indicator or loading text)
+        await waitFor(() => {
+          expect(() => getByText('+')).toThrow(); // Plus sign should be hidden during upload
+        });
+
+        // Complete upload
+        act(() => {
+          resolveUpload({
+            data: { urls: ['https://storage.googleapis.com/bucket/test-image.webp'] },
+          });
+        });
+
+        await waitFor(() => {
+          expect(mockShowToast).toHaveBeenCalledWith('Photo uploaded successfully!', 'success');
+        });
       });
     });
 
-    it('should handle canceled image selection', async () => {
-      mockLaunchImageLibrary.mockResolvedValue({ canceled: true });
-      
-      const { getByTestId } = render(
-        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
-      );
-      
-      const addPhotoButton = getByTestId('add-photo-button');
-      fireEvent.press(addPhotoButton);
-      
-      await waitFor(() => {
-        expect(mockLaunchImageLibrary).toHaveBeenCalled();
+    describe('Edit Mode Photo Handling', () => {
+      it('should convert string URLs to objects in edit mode', () => {
+        const editModeRoute = {
+          params: {
+            buildData: {
+              photos: [
+                'https://storage.googleapis.com/bucket/image1.webp',
+                'https://storage.googleapis.com/bucket/image2.webp',
+              ],
+            },
+            editMode: true,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={editModeRoute} />
+        );
+
+        // Should have converted string URLs to {uri: url} objects
+        // This is tested indirectly by checking that images are displayed
+        const nextButton = getByTestId('next-step-button');
+        expect(nextButton).toBeTruthy();
+      });
+
+      it('should handle mixed photo formats gracefully', () => {
+        const mixedFormatRoute = {
+          params: {
+            buildData: {
+              photos: [
+                'https://storage.googleapis.com/bucket/image1.webp', // String
+                { uri: 'https://storage.googleapis.com/bucket/image2.webp' }, // Object
+                null, // Invalid
+                { invalidFormat: true }, // Invalid object
+              ],
+            },
+            editMode: true,
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={mixedFormatRoute} />
+        );
+
+        // Invalid photo formats should be handled silently without console logging
+        const nextButton = getByTestId('next-step-button');
+        expect(nextButton).toBeTruthy();
+      });
+
+      it('should preserve existing photos when adding new ones in edit mode', async () => {
+        const editModeRoute = {
+          params: {
+            buildData: {
+              name: 'Test Build', // Add required name field
+              photos: ['https://storage.googleapis.com/bucket/existing.webp'],
+            },
+            editMode: true,
+          },
+        };
+
+        ImagePicker.launchImageLibraryAsync.mockResolvedValue({
+          canceled: false,
+          assets: [{ uri: 'file://local/new-image.jpg' }],
+        });
+
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={editModeRoute} />
+        );
+
+        const addPhotoButton = getByTestId('add-photo-button');
+        
+        await act(async () => {
+          fireEvent.press(addPhotoButton);
+        });
+
+        await waitFor(() => {
+          expect(apiClient.post).toHaveBeenCalled();
+          expect(mockShowToast).toHaveBeenCalledWith('Photo uploaded successfully!', 'success');
+        });
+
+        // Check that navigation includes both existing and new photos
+        const nextButton = getByTestId('next-step-button');
+        
+        await act(async () => {
+          fireEvent.press(nextButton);
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith('BuildLogStep2', {
+          buildData: expect.objectContaining({
+            name: 'Test Build',
+            photos: expect.arrayContaining([
+              { uri: 'https://storage.googleapis.com/bucket/existing.webp' },
+              { uri: 'https://storage.googleapis.com/bucket/test-image.webp' },
+            ]),
+          }),
+          editMode: true,
+        });
       });
     });
 
-    it('should handle image picker errors', async () => {
-      mockLaunchImageLibrary.mockRejectedValue(new Error('Image picker error'));
-      
-      const { getByTestId } = render(
-        <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
-      );
-      
-      const addPhotoButton = getByTestId('add-photo-button');
-      fireEvent.press(addPhotoButton);
-      
-      await waitFor(() => {
-        expect(mockLaunchImageLibrary).toHaveBeenCalled();
-      });
-    });
+    describe('Photo Display and Navigation', () => {
+      it('should display photos when they exist', () => {
+        const routeWithPhotos = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [
+                { uri: 'photo1.jpg' },
+                { uri: 'photo2.jpg' },
+              ],
+            },
+          },
+        };
 
-    it('should include photos in navigation data', () => {
-      const buildDataWithPhotos = {
-        photos: [{ uri: 'test-photo.jpg' }]
-      };
-      
-      const routeWithPhotos = {
-        params: {
-          buildData: buildDataWithPhotos,
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={routeWithPhotos} />
+        );
+
+        // Should render the form and be able to navigate
+        const nextButton = getByTestId('next-step-button');
+        expect(nextButton).toBeTruthy();
+        
+        // Test that photos are passed through when navigating
+        act(() => {
+          fireEvent.press(nextButton);
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith('BuildLogStep2', {
+          buildData: expect.objectContaining({
+            photos: [
+              { uri: 'photo1.jpg' },
+              { uri: 'photo2.jpg' },
+            ],
+          }),
           editMode: false,
-        },
-      };
-      
-      const { getByTestId } = render(
-        <BuildLogStep1Screen navigation={mockNavigation} route={routeWithPhotos} />
-      );
-      
-      const titleInput = getByTestId('build-title-input');
-      fireEvent.changeText(titleInput, 'Test Build');
-      
-      const nextButton = getByTestId('next-step-button');
-      fireEvent.press(nextButton);
-      
-      expect(mockNavigate).toHaveBeenCalledWith('BuildLogStep2', {
-        buildData: expect.objectContaining({
-          photos: [{ uri: 'test-photo.jpg' }]
-        }),
-        editMode: false
+        });
+      });
+
+      it('should pass photos to next step', async () => {
+        const routeWithData = {
+          params: {
+            buildData: {
+              name: 'Test Build',
+              photos: [{ uri: 'test.jpg' }],
+            },
+          },
+        };
+
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={routeWithData} />
+        );
+
+        const nextButton = getByTestId('next-step-button');
+        
+        await act(async () => {
+          fireEvent.press(nextButton);
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith('BuildLogStep2', {
+          buildData: expect.objectContaining({
+            photos: [{ uri: 'test.jpg' }],
+          }),
+          editMode: false,
+        });
       });
     });
   });

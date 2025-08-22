@@ -27,7 +27,6 @@ export const AuthProvider = ({ children }) => {
       const userData = await getUserProfile();
       setUser(userData);
     } catch (error) {
-      console.error('Failed to fetch user profile:', error);
       // If profile fetch fails, clear the token
       await logout();
     }
@@ -92,7 +91,6 @@ export const AuthProvider = ({ children }) => {
         try {
           callback(updatedUser.id, updatedUser);
         } catch (error) {
-          console.error('Error in profile update callback:', error);
         }
       });
       

@@ -155,7 +155,7 @@ describe('BuildLogListScreen – integration', () => {
       BuildLogListScreen, 
       { buildLogs: sampleLogs }
     );
-    fireEvent.press(getByText('+ Add New Build'));
+    fireEvent.press(getByText('Add New Build'));
     expect(navigation.navigate).toHaveBeenCalledWith('BuildLogStep1');
   });
 
@@ -802,10 +802,10 @@ describe('BuildLogListScreen - Build Limit Threshold Tests', () => {
     expect(getByText('29 builds in your collection')).toBeTruthy();
     
     // Should show enabled add button
-    expect(getByText('+ Add New Build')).toBeTruthy();
+    expect(getByText('Add New Build')).toBeTruthy();
     
     // Button should be functional
-    fireEvent.press(getByText('+ Add New Build'));
+    fireEvent.press(getByText('Add New Build'));
     expect(navigation.navigate).toHaveBeenCalledWith('BuildLogStep1');
   });
 

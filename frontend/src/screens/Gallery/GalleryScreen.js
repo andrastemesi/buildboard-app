@@ -88,11 +88,23 @@ export default function GalleryScreen({ navigation }) {
       >
         {/* Image Section - Centered Focus */}
         <View style={styles.imageContainer}>
-          <Image 
-            source={require('../../../assets/sciento.png')} 
-            style={styles.image}
-            resizeMode="cover"
-          />
+          {item.photos && item.photos.length > 0 ? (
+            <Image 
+              source={{ uri: item.photos[0] }}
+              style={styles.image}
+              resizeMode="cover"
+            />
+          ) : (
+            <LinearGradient
+              colors={[colors.background, colors.surfaceSecondary]}
+              style={styles.noImageContainer}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Text style={styles.noImageText}>📷</Text>
+              <Text style={styles.noImageSubtext}>No photos:(</Text>
+            </LinearGradient>
+          )}
           
           {/* Vote Count - Top Right */}
           <View style={styles.voteKeycap}>
@@ -100,6 +112,7 @@ export default function GalleryScreen({ navigation }) {
               ↑{item.voteCount || 0}
             </Text>
           </View>
+          
           
           {/* Owner - Bottom Right */}
           {item.user && (
@@ -110,14 +123,6 @@ export default function GalleryScreen({ navigation }) {
             </View>
           )}
           
-          {/* Additional Photos Indicator */}
-          {item.photos?.length > 1 && (
-            <View style={styles.photoCountBubble}>
-              <Text style={styles.photoCountBubbleText}>
-                +{item.photos.length - 1}
-              </Text>
-            </View>
-          )}
         </View>
         
         {/* Build Info Section - Organized */}
@@ -466,27 +471,22 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  photoCountBubble: {
-    position: 'absolute',
-    bottom: spacing.sm,
-    right: spacing.sm,
-    backgroundColor: colors.primary,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+  noImageContainer: {
+    width: '100%',
+    height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.4,
-    shadowRadius: 4,
-    elevation: 4,
+    paddingBottom: spacing.lg,
   },
-  photoCountBubbleText: {
+  noImageText: {
+    fontSize: 40,
+    opacity: 0.5,
+  },
+  noImageSubtext: {
     ...typography.caption,
-    color: colors.textPrimary,
-    fontWeight: '700',
-    fontSize: 10,
+    color: colors.textTertiary,
+    marginTop: spacing.xs,
+    fontSize: 12,
   },
   buildInfo: {
     padding: spacing.sm,

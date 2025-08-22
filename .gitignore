@@ -60,3 +60,4 @@ tmp/
 
 # Env files
 .env
+backend/credentials/

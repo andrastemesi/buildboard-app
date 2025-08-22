@@ -20,6 +20,8 @@ const mockAntiAbuseService = {
     isSuspicious: () => false,
     logFailedRegistration: () => {},
     logFailedLogin: () => {},
+    checkImageUpload: () => true,
+    recordImageUpload: () => {},
   },
 };
 
@@ -45,5 +47,6 @@ const mockAntiAbuseService = {
     // Conditionally provide the real or mock AntiAbuseService
     process.env.NODE_ENV === 'test' ? mockAntiAbuseService : AntiAbuseService,
   ],
+  exports: [AntiAbuseService],
 })
 export class AuthModule {}

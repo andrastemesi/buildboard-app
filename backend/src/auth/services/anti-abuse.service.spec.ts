@@ -179,6 +179,182 @@ describe('AntiAbuseService', () => {
     });
   });
 
+  describe('Image Upload Rate Limiting', () => {
+    it('should allow initial image upload attempts', () => {
+      const req = mockRequest as Request;
+      const userId = 123;
+      
+      const result = service.checkImageUpload(userId, req);
+      expect(result).toBe(true);
+    });
+
+    it('should track and limit per-user upload attempts (3-hour window)', () => {
+      const req = mockRequest as Request;
+      const userId = 123;
+      
+      // Make 200 upload attempts (should be allowed)
+      for (let i = 0; i < 200; i++) {
+        expect(service.checkImageUpload(userId, req)).toBe(true);
+      }
+      
+      // 201st attempt should be blocked
+      expect(service.checkImageUpload(userId, req)).toBe(false);
+    });
+
+    it('should track and limit per-IP upload attempts (3-hour window)', () => {
+      const req = mockRequest as Request;
+      const userId1 = 123;
+      const userId2 = 456;
+      
+      // Use two different users from same IP
+      // Make 150 attempts with user1 and 150 with user2 (total 300, should be allowed)
+      for (let i = 0; i < 150; i++) {
+        expect(service.checkImageUpload(userId1, req)).toBe(true);
+        expect(service.checkImageUpload(userId2, req)).toBe(true);
+      }
+      
+      // Next attempt should be blocked due to IP limit (301st from this IP)
+      expect(service.checkImageUpload(userId1, req)).toBe(false);
+      expect(service.checkImageUpload(userId2, req)).toBe(false);
+    });
+
+    it('should track and limit per-user monthly upload attempts', () => {
+      const req = mockRequest as Request;
+      const userId = 123;
+      
+      // Advance time to ensure we're not hitting 3-hour limits
+      jest.advanceTimersByTime(4 * 60 * 60 * 1000); // 4 hours
+      
+      // Make 1000 upload attempts (should be allowed)
+      for (let i = 0; i < 1000; i++) {
+        expect(service.checkImageUpload(userId, req)).toBe(true);
+        // Reset 3-hour window every 100 attempts to avoid hitting short-term limit
+        if (i % 100 === 99) {
+          jest.advanceTimersByTime(4 * 60 * 60 * 1000); // 4 hours
+        }
+      }
+      
+      // 1001st attempt should be blocked due to monthly limit
+      expect(service.checkImageUpload(userId, req)).toBe(false);
+    });
+
+    it('should track and limit per-IP monthly upload attempts', () => {
+      const req = mockRequest as Request;
+      const userId1 = 123;
+      const userId2 = 456;
+      
+      // Use alternating users to avoid hitting per-user limits
+      // Make 1500 total attempts from same IP (should be allowed)
+      for (let i = 0; i < 750; i++) {
+        expect(service.checkImageUpload(userId1, req)).toBe(true);
+        expect(service.checkImageUpload(userId2, req)).toBe(true);
+        // Reset 3-hour window every 100 attempts to avoid hitting short-term limit
+        if (i % 50 === 49) {
+          jest.advanceTimersByTime(4 * 60 * 60 * 1000); // 4 hours
+        }
+      }
+      
+      // Next attempt should be blocked due to IP monthly limit (1501st from this IP)
+      expect(service.checkImageUpload(userId1, req)).toBe(false);
+      expect(service.checkImageUpload(userId2, req)).toBe(false);
+    });
+
+    it('should handle different users independently for upload limits', () => {
+      const req1 = { 
+        ip: '192.168.1.1',
+        headers: {},
+        connection: { remoteAddress: '192.168.1.1' },
+        socket: { remoteAddress: '192.168.1.1' },
+      } as Request;
+      const req2 = { 
+        ip: '192.168.1.2',
+        headers: {},
+        connection: { remoteAddress: '192.168.1.2' },
+        socket: { remoteAddress: '192.168.1.2' },
+      } as Request;
+      const userId1 = 123;
+      const userId2 = 456;
+      
+      // Exhaust user1 limit
+      for (let i = 0; i < 200; i++) {
+        expect(service.checkImageUpload(userId1, req1)).toBe(true);
+      }
+      expect(service.checkImageUpload(userId1, req1)).toBe(false);
+      
+      // user2 from different IP should still be allowed
+      expect(service.checkImageUpload(userId2, req2)).toBe(true);
+    });
+
+    it('should record image uploads with logging', () => {
+      const req = mockRequest as Request;
+      const userId = 123;
+      const imageCount = 3;
+      const logSpy = jest.spyOn(service['logger'], 'log').mockImplementation();
+      
+      service.recordImageUpload(userId, req, imageCount);
+      
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining(`User ${userId} uploaded ${imageCount} images`)
+      );
+      
+      logSpy.mockRestore();
+    });
+
+    it('should reset limits after time windows expire', () => {
+      const req = mockRequest as Request;
+      const userId = 999; // Use different userId to avoid conflicts with other tests
+      
+      // Make exactly 200 attempts to exhaust 3-hour limit
+      for (let i = 0; i < 200; i++) {
+        expect(service.checkImageUpload(userId, req)).toBe(true);
+      }
+      expect(service.checkImageUpload(userId, req)).toBe(false);
+      
+      // Advance time past both windows (reset both limits)
+      jest.advanceTimersByTime(30 * 24 * 60 * 60 * 1000 + 1); // 30 days + 1ms
+      
+      // Should be allowed again (both windows reset)
+      expect(service.checkImageUpload(userId, req)).toBe(true);
+    });
+
+    it('should handle edge case of exactly hitting limits', () => {
+      const req = mockRequest as Request;
+      const userId = 123;
+      
+      // Make exactly 200 attempts
+      for (let i = 0; i < 200; i++) {
+        expect(service.checkImageUpload(userId, req)).toBe(true);
+      }
+      
+      // 201st should be blocked
+      expect(service.checkImageUpload(userId, req)).toBe(false);
+      
+      // Make sure it stays blocked
+      expect(service.checkImageUpload(userId, req)).toBe(false);
+    });
+
+    it('should apply both short-term and monthly limits', () => {
+      const req = mockRequest as Request;
+      const userId = 123;
+      
+      // First, hit the monthly limit
+      for (let i = 0; i < 1000; i++) {
+        expect(service.checkImageUpload(userId, req)).toBe(true);
+        // Reset 3-hour window every 100 attempts
+        if (i % 100 === 99) {
+          jest.advanceTimersByTime(4 * 60 * 60 * 1000);
+        }
+      }
+      
+      // Should be blocked due to monthly limit
+      expect(service.checkImageUpload(userId, req)).toBe(false);
+      
+      // Even after resetting 3-hour window, should still be blocked due to monthly limit
+      jest.advanceTimersByTime(4 * 60 * 60 * 1000);
+      expect(service.checkImageUpload(userId, req)).toBe(false);
+    });
+  });
+
   describe('IP Extraction', () => {
     it('should extract IP from x-forwarded-for header', () => {
       const req = {

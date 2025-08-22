@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
@@ -125,11 +126,17 @@ export default function BuildLogListScreen({ navigation }) {
         <View style={styles.itemFooter}>
           <View style={styles.photoPreviewKeycap}>
             <View style={styles.photoPreviewContainer}>
-              <Image 
-                source={require('../../../assets/sciento.png')}
-                style={styles.photoPreview}
-                resizeMode="cover"
-              />
+              {item.photos && item.photos.length > 0 ? (
+                <Image 
+                  source={{ uri: item.photos[0] }}
+                  style={styles.photoPreview}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.noPhotoContainer}>
+                  <Text style={styles.noPhotoText}>📷</Text>
+                </View>
+              )}
             </View>
           </View>
           <View style={styles.voteKeycap}>
@@ -271,9 +278,12 @@ export default function BuildLogListScreen({ navigation }) {
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                 >
-                  <Text style={[styles.addButtonText, hasReachedBuildLimit && styles.addButtonTextDisabled]}>
-                    {hasReachedBuildLimit ? 'Max 30 Builds Reached' : '+ Add New Build'}
-                  </Text>
+                  <View style={styles.addButtonContent}>
+                    {!hasReachedBuildLimit && <Ionicons name="add-circle-outline" size={24} color={colors.textPrimary} style={styles.addButtonIcon} />}
+                    <Text style={[styles.addButtonText, hasReachedBuildLimit && styles.addButtonTextDisabled]}>
+                      {hasReachedBuildLimit ? 'Max 30 Builds Reached' : 'Add New Build'}
+                    </Text>
+                  </View>
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -365,6 +375,13 @@ const styles = StyleSheet.create({
   addButtonGradient: {
     paddingVertical: spacing.lg,
     alignItems: 'center',
+  },
+  addButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  addButtonIcon: {
+    marginRight: spacing.xs,
   },
   addButtonText: {
     ...typography.body,

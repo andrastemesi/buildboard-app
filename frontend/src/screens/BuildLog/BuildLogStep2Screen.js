@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 import ProgressBar from '../../components/ProgressBar';
 import catalogApi from '../../api/catalog';
@@ -395,7 +396,10 @@ export default function BuildLogStep2Screen({ navigation, route }) {
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                <Text style={styles.nextButtonText}>Add Tags▶</Text>
+                <View style={styles.nextButtonContent}>
+                  <Text style={styles.nextButtonText}>Add Tags</Text>
+                  <Ionicons name="caret-forward-circle-outline" size={24} color={colors.textPrimary} style={styles.nextButtonIcon} />
+                </View>
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -577,12 +581,20 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   nextButtonGradient: {
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.lg + 2,
+    alignItems: 'center',
+  },
+  nextButtonContent: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
   nextButtonText: {
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
+    fontSize: 18,
+  },
+  nextButtonIcon: {
+    marginLeft: spacing.xs,
   },
 });

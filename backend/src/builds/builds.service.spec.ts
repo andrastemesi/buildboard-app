@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
+import { GcsImageService } from '../images/gcs-image.service';
 
 import { CasesService } from '../cases/cases.service';
 import { PcbsService } from '../pcbs/pcbs.service';
@@ -131,6 +132,12 @@ describe('BuildsService', () => {
         {
           provide: StabilizersService,
           useValue: mockStabilizersService,
+        },
+        {
+          provide: GcsImageService,
+          useValue: {
+            deleteBuildImage: jest.fn(),
+          },
         },
       ],
     }).compile();
@@ -1065,15 +1072,19 @@ describe('BuildsService', () => {
     it('should remove a build if it exists and belongs to the user', async () => {
       const buildId = 1;
       const userId = 1;
-      const existingBuild = { id: buildId, name: 'Test Build', userId };
+      const existingBuild = { id: buildId, photos: [] };
+      const deletedBuild = { id: buildId, name: 'Test Build', userId };
       
       mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
-      mockPrismaService.build.delete.mockResolvedValue(existingBuild);
+      mockPrismaService.build.delete.mockResolvedValue(deletedBuild);
 
       const result = await service.remove(buildId, userId);
 
-      expect(result).toEqual(existingBuild);
-      expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
+      expect(result).toEqual(deletedBuild);
+      expect(prisma.build.findFirst).toHaveBeenCalledWith({ 
+        where: { id: buildId, userId },
+        select: { id: true, photos: true }
+      });
       expect(prisma.build.delete).toHaveBeenCalledWith({ where: { id: buildId } });
     });
 
@@ -1094,22 +1105,29 @@ describe('BuildsService', () => {
       mockPrismaService.build.findFirst.mockResolvedValue(null);
 
       await expect(service.remove(buildId, userId)).rejects.toThrow(NotFoundException);
-      expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
+      expect(prisma.build.findFirst).toHaveBeenCalledWith({ 
+        where: { id: buildId, userId },
+        select: { id: true, photos: true }
+      });
       expect(prisma.build.delete).not.toHaveBeenCalled();
     });
 
     it('should delete build with votes due to cascade delete', async () => {
       const buildId = 1;
       const userId = 1;
-      const existingBuild = { id: buildId, name: 'Test Build', userId };
+      const existingBuild = { id: buildId, photos: [] };
+      const deletedBuild = { id: buildId, name: 'Test Build', userId };
       
       mockPrismaService.build.findFirst.mockResolvedValue(existingBuild);
-      mockPrismaService.build.delete.mockResolvedValue(existingBuild);
+      mockPrismaService.build.delete.mockResolvedValue(deletedBuild);
 
       const result = await service.remove(buildId, userId);
 
-      expect(result).toEqual(existingBuild);
-      expect(prisma.build.findFirst).toHaveBeenCalledWith({ where: { id: buildId, userId } });
+      expect(result).toEqual(deletedBuild);
+      expect(prisma.build.findFirst).toHaveBeenCalledWith({ 
+        where: { id: buildId, userId },
+        select: { id: true, photos: true }
+      });
       expect(prisma.build.delete).toHaveBeenCalledWith({ where: { id: buildId } });
       // Note: With cascade delete, votes are automatically deleted by the database
     });
@@ -2198,11 +2216,13 @@ describe('BuildsService', () => {
     it('should add vote when user has not voted yet', async () => {
       const buildId = 1;
       const userId = 1;
-      const mockBuild = { id: buildId, name: 'Test Build' };
+      const mockBuild = { id: buildId, name: 'Test Build', userId: 2 }; // Different userId to avoid "own build" error
       const mockVote = { id: 1, userId, buildId };
 
       mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
       mockPrismaService.vote.findUnique.mockResolvedValue(null); // No existing vote
+      mockPrismaService.vote.create.mockReturnValue(mockVote as any);
+      mockPrismaService.build.update.mockReturnValue(mockBuild as any);
       mockPrismaService.$transaction.mockResolvedValue([mockVote, mockBuild]);
 
       const result = await service.toggleVote(buildId, userId);
@@ -2226,11 +2246,13 @@ describe('BuildsService', () => {
     it('should remove vote when user has already voted', async () => {
       const buildId = 1;
       const userId = 1;
-      const mockBuild = { id: buildId, name: 'Test Build' };
+      const mockBuild = { id: buildId, name: 'Test Build', userId: 2 }; // Different userId to avoid "own build" error
       const mockExistingVote = { id: 1, userId, buildId };
 
       mockPrismaService.build.findUnique.mockResolvedValue(mockBuild);
       mockPrismaService.vote.findUnique.mockResolvedValue(mockExistingVote);
+      mockPrismaService.vote.delete.mockReturnValue(mockExistingVote as any);
+      mockPrismaService.build.update.mockReturnValue(mockBuild as any);
       mockPrismaService.$transaction.mockResolvedValue([mockExistingVote, mockBuild]);
 
       const result = await service.toggleVote(buildId, userId);

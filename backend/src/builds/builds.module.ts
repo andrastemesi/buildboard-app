@@ -8,9 +8,10 @@ import { PlatesService } from '../plates/plates.service';
 import { SwitchesService } from '../switches/switches.service';
 import { KeycapsService } from '../keycaps/keycaps.service';
 import { StabilizersService } from '../stabilizers/stabilizers.service';
+import { ImagesModule } from '../images/images.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ImagesModule],
   controllers: [BuildsController],
   providers: [
     BuildsService,

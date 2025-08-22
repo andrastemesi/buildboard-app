@@ -53,7 +53,6 @@ const VendorReviews = () => {
       setLastFullFetch(Date.now());
       setLastScoreFetch(Date.now());
     } catch (error) {
-      console.error('Error loading vendors:', error);
     } finally {
       setLoading(false);
     }
@@ -77,7 +76,6 @@ const VendorReviews = () => {
       })));
       setLastScoreFetch(Date.now());
     } catch (error) {
-      console.error('Error refreshing scores:', error);
     }
   };
 
@@ -123,7 +121,6 @@ const VendorReviews = () => {
         showToast('Review submitted successfully', 'success');
       }
     } catch (error) {
-      console.error('Error submitting rating:', error);
       showToast('Failed to submit review. Please try again.', 'error');
       throw error; // Re-throw to let the modal handle loading state
     }
@@ -143,7 +140,7 @@ const VendorReviews = () => {
 
   const handleLinkPress = (website) => {
     const url = website.startsWith('http') ? website : `https://${website}`;
-    Linking.openURL(url).catch(err => console.error('Error opening URL:', err));
+    Linking.openURL(url).catch(err => {});
   };
 
   const renderStars = (rating) => {

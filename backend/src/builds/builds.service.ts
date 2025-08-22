@@ -10,6 +10,7 @@ import { PlatesService } from '../plates/plates.service';
 import { SwitchesService } from '../switches/switches.service';
 import { KeycapsService } from '../keycaps/keycaps.service';
 import { StabilizersService } from '../stabilizers/stabilizers.service';
+import { GcsImageService } from '../images/gcs-image.service';
 
 @Injectable()
 export class BuildsService {
@@ -21,6 +22,7 @@ export class BuildsService {
     private readonly switchesService: SwitchesService,
     private readonly keycapsService: KeycapsService,
     private readonly stabilizersService: StabilizersService,
+    private readonly gcsImageService: GcsImageService,
   ) {}
 
   private async processComponentIds(buildData: CreateBuildDto | UpdateBuildDto): Promise<ProcessedBuildData> {
@@ -307,13 +309,26 @@ export class BuildsService {
   }
 
   async remove(id: number, userId: number) {
-    // First, verify the build belongs to the user
+    // First, verify the build belongs to the user and get images
     const build = await this.prisma.build.findFirst({
       where: { id, userId },
+      select: { id: true, photos: true },
     });
 
     if (!build) {
       throw new NotFoundException('Build not found or user does not have access');
+    }
+
+    // Delete images from GCS (if any exist)
+    if (build.photos && build.photos.length > 0) {
+      const deleteImagePromises = build.photos.map(imageUrl => 
+        this.gcsImageService.deleteBuildImage(imageUrl)
+      );
+      
+      // Don't await - delete images in background, don't block build deletion
+      Promise.all(deleteImagePromises).catch(error => {
+        console.warn('Some images failed to delete:', error);
+      });
     }
 
     return this.prisma.build.delete({

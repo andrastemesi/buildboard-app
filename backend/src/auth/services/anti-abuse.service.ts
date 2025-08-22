@@ -135,6 +135,56 @@ export class AntiAbuseService {
     this.logger.warn(`Failed login attempt from ${ip} for email ${email}: ${reason}`);
   }
 
+  /**
+   * Check if user can upload images (rate limiting)
+   */
+  checkImageUpload(userId: number, req: Request): boolean {
+    const ip = this.getClientIP(req);
+    const userKey = `image_upload:user:${userId}`;
+    const ipKey = `image_upload:ip:${ip}`;
+    const userMonthlyKey = `image_upload_monthly:user:${userId}`;
+    const ipMonthlyKey = `image_upload_monthly:ip:${ip}`;
+    
+    // Per-user limit: 200 upload attempts per 3 hours → 24 hour ban if violated
+    const userAllowed = this.checkRateLimit(userKey, {
+      maxAttempts: 200,
+      windowMs: 3 * 60 * 60 * 1000, // 3 hours
+      blockDurationMs: 24 * 60 * 60 * 1000, // 24 hour ban
+    });
+    
+    // Per-IP limit: 300 upload attempts per 3 hours → 24 hour ban if violated
+    const ipAllowed = this.checkRateLimit(ipKey, {
+      maxAttempts: 300,
+      windowMs: 3 * 60 * 60 * 1000, // 3 hours
+      blockDurationMs: 24 * 60 * 60 * 1000, // 24 hour ban
+    });
+    
+    // Monthly limits with longer bans
+    // Per-user monthly limit: 1000 upload attempts per month → 7 day ban if violated
+    const userMonthlyAllowed = this.checkRateLimit(userMonthlyKey, {
+      maxAttempts: 1000,
+      windowMs: 30 * 24 * 60 * 60 * 1000, // 30 days
+      blockDurationMs: 7 * 24 * 60 * 60 * 1000, // 7 day ban
+    });
+    
+    // Per-IP monthly limit: 1500 upload attempts per month → 7 day ban if violated
+    const ipMonthlyAllowed = this.checkRateLimit(ipMonthlyKey, {
+      maxAttempts: 1500,
+      windowMs: 30 * 24 * 60 * 60 * 1000, // 30 days
+      blockDurationMs: 7 * 24 * 60 * 60 * 1000, // 7 day ban
+    });
+    
+    return userAllowed && ipAllowed && userMonthlyAllowed && ipMonthlyAllowed;
+  }
+
+  /**
+   * Record a successful image upload
+   */
+  recordImageUpload(userId: number, req: Request, imageCount: number): void {
+    const ip = this.getClientIP(req);
+    this.logger.log(`User ${userId} uploaded ${imageCount} images from ${ip}`);
+  }
+
   private checkRateLimit(key: string, options: {
     maxAttempts: number;
     windowMs: number;

@@ -1,10 +1,21 @@
 jest.mock('expo-modules-core', () => ({
-  requireNativeModule: () => ({
+  requireNativeModule: jest.fn(() => ({
     setValueWithKeyAsync: jest.fn(() => Promise.resolve()),
     getValueWithKeyAsync: jest.fn(() => Promise.resolve(null)),
     deleteValueWithKeyAsync: jest.fn(() => Promise.resolve()),
-  }),
+  })),
   requireNativeViewManager: jest.fn(),
+  requireOptionalNativeModule: jest.fn(() => ({
+    EXDevLauncher: null,
+  })),
+}));
+
+jest.mock('expo-constants', () => ({
+  default: {
+    platform: {},
+    manifest: {},
+    sessionId: 'test-session-id',
+  },
 }));
 
 jest.mock('expo-linear-gradient', () => ({
@@ -21,6 +32,37 @@ jest.mock('expo-image-picker', () => ({
     canceled: false,
     assets: [{ uri: 'test://mock-image.jpg' }]
   })),
+}));
+
+jest.mock('expo-image-manipulator', () => ({
+  manipulateAsync: jest.fn(() => Promise.resolve({ uri: 'mocked-manipulated-image.webp' })),
+  SaveFormat: {
+    WEBP: 'webp',
+    JPEG: 'jpeg',
+    PNG: 'png'
+  },
+  FlipType: {
+    Vertical: 'vertical',
+    Horizontal: 'horizontal'
+  },
+  RotateType: {
+    Rotate90: 90,
+    Rotate180: 180,
+    Rotate270: 270
+  }
+}));
+
+jest.mock('expo', () => ({
+  EXDevLauncher: {
+    isDevelopmentBuild: jest.fn(() => false),
+  },
+  NativeModulesProxy: {
+    ExpoImageManipulator: {
+      manipulateAsync: jest.fn(() => Promise.resolve({ uri: 'mocked-manipulated-image.webp' })),
+    },
+  },
+  DevSettings: {},
+  registerRootComponent: jest.fn(),
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -46,6 +88,7 @@ jest.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
   TouchableOpacity: 'TouchableOpacity',
+  TouchableWithoutFeedback: 'TouchableWithoutFeedback',
   Pressable: 'Pressable',
   Button: 'Button',
   FlatList: ({ data, renderItem, ListEmptyComponent, keyExtractor, testID, refreshControl, ...props }) => {
@@ -65,12 +108,30 @@ jest.mock('react-native', () => ({
     );
   },
   Animated: {
-    Value: jest.fn(() => ({
-      setValue: jest.fn(),
-      interpolate: jest.fn().mockReturnValue(0),
-      addListener: jest.fn(),
-      removeListener: jest.fn(),
-    })),
+    Value: class MockAnimatedValue {
+      constructor(value) {
+        this._value = value;
+        this._listeners = [];
+      }
+      
+      setValue(value) {
+        this._value = value;
+        this._listeners.forEach(listener => listener({ value }));
+      }
+      
+      addListener(listener) {
+        this._listeners.push(listener);
+        return this._listeners.length - 1;
+      }
+      
+      removeListener(id) {
+        this._listeners.splice(id, 1);
+      }
+      
+      interpolate() {
+        return 0;
+      }
+    },
     timing: jest.fn(() => ({ 
       start: jest.fn((callback) => {
         if (callback) callback();
@@ -87,6 +148,7 @@ jest.mock('react-native', () => ({
       }) 
     })),
     View: 'AnimatedView',
+    Image: 'AnimatedImage',
   },
   ScrollView: 'ScrollView',
   Image: 'Image',
@@ -128,6 +190,22 @@ jest.mock('react-native', () => ({
   Alert: { alert: jest.fn() },
   Linking: {
     openURL: jest.fn().mockResolvedValue(true),
+  },
+  PanResponder: {
+    create: jest.fn((config) => ({
+      panHandlers: {
+        onStartShouldSetResponder: config?.onStartShouldSetPanResponder || jest.fn(),
+        onMoveShouldSetResponder: config?.onMoveShouldSetPanResponder || jest.fn(),
+        onResponderGrant: config?.onPanResponderGrant || jest.fn(),
+        onResponderMove: config?.onPanResponderMove || jest.fn(),
+        onResponderRelease: config?.onPanResponderRelease || jest.fn(),
+        onResponderTerminate: config?.onPanResponderTerminate || jest.fn(),
+        onStartShouldSetResponderCapture: config?.onStartShouldSetPanResponderCapture || jest.fn(),
+        onMoveShouldSetResponderCapture: config?.onMoveShouldSetPanResponderCapture || jest.fn(),
+      },
+      // Store config for testing access
+      _config: config || {}
+    }))
   },
 }));
 

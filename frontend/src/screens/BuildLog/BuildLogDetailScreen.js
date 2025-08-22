@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Dimensions } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Dimensions, Animated, PanResponder, TouchableWithoutFeedback } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useBuildLogs } from '../../context/BuildLogContext';
@@ -34,8 +34,263 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   const [reportingBuild, setReportingBuild] = useState(false);
   const [reportingUser, setReportingUser] = useState(false);
 
-  // Mock images - using the icon.png 5 times
-  const buildImages = Array(5).fill(require('../../../assets/icon.png'));
+  // Zoom state for image viewer
+  const scale = useRef(new Animated.Value(1)).current;
+  const baseScaleRef = useRef(1);
+  const currentScaleRef = useRef(1);
+  const pinchDistanceRef = useRef(null);
+  const lastTapRef = useRef(0);
+  const [imageViewerScrollEnabled, setImageViewerScrollEnabled] = useState(true);
+  const imageScrollRef = useRef(null);
+  const currentScrollXRef = useRef(0);
+  const lockedScrollXRef = useRef(0);
+  
+  // Pan state for image viewer
+  const translateX = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(0)).current;
+  const currentTranslateXRef = useRef(0);
+  const currentTranslateYRef = useRef(0);
+  const isPanningRef = useRef(false);
+
+  // Helper function to calculate pan boundaries
+  const getPanBoundaries = (currentScale) => {
+    const screenWidth = Dimensions.get('window').width;
+    const screenHeight = Dimensions.get('window').height * 0.7; // Match image height from styles
+    const imageWidth = 400; // maxWidth from styles
+    const imageHeight = 400; // maxHeight from styles
+    
+    // Calculate the actual displayed image dimensions when scaled
+    const scaledWidth = imageWidth * currentScale;
+    const scaledHeight = imageHeight * currentScale;
+    
+    // Calculate how much extra space the scaled image takes up
+    const overflowX = Math.max(0, scaledWidth - imageWidth);
+    const overflowY = Math.max(0, scaledHeight - imageHeight);
+    
+    // Allow panning up to half the overflow, keeping the image centered-ish
+    // This ensures we can see edges/corners but can't pan completely off-screen
+    const maxPanX = overflowX * 0.4; // Allow panning 40% of overflow
+    const maxPanY = overflowY * 0.4;
+    
+    return { maxPanX, maxPanY };
+  };
+
+  // Helper function to constrain translation within boundaries
+  const constrainTranslation = (translateX, translateY, currentScale) => {
+    const { maxPanX, maxPanY } = getPanBoundaries(currentScale);
+    return {
+      x: Math.max(-maxPanX, Math.min(maxPanX, translateX)),
+      y: Math.max(-maxPanY, Math.min(maxPanY, translateY))
+    };
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponderCapture: (evt) => {
+        const touches = evt?.nativeEvent?.touches?.length || 0;
+        // Only capture immediately for multi-touch
+        return touches >= 2;
+      },
+      onMoveShouldSetPanResponderCapture: (evt, gestureState) => {
+        const touches = evt?.nativeEvent?.touches?.length || 0;
+        // Capture multi-touch immediately, or single-touch with significant movement when zoomed
+        if (touches >= 2) return true;
+        if (touches === 1 && currentScaleRef.current > 1) {
+          const moveDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+          return moveDistance > 15; // Higher threshold for capture to allow taps through
+        }
+        return false;
+      },
+      onStartShouldSetPanResponder: (evt) => {
+        const touches = evt?.nativeEvent?.touches?.length || 0;
+        // Never immediately capture single touches, let them go to TouchableWithoutFeedback first
+        return touches >= 2;
+      },
+      onMoveShouldSetPanResponder: (evt, gestureState) => {
+        const touches = evt?.nativeEvent?.touches?.length || 0;
+        // Allow panning when zoomed and we've moved enough (to distinguish from tap)
+        if (touches === 1 && currentScaleRef.current > 1) {
+          const moveDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+          return moveDistance > 10; // Only start panning after 10px movement
+        }
+        return touches >= 2;
+      },
+      onPanResponderGrant: (evt) => {
+        if (evt.nativeEvent.touches.length === 2) {
+          // Pinch zoom setup
+          isPanningRef.current = false;
+          const [t1, t2] = evt.nativeEvent.touches;
+          pinchDistanceRef.current = Math.hypot(
+            t1.pageX - t2.pageX,
+            t1.pageY - t2.pageY
+          );
+          baseScaleRef.current = currentScaleRef.current;
+          const width = Dimensions.get('window').width;
+          const nearestPageX = Math.round(currentScrollXRef.current / width) * width;
+          const expectedX = nearestPageX || (selectedImageIndex * width);
+          lockedScrollXRef.current = expectedX;
+          currentScrollXRef.current = expectedX;
+          imageScrollRef.current?.scrollTo({ x: expectedX, y: 0, animated: false });
+        } else if (evt.nativeEvent.touches.length === 1 && currentScaleRef.current > 1) {
+          // Single finger pan setup when zoomed
+          isPanningRef.current = true;
+          currentTranslateXRef.current = translateX._value;
+          currentTranslateYRef.current = translateY._value;
+        }
+      },
+      onPanResponderMove: (evt, gestureState) => {
+        if (evt.nativeEvent.touches.length === 2) {
+          // Switch to pinch mode if we were panning
+          if (isPanningRef.current) {
+            isPanningRef.current = false;
+            currentTranslateXRef.current = translateX._value;
+            currentTranslateYRef.current = translateY._value;
+          }
+          
+          // Pinch zoom handling
+          if (!pinchDistanceRef.current) {
+            const [p1, p2] = evt.nativeEvent.touches;
+            pinchDistanceRef.current = Math.hypot(p1.pageX - p2.pageX, p1.pageY - p2.pageY);
+            baseScaleRef.current = currentScaleRef.current;
+            lockedScrollXRef.current = currentScrollXRef.current;
+            imageScrollRef.current?.scrollTo({ x: lockedScrollXRef.current, y: 0, animated: false });
+          }
+          const [t1, t2] = evt.nativeEvent.touches;
+          const newDist = Math.hypot(
+            t1.pageX - t2.pageX,
+            t1.pageY - t2.pageY
+          );
+          let nextScale = (newDist / pinchDistanceRef.current) * baseScaleRef.current;
+          if (nextScale < 1) nextScale = 1;
+          if (nextScale > 2.3) nextScale = 2.3;
+
+          // Disable scrolling only when actually zooming in.
+          if (nextScale > 1 && imageViewerScrollEnabled) {
+            setImageViewerScrollEnabled(false);
+          }
+          
+          currentScaleRef.current = nextScale;
+          scale.setValue(nextScale);
+          imageScrollRef.current?.scrollTo({ x: lockedScrollXRef.current, y: 0, animated: false });
+        } else if (evt.nativeEvent.touches.length === 1 && isPanningRef.current && currentScaleRef.current > 1) {
+          // Single finger pan handling when zoomed
+          const newTranslateX = currentTranslateXRef.current + gestureState.dx;
+          const newTranslateY = currentTranslateYRef.current + gestureState.dy;
+          
+          const constrained = constrainTranslation(newTranslateX, newTranslateY, currentScaleRef.current);
+          
+          translateX.setValue(constrained.x);
+          translateY.setValue(constrained.y);
+        }
+      },
+      onPanResponderRelease: () => {
+        if (isPanningRef.current) {
+          // End pan gesture
+          currentTranslateXRef.current = translateX._value;
+          currentTranslateYRef.current = translateY._value;
+          isPanningRef.current = false;
+        } else if (pinchDistanceRef.current !== null) {
+          // End pinch gesture
+          let finalScale = Math.max(1, Math.min(2.3, currentScaleRef.current || 1));
+
+          if (finalScale <= 1.2) {
+            finalScale = 1;
+          }
+          
+          baseScaleRef.current = finalScale;
+          currentScaleRef.current = finalScale;
+
+          // Set state immediately, don't wait for animation.
+          setImageViewerScrollEnabled(finalScale === 1);
+
+          // Reset translation when zooming out
+          if (finalScale === 1) {
+            currentTranslateXRef.current = 0;
+            currentTranslateYRef.current = 0;
+            Animated.timing(translateX, { toValue: 0, duration: 100, useNativeDriver: true }).start();
+            Animated.timing(translateY, { toValue: 0, duration: 100, useNativeDriver: true }).start();
+          }
+
+          Animated.timing(scale, { toValue: finalScale, duration: 100, useNativeDriver: true }).start();
+          
+          pinchDistanceRef.current = null;
+        }
+        
+        // Always reset these on release
+        isPanningRef.current = false;
+        pinchDistanceRef.current = null;
+      },
+      onPanResponderTerminationRequest: () => true,
+      onPanResponderTerminate: () => {
+        if (isPanningRef.current) {
+          // End pan gesture
+          currentTranslateXRef.current = translateX._value;
+          currentTranslateYRef.current = translateY._value;
+          isPanningRef.current = false;
+        } else if (pinchDistanceRef.current !== null) {
+          // End pinch gesture
+          let finalScale = Math.max(1, Math.min(2.3, currentScaleRef.current || 1));
+
+          if (finalScale <= 1.2) {
+            finalScale = 1;
+          }
+          
+          baseScaleRef.current = finalScale;
+          currentScaleRef.current = finalScale;
+          
+          // Set state immediately, don't wait for animation.
+          setImageViewerScrollEnabled(finalScale === 1);
+
+          // Reset translation when zooming out
+          if (finalScale === 1) {
+            currentTranslateXRef.current = 0;
+            currentTranslateYRef.current = 0;
+            Animated.timing(translateX, { toValue: 0, duration: 100, useNativeDriver: true }).start();
+            Animated.timing(translateY, { toValue: 0, duration: 100, useNativeDriver: true }).start();
+          }
+
+          Animated.timing(scale, { toValue: finalScale, duration: 100, useNativeDriver: true }).start();
+
+          pinchDistanceRef.current = null;
+        }
+        
+        // Always reset these on terminate
+        isPanningRef.current = false;
+        pinchDistanceRef.current = null;
+      },
+    })
+  ).current;
+
+  // (Removed onTouch-based pinch handlers; using PanResponder attached to container)
+
+  // Reset zoom and translation whenever the image changes or viewer visibility toggles
+  useEffect(() => {
+    if (showImageViewer) {
+      baseScaleRef.current = 1;
+      currentScaleRef.current = 1;
+      scale.setValue(1);
+      currentTranslateXRef.current = 0;
+      currentTranslateYRef.current = 0;
+      translateX.setValue(0);
+      translateY.setValue(0);
+      isPanningRef.current = false;
+      setImageViewerScrollEnabled(true);
+    }
+  }, [selectedImageIndex, showImageViewer]);
+
+  // Ensure the scroll view is positioned exactly on the selected image when opening the viewer
+  useEffect(() => {
+    if (showImageViewer && imageScrollRef.current) {
+      const width = Dimensions.get('window').width;
+      setTimeout(() => {
+        imageScrollRef.current?.scrollTo({ x: selectedImageIndex * width, y: 0, animated: false });
+        currentScrollXRef.current = selectedImageIndex * width;
+      }, 50);
+    }
+  }, [showImageViewer]);
+
+  // Use actual build photos or empty array
+  const buildImages = build?.photos ? build.photos.map(url => ({ uri: url })) : [];
 
   useEffect(() => {
     if (route?.params?.success) {
@@ -583,29 +838,56 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           
           <View style={styles.imageViewerContainer}>
             <ScrollView
-              ref={(ref) => {
-                if (ref && showImageViewer) {
-                  setTimeout(() => {
-                    ref.scrollTo({ 
-                      x: selectedImageIndex * Dimensions.get('window').width, 
-                      y: 0, 
-                      animated: false 
-                    });
-                  }, 100);
-                }
-              }}
+              ref={imageScrollRef}
               horizontal
               pagingEnabled
+              scrollEnabled={imageViewerScrollEnabled}
+              bounces={false}
+              overScrollMode="never"
+              onScroll={(event) => {
+                currentScrollXRef.current = event.nativeEvent.contentOffset.x;
+              }}
+              scrollEventThrottle={16}
               showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={(event) => {
-                const index = Math.round(event.nativeEvent.contentOffset.x / Dimensions.get('window').width);
+                const x = event.nativeEvent.contentOffset.x;
+                currentScrollXRef.current = x;
+                const index = Math.round(x / Dimensions.get('window').width);
                 setSelectedImageIndex(index);
               }}
               testID="image-viewer-scroll"
             >
               {buildImages.map((image, index) => (
-                <View key={index} style={styles.fullScreenImageContainer}>
-                  <Image source={image} style={styles.fullScreenImage} resizeMode="contain" />
+                <View key={index} style={styles.fullScreenImageContainer} {...panResponder.panHandlers}>
+                  <TouchableWithoutFeedback
+                    onPress={() => {
+                      const now = Date.now();
+                      if (now - lastTapRef.current < 300) {
+                        const target = baseScaleRef.current > 1 ? 1 : 2;
+                        setImageViewerScrollEnabled(target === 1);
+                        
+                        // Reset translation when zooming out
+                        if (target === 1) {
+                          currentTranslateXRef.current = 0;
+                          currentTranslateYRef.current = 0;
+                          Animated.timing(translateX, { toValue: 0, duration: 180, useNativeDriver: true }).start();
+                          Animated.timing(translateY, { toValue: 0, duration: 180, useNativeDriver: true }).start();
+                        }
+                        
+                        Animated.timing(scale, {
+                          toValue: target,
+                          duration: 180,
+                          useNativeDriver: true,
+                        }).start(() => {
+                          baseScaleRef.current = target;
+                          currentScaleRef.current = target;
+                        });
+                      }
+                      lastTapRef.current = now;
+                    }}
+                  >
+                    <Animated.Image source={image} style={[styles.fullScreenImage, { transform: [{ scale: scale }, { translateX: translateX }, { translateY: translateY }] }]} resizeMode="contain" testID="animated-image" />
+                  </TouchableWithoutFeedback>
                 </View>
               ))}
             </ScrollView>
@@ -777,7 +1059,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 6,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: colors.primary,
   },
   photo: {
     width: 200,
@@ -1230,7 +1512,7 @@ const styles = StyleSheet.create({
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
+    overflow: 'hidden',
   },
   fullScreenImage: {
     width: '100%',
