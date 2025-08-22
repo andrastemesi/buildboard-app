@@ -459,7 +459,7 @@ describe('SettingsScreen', () => {
 
       fireEvent.press(getByTestId('email-button'));
 
-      expect(Linking.openURL).toHaveBeenCalledWith('mailto:keebuilder@gmail.com');
+      expect(Linking.openURL).toHaveBeenCalledWith('mailto:support@keebuilder.com');
     });
   });
 

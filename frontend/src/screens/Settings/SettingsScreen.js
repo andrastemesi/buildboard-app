@@ -98,7 +98,7 @@ const SettingsScreen = () => {
   };
 
   const handleEmailPress = () => {
-    Linking.openURL('mailto:keebuilder@gmail.com');
+    Linking.openURL('mailto:support@keebuilder.com');
   };
 
   const openTermsOfService = () => {
