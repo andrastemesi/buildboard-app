@@ -19,11 +19,11 @@ export default function BuildLogListScreen({ navigation }) {
     setLastFetchTime(Date.now());
   }, []);
 
-  // Smart focus-based refresh: only refresh if data is stale (5+ minutes old)
+  // Smart focus-based refresh: only refresh if data is stale (15+ minutes old)
   useFocusEffect(
     useCallback(() => {
       const timeSinceLastFetch = Date.now() - lastFetchTime;
-      const STALE_TIME = 5 * 60 * 1000; // 5 minutes
+      const STALE_TIME = 15 * 60 * 1000; // 15 minutes
       
       if (timeSinceLastFetch > STALE_TIME) {
         fetchBuildLogs();
