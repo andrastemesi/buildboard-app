@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req } from '@nestjs/common';
+import { Body, Controller, Post, Get, Param, Req } from '@nestjs/common';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
@@ -29,5 +29,20 @@ export class AuthController {
   })
   login(@Body() loginDto: LoginDto, @Req() req: Request) {
     return this.authService.login(loginDto, req);
+  }
+
+  @Get('verify/:email')
+  verifyEmail(@Param('email') email: string) {
+    const decodedEmail = decodeURIComponent(email);
+    
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(decodedEmail)) {
+      return '<html><body><h1>❌ Invalid verification link</h1></body></html>';
+    }
+    
+    return this.authService.verifyEmailByEmail(decodedEmail)
+      .then(() => '<html><body><h1>✅ Email verified successfully!</h1><p>You can now close this tab.</p></body></html>')
+      .catch(() => '<html><body><h1>❌ Verification failed</h1><p>This link may be invalid or expired.</p></body></html>');
   }
 }

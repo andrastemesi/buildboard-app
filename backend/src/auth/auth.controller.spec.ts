@@ -8,6 +8,7 @@ import { LoginDto } from './dto/login.dto';
 const mockAuthService = {
   register: jest.fn(),
   login: jest.fn(),
+  verifyEmailByEmail: jest.fn(),
 };
 
 describe('AuthController', () => {
@@ -25,6 +26,7 @@ describe('AuthController', () => {
     }).compile();
 
     controller = module.get<AuthController>(AuthController);
+    jest.clearAllMocks();
   });
 
   it('should be defined', () => {
@@ -67,6 +69,98 @@ describe('AuthController', () => {
 
       expect(mockAuthService.login).toHaveBeenCalledWith(loginDto, mockRequest);
       expect(result).toEqual(expectedToken);
+    });
+  });
+
+  describe('verifyEmail', () => {
+    it('should verify email successfully and return success HTML', async () => {
+      const email = 'test@example.com';
+      mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
+
+      const result = await controller.verifyEmail(email);
+
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
+      expect(result).toContain('✅ Email verified successfully!');
+      expect(result).toContain('<html>');
+    });
+
+    it('should handle already verified email', async () => {
+      const email = 'test@example.com';
+      mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email already verified' });
+
+      const result = await controller.verifyEmail(email);
+
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
+      expect(result).toContain('✅ Email verified successfully!');
+    });
+
+    it('should handle URL encoded email', async () => {
+      const encodedEmail = 'test%40example.com';
+      const decodedEmail = 'test@example.com';
+      mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
+
+      const result = await controller.verifyEmail(encodedEmail);
+
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(decodedEmail);
+      expect(result).toContain('✅ Email verified successfully!');
+    });
+
+    it('should handle email with special characters', async () => {
+      const encodedEmail = 'user.name%2Btag%40example.com';
+      const decodedEmail = 'user.name+tag@example.com';
+      mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
+
+      const result = await controller.verifyEmail(encodedEmail);
+
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(decodedEmail);
+      expect(result).toContain('✅ Email verified successfully!');
+    });
+
+    it('should return error HTML for invalid email format', async () => {
+      const invalidEmail = 'invalid-email';
+
+      const result = await controller.verifyEmail(invalidEmail);
+
+      expect(mockAuthService.verifyEmailByEmail).not.toHaveBeenCalled();
+      expect(result).toContain('❌ Invalid verification link');
+      expect(result).toContain('<html>');
+    });
+
+    it('should return error HTML when service throws error', async () => {
+      const email = 'test@example.com';
+      mockAuthService.verifyEmailByEmail.mockRejectedValue(new Error('User not found'));
+
+      const result = await controller.verifyEmail(email);
+
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
+      expect(result).toContain('❌ Verification failed');
+      expect(result).toContain('<html>');
+    });
+
+    it('should validate email format correctly', async () => {
+      const testCases = [
+        { email: 'valid@example.com', shouldPass: true },
+        { email: 'user.name+tag@domain.co.uk', shouldPass: true },
+        { email: 'test123@test.org', shouldPass: true },
+        { email: 'invalid', shouldPass: false },
+        { email: '@example.com', shouldPass: false },
+        { email: 'test@', shouldPass: false },
+        { email: 'test.example.com', shouldPass: false },
+        { email: '', shouldPass: false },
+      ];
+
+      for (const testCase of testCases) {
+        mockAuthService.verifyEmailByEmail.mockClear();
+        
+        const result = await controller.verifyEmail(testCase.email);
+        
+        if (testCase.shouldPass) {
+          expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(testCase.email);
+        } else {
+          expect(mockAuthService.verifyEmailByEmail).not.toHaveBeenCalled();
+          expect(result).toContain('❌ Invalid verification link');
+        }
+      }
     });
   });
 }); 

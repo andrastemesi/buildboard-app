@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Linking } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Linking, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthScreen from '../../components/Auth/AuthScreen';
@@ -13,15 +14,16 @@ const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { register } = useAuth();
   const { showToast } = useToast();
 
   const openPrivacyPolicy = () => {
-    Linking.openURL('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
+    Linking.openURL('https://keebuilder.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
   };
 
   const openTermsOfService = () => {
-    Linking.openURL('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
+    Linking.openURL('https://keebuilder.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
   };
 
   const validateInput = () => {
@@ -96,16 +98,35 @@ const RegisterScreen = ({ navigation }) => {
             maxLength={254}
           />
         </View>
-        <AuthTextInput
-          label="Password"
-          placeholder="Enter your password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          disabled={isLoading}
-          maxLength={128}
-        />
+        <View style={styles.passwordContainer}>
+          <View style={styles.passwordLabelContainer}>
+            <Text style={styles.passwordLabel}>Password</Text>
+            <TouchableOpacity
+              testID="password-toggle-button"
+              style={[styles.eyeButton, { opacity: isLoading ? 0.5 : 1 }]}
+              onPress={() => setShowPassword(!showPassword)}
+              disabled={isLoading}
+            >
+              <Ionicons 
+                name={showPassword ? 'eye' : 'eye-off'} 
+                size={16} 
+                color={colors.textSecondary} 
+              />
+            </TouchableOpacity>
+          </View>
+          <TextInput
+            testID="password-input"
+            style={[styles.passwordInput, isLoading && styles.disabledInput]}
+            placeholder="Enter your password"
+            placeholderTextColor={colors.textTertiary}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            editable={!isLoading}
+            maxLength={128}
+          />
+        </View>
         <AuthButton 
           title="Register" 
           onPress={handleRegister} 
@@ -183,6 +204,31 @@ const styles = StyleSheet.create({
   linkText: {
     color: colors.primary,
     textDecorationLine: 'underline',
+  },
+  passwordContainer: {
+    marginBottom: spacing.md,
+  },
+  passwordLabelContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  passwordLabel: {
+    ...typography.bodySmall,
+    color: colors.textSecondary,
+    marginRight: spacing.sm,
+  },
+  passwordInput: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    ...typography.body,
+    color: colors.textPrimary,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  eyeButton: {
+    padding: 0,
   },
 });
 

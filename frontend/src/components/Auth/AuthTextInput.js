@@ -2,9 +2,9 @@ import React from 'react';
 import { TextInput, StyleSheet, View, Text } from 'react-native';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 
-const AuthTextInput = ({ label, disabled = false, ...props }) => {
+const AuthTextInput = ({ label, disabled = false, style, ...props }) => {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         style={[styles.input, disabled && styles.disabledInput]}

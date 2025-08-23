@@ -20,6 +20,7 @@ model User {
   support        Boolean  @default(false)
   marketing      Boolean  @default(false)
   hide           Boolean  @default(false)
+  emailVerified  Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   builds         Build[]

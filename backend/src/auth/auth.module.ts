@@ -8,6 +8,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
 import { UsernameGeneratorService } from '../utils/username-generator.service';
 import { AntiAbuseService } from './services/anti-abuse.service';
+import { EmailModule } from '../email/email.module';
+import { EmailNormalizerService } from '../utils/email-normalizer.service';
 
 // Mock AntiAbuseService for testing environment
 const mockAntiAbuseService = {
@@ -30,6 +32,7 @@ const mockAntiAbuseService = {
     PrismaModule,
     PassportModule,
     ConfigModule,
+    EmailModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -43,7 +46,8 @@ const mockAntiAbuseService = {
   providers: [
     AuthService, 
     JwtStrategy, 
-    UsernameGeneratorService, 
+    UsernameGeneratorService,
+    EmailNormalizerService,
     // Conditionally provide the real or mock AntiAbuseService
     process.env.NODE_ENV === 'test' ? mockAntiAbuseService : AntiAbuseService,
   ],

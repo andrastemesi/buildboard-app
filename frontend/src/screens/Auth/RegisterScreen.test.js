@@ -102,7 +102,7 @@ describe('RegisterScreen', () => {
       expect(getByTestId('auth-screen')).toBeTruthy();
       expect(getByTestId('auth-screen-title')).toHaveTextContent('Create Account');
       expect(getByTestId('email-input')).toBeTruthy();
-      expect(getByTestId('auth-text-input-password')).toBeTruthy();
+      expect(getByTestId('password-input')).toBeTruthy();
       expect(getByTestId('auth-button')).toBeTruthy();
       expect(getByText('Register')).toBeTruthy();
       expect(getByTestId('auth-switch-button')).toBeTruthy();
@@ -140,7 +140,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       expect(passwordInput.props.placeholder).toBe('Enter your password');
       expect(passwordInput.props.secureTextEntry).toBe(true);
       expect(passwordInput.props.maxLength).toBe(128);
@@ -164,7 +164,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       fireEvent.changeText(passwordInput, 'password123');
 
       expect(passwordInput.props.value).toBe('password123');
@@ -176,7 +176,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
 
       fireEvent.changeText(emailInput, 'user@test.com');
       fireEvent.changeText(passwordInput, 'mypassword');
@@ -201,7 +201,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       expect(passwordInput.props.maxLength).toBe(128);
     });
 
@@ -223,7 +223,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const longPassword = 'a'.repeat(128);
       
       fireEvent.changeText(passwordInput, longPassword);
@@ -263,7 +263,7 @@ describe('RegisterScreen', () => {
       const termsText = getByText('Terms of Service');
       fireEvent.press(termsText);
 
-      expect(Linking.openURL).toHaveBeenCalledWith('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
+      expect(Linking.openURL).toHaveBeenCalledWith('https://keebuilder.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
     });
 
     it('should open Privacy Policy URL when Privacy Policy link is pressed', () => {
@@ -274,7 +274,7 @@ describe('RegisterScreen', () => {
       const privacyText = getByText('Privacy Policy');
       fireEvent.press(privacyText);
 
-      expect(Linking.openURL).toHaveBeenCalledWith('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
+      expect(Linking.openURL).toHaveBeenCalledWith('https://keebuilder.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
     });
 
     it('should handle Terms of Service link press without errors', () => {
@@ -308,7 +308,7 @@ describe('RegisterScreen', () => {
         <RegisterScreen navigation={mockNavigation} />
       );
 
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(passwordInput, 'password123');
@@ -324,7 +324,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, '   ');
@@ -356,7 +356,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -373,7 +373,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'invalid-email');
@@ -390,7 +390,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'testexample.com');
@@ -407,7 +407,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@');
@@ -424,7 +424,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -441,7 +441,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -466,7 +466,7 @@ describe('RegisterScreen', () => {
         );
 
         const emailInput = getByTestId('email-input');
-        const passwordInput = getByTestId('auth-text-input-password');
+        const passwordInput = getByTestId('password-input');
         const registerButton = getByTestId('auth-button');
 
         fireEvent.changeText(emailInput, email);
@@ -512,7 +512,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -553,7 +553,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -579,7 +579,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -618,7 +618,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -643,7 +643,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -666,7 +666,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'invalid-email');
@@ -766,7 +766,7 @@ describe('RegisterScreen', () => {
 
       // All form elements should be present
       expect(getByTestId('email-input')).toBeTruthy();
-      expect(getByTestId('auth-text-input-password')).toBeTruthy();
+      expect(getByTestId('password-input')).toBeTruthy();
       expect(getByTestId('auth-button')).toBeTruthy();
       expect(getByTestId('auth-switch-button')).toBeTruthy();
     });
@@ -781,7 +781,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -812,7 +812,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -842,7 +842,7 @@ describe('RegisterScreen', () => {
       );
 
       const emailInput = getByTestId('email-input');
-      const passwordInput = getByTestId('auth-text-input-password');
+      const passwordInput = getByTestId('password-input');
       const registerButton = getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'new@example.com');
@@ -896,7 +896,7 @@ describe('RegisterScreen', () => {
 
       // Set up valid input
       const emailInput = component.getByTestId('email-input');
-      const passwordInput = component.getByTestId('auth-text-input-password');
+      const passwordInput = component.getByTestId('password-input');
 
       fireEvent.changeText(emailInput, 'test@example.com');
       fireEvent.changeText(passwordInput, 'password123');
@@ -933,7 +933,7 @@ describe('RegisterScreen', () => {
       const component = render(<RegisterScreen navigation={mockNavigation} />);
 
       const emailInput = component.getByTestId('email-input');
-      const passwordInput = component.getByTestId('auth-text-input-password');
+      const passwordInput = component.getByTestId('password-input');
       const registerButton = component.getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -958,7 +958,7 @@ describe('RegisterScreen', () => {
       const component = render(<RegisterScreen navigation={mockNavigation} />);
 
       const emailInput = component.getByTestId('email-input');
-      const passwordInput = component.getByTestId('auth-text-input-password');
+      const passwordInput = component.getByTestId('password-input');
       const registerButton = component.getByTestId('auth-button');
 
       fireEvent.changeText(emailInput, 'test@example.com');
@@ -990,6 +990,213 @@ describe('RegisterScreen', () => {
       // Button should not be disabled since no backend call was made
       expect(registerButton.props.disabled).toBe(false);
       expect(mockRegister).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Password Visibility Toggle', () => {
+    it('should render password field as secure text entry by default', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const passwordInput = getByTestId('password-input');
+      expect(passwordInput.props.secureTextEntry).toBe(true);
+    });
+
+    it('should render password label and toggle button', () => {
+      const { getByText, getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      expect(getByText('Password')).toBeTruthy();
+      expect(getByTestId('password-toggle-button')).toBeTruthy();
+    });
+
+    it('should toggle password visibility when toggle button is pressed', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const toggleButton = getByTestId('password-toggle-button');
+      const passwordInput = getByTestId('password-input');
+
+      // Initially should be secure
+      expect(passwordInput.props.secureTextEntry).toBe(true);
+
+      // Press toggle button
+      fireEvent.press(toggleButton);
+
+      // Password should now be visible
+      expect(passwordInput.props.secureTextEntry).toBe(false);
+    });
+
+    it('should toggle password visibility back when toggle button is pressed again', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const toggleButton = getByTestId('password-toggle-button');
+      const passwordInput = getByTestId('password-input');
+
+      // First, show password
+      fireEvent.press(toggleButton);
+      expect(passwordInput.props.secureTextEntry).toBe(false);
+
+      // Then hide it again
+      fireEvent.press(toggleButton);
+      expect(passwordInput.props.secureTextEntry).toBe(true);
+    });
+
+    it('should toggle password visibility multiple times correctly', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const toggleButton = getByTestId('password-toggle-button');
+      const passwordInput = getByTestId('password-input');
+
+      // Toggle sequence: Show -> Hide -> Show -> Hide
+      fireEvent.press(toggleButton);
+      expect(passwordInput.props.secureTextEntry).toBe(false);
+
+      fireEvent.press(toggleButton);
+      expect(passwordInput.props.secureTextEntry).toBe(true);
+
+      fireEvent.press(toggleButton);
+      expect(passwordInput.props.secureTextEntry).toBe(false);
+
+      fireEvent.press(toggleButton);
+      expect(passwordInput.props.secureTextEntry).toBe(true);
+    });
+
+    it('should disable toggle button when form is loading', async () => {
+      let resolveRegister;
+      const registerPromise = new Promise((resolve) => {
+        resolveRegister = resolve;
+      });
+      mockRegister.mockReturnValue(registerPromise);
+
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('password-input');
+      const registerButton = getByTestId('auth-button');
+
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'password123');
+
+      // Start registration
+      await act(async () => {
+        fireEvent.press(registerButton);
+      });
+
+      // Wait for loading state
+      await waitFor(() => {
+        expect(mockRegister).toHaveBeenCalled();
+      });
+
+      // Toggle button should be disabled during loading
+      const toggleButton = getByTestId('password-toggle-button');
+      expect(toggleButton.props.disabled).toBe(true);
+
+      // Complete registration
+      await act(async () => {
+        resolveRegister();
+      });
+
+      // Toggle button should be enabled again
+      await waitFor(() => {
+        expect(toggleButton.props.disabled).toBe(false);
+      });
+    });
+
+    it('should maintain password visibility state when typing', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const toggleButton = getByTestId('password-toggle-button');
+      const passwordInput = getByTestId('password-input');
+
+      // Show password
+      fireEvent.press(toggleButton);
+      expect(passwordInput.props.secureTextEntry).toBe(false);
+
+      // Type in password field
+      fireEvent.changeText(passwordInput, 'mypassword123');
+
+      // Should still be visible
+      expect(passwordInput.props.secureTextEntry).toBe(false);
+      expect(passwordInput.props.value).toBe('mypassword123');
+    });
+
+    it('should work correctly with password validation', async () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const toggleButton = getByTestId('password-toggle-button');
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('password-input');
+      const registerButton = getByTestId('auth-button');
+
+      // Show password
+      fireEvent.press(toggleButton);
+      expect(passwordInput.props.secureTextEntry).toBe(false);
+
+      // Enter invalid password (too short)
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, 'short');
+      fireEvent.press(registerButton);
+
+      // Should show validation error even when password is visible
+      expect(mockShowToast).toHaveBeenCalledWith('Password must be at least 8 characters long.', 'error');
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    it('should reset toggle state between different component instances', () => {
+      // First instance
+      const component1 = render(<RegisterScreen navigation={mockNavigation} />);
+      fireEvent.press(component1.getByTestId('password-toggle-button'));
+      component1.unmount();
+
+      // Second instance should start with password hidden
+      const component2 = render(<RegisterScreen navigation={mockNavigation} />);
+      const passwordInput = component2.getByTestId('password-input');
+      expect(passwordInput.props.secureTextEntry).toBe(true);
+      expect(component2.getByTestId('password-toggle-button')).toBeTruthy();
+    });
+
+    it('should handle rapid toggle clicks without issues', () => {
+      const { getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const toggleButton = getByTestId('password-toggle-button');
+      const passwordInput = getByTestId('password-input');
+
+      // Rapid clicking
+      for (let i = 0; i < 10; i++) {
+        fireEvent.press(toggleButton);
+      }
+
+      // Should end up in a valid state (password hidden since we started hidden and clicked 10 times)
+      expect(passwordInput.props.secureTextEntry).toBe(true);
+    });
+
+    it('should position toggle button correctly with password label', () => {
+      const { getByText, getByTestId } = render(
+        <RegisterScreen navigation={mockNavigation} />
+      );
+
+      const passwordLabel = getByText('Password');
+      const toggleButton = getByTestId('password-toggle-button');
+
+      // Both elements should be present, indicating proper layout
+      expect(passwordLabel).toBeTruthy();
+      expect(toggleButton).toBeTruthy();
     });
   });
 });

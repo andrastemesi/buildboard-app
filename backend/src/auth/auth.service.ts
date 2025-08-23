@@ -3,6 +3,7 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
@@ -11,6 +12,8 @@ import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto';
 import { UsernameGeneratorService } from '../utils/username-generator.service';
 import { AntiAbuseService } from './services/anti-abuse.service';
+import { EmailService } from '../email/email.service';
+import { EmailNormalizerService } from '../utils/email-normalizer.service';
 import { Request } from 'express';
 
 @Injectable()
@@ -20,10 +23,15 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly usernameGenerator: UsernameGeneratorService,
     private readonly antiAbuse: AntiAbuseService,
+    private readonly emailService: EmailService,
+    private readonly emailNormalizer: EmailNormalizerService,
   ) {}
 
   async register(registerDto: RegisterDto, req?: Request) {
     const { email, password } = registerDto;
+    
+    // Normalize Gmail addresses for storage (other emails unchanged)
+    const normalizedEmail = this.emailNormalizer.normalizeForStorage(email);
 
     // Initial anti-abuse checks (only suspicious IP check)
     if (req) {
@@ -42,7 +50,7 @@ export class AuthService {
     }
 
     try {
-      const existingUser = await this.prisma.user.findUnique({ where: { email } });
+      const existingUser = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
       if (existingUser) {
         if (req) {
           this.antiAbuse.logFailedRegistration(req, email, 'Email already exists');
@@ -62,7 +70,7 @@ export class AuthService {
 
       const user = await this.prisma.user.create({
         data: {
-          email,
+          email: normalizedEmail,
           password: hashedPassword,
           username,
         },
@@ -77,6 +85,12 @@ export class AuthService {
           console.error('Failed to record successful registration:', error);
         }
       }
+
+      // Send verification email asynchronously
+      this.emailService.sendVerificationEmail(email, user.id)
+        .catch(error => {
+          console.error('Failed to send verification email:', error);
+        });
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { password: _, ...result } = user;
@@ -97,6 +111,9 @@ export class AuthService {
   async login(loginDto: LoginDto, req?: Request) {
     const { email, password } = loginDto;
 
+    // Normalize Gmail addresses for lookup (other emails unchanged)
+    const normalizedEmail = this.emailNormalizer.normalizeForStorage(email);
+
     // Email-based anti-abuse check (more restrictive per email)
     try {
       if (!this.antiAbuse.checkEmailLoginAttempt(email)) {
@@ -111,7 +128,7 @@ export class AuthService {
     }
 
     try {
-      const user = await this.prisma.user.findUnique({ where: { email } });
+      const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
       if (!user) {
         if (req) {
           try {
@@ -149,5 +166,44 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  async verifyEmail(userId: number) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.emailVerified) {
+      return { message: 'Email already verified' };
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { emailVerified: true },
+    });
+
+    return { message: 'Email verified successfully' };
+  }
+
+  async verifyEmailByEmail(email: string) {
+    // Normalize Gmail addresses for lookup (other emails unchanged)
+    const normalizedEmail = this.emailNormalizer.normalizeForStorage(email);
+    
+    const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.emailVerified) {
+      return { message: 'Email already verified' };
+    }
+
+    await this.prisma.user.update({
+      where: { email: normalizedEmail },
+      data: { emailVerified: true },
+    });
+
+    return { message: 'Email verified successfully' };
   }
 }
