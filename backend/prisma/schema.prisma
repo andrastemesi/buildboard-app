@@ -19,6 +19,7 @@ model User {
   profilePicture String?
   support        Boolean  @default(false)
   marketing      Boolean  @default(false)
+  hide           Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   builds         Build[]
@@ -144,6 +145,7 @@ model Build {
   id          Int      @id @default(autoincrement())
   name        String   // Max 55 chars (frontend constraint)
   description String?  // Max 150 chars (frontend constraint) - Notes & Modifications
+  hide        Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   

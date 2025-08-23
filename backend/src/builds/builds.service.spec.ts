@@ -1630,6 +1630,14 @@ describe('BuildsService', () => {
         where: {
           AND: [
             {
+              hide: false,
+            },
+            {
+              user: {
+                hide: false,
+              },
+            },
+            {
               reports: {
                 none: {
                   userId: userId,
@@ -1782,7 +1790,18 @@ describe('BuildsService', () => {
       expect(result).toEqual(expectedResult);
       expect(prisma.build.count).toHaveBeenCalled();
       expect(prisma.build.findMany).toHaveBeenCalledWith({
-        where: {},
+        where: {
+          AND: [
+            {
+              hide: false,
+            },
+            {
+              user: {
+                hide: false,
+              },
+            },
+          ],
+        },
         take: 10,
         orderBy: { id: 'desc' },
         include: {
@@ -1860,6 +1879,14 @@ describe('BuildsService', () => {
           where: {
             AND: [
               {
+                hide: false,
+              },
+              {
+                user: {
+                  hide: false,
+                },
+              },
+              {
                 reports: {
                   none: {
                     userId: userId,
@@ -1893,6 +1920,14 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
+              {
+                hide: false,
+              },
+              {
+                user: {
+                  hide: false,
+                },
+              },
               {
                 reports: {
                   none: {
@@ -1932,6 +1967,14 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
+              {
+                hide: false,
+              },
+              {
+                user: {
+                  hide: false,
+                },
+              },
               {
                 reports: {
                   none: {
@@ -1982,6 +2025,14 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
+              {
+                hide: false,
+              },
+              {
+                user: {
+                  hide: false,
+                },
+              },
               {
                 reports: {
                   none: {
@@ -2071,6 +2122,14 @@ describe('BuildsService', () => {
           where: {
             AND: [
               {
+                hide: false,
+              },
+              {
+                user: {
+                  hide: false,
+                },
+              },
+              {
                 reports: {
                   none: {
                     userId: userId,
@@ -2108,6 +2167,14 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
+              {
+                hide: false,
+              },
+              {
+                user: {
+                  hide: false,
+                },
+              },
               {
                 reports: {
                   none: {

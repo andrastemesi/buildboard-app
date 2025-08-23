@@ -337,31 +337,36 @@ export class BuildsService {
   }
 
   async findAllPublic(userId?: number, sortBy: string = 'newest', limit: number = 10, cursor?: string) {
-    let whereClause: any = {};
+    let whereClause: any = {
+      AND: [
+        // Filter out hidden builds
+        { hide: false },
+        // Filter out builds from hidden users
+        { user: { hide: false } },
+      ],
+    };
     
     // Filter out builds that have been reported by the current user
     // AND filter out builds from users that have been reported by the current user
     if (userId) {
-      whereClause = {
-        AND: [
-          {
-            reports: {
+      whereClause.AND.push(
+        {
+          reports: {
+            none: {
+              userId: userId,
+            },
+          },
+        },
+        {
+          user: {
+            reportedBy: {
               none: {
                 userId: userId,
               },
             },
           },
-          {
-            user: {
-              reportedBy: {
-                none: {
-                  userId: userId,
-                },
-              },
-            },
-          },
-        ],
-      };
+        }
+      );
     }
     
     // Add time filter for trending (last 3 days)
