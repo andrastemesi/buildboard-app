@@ -3,6 +3,7 @@ import { login as apiLogin, register as apiRegister } from '../api/auth';
 import { getUserProfile, updateUserProfile, changePassword } from '../api/user';
 import authStorage from '../utils/authStorage';
 import apiClient from '../api/client';
+import { setLogoutHandler, clearLogoutHandler } from '../utils/authEvents';
 
 const AuthContext = createContext();
 
@@ -124,7 +125,16 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
     setUser(null);
     await authStorage.removeToken();
+    delete apiClient.defaults.headers.common['Authorization'];
   };
+
+  // Set global reference for API client
+  useEffect(() => {
+    setLogoutHandler(logout);
+    return () => {
+      clearLogoutHandler();
+    };
+  }, []);
 
   return (
     <AuthContext.Provider value={{ 

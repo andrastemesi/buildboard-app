@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { DevSettings } from 'react-native';
 import authStorage from '../utils/authStorage';
+import { handleTokenExpiry } from '../utils/authEvents';
 
 const apiClient = axios.create({
   baseURL: 'http://192.168.178.27:3000',
@@ -28,11 +29,8 @@ apiClient.interceptors.response.use(
     const isPasswordChangeRequest = originalRequest.url?.includes('/users/me/password');
     
     if (error.response?.status === 401 && originalRequest.headers['Authorization'] && !isPasswordChangeRequest) {
-      await authStorage.removeToken();
-      // We can't use the useAuth hook here, so we'll have to reload the app
-      // to trigger the navigation change.
-      // In a more complex app, we might use a global event emitter.
-      DevSettings.reload();
+      // Call the logout function to clear all auth state
+      await handleTokenExpiry();
     }
     return Promise.reject(error);
   },
