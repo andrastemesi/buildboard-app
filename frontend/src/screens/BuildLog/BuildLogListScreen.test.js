@@ -401,7 +401,7 @@ describe('BuildLogListScreen - Smart Refresh and Pull-to-Refresh', () => {
     expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1);
   });
 
-  it('automatically refetches data when returning to screen after 5+ minutes', () => {
+  it('automatically refetches data when returning to screen after 15+ minutes', () => {
     const mockFetchBuildLogs = jest.fn();
     const mockUseFocusEffect = require('@react-navigation/native').useFocusEffect;
     
@@ -421,8 +421,8 @@ describe('BuildLogListScreen - Smart Refresh and Pull-to-Refresh', () => {
     // Simulate focus effect callback being called
     const focusEffectCallback = mockUseFocusEffect.mock.calls[0][0];
 
-    // First focus - data is fresh (less than 5 minutes)
-    Date.now = jest.fn(() => mockTime + (3 * 60 * 1000)); // 3 minutes later
+    // First focus - data is fresh (less than 15 minutes)
+    Date.now = jest.fn(() => mockTime + (13 * 60 * 1000)); // 13 minutes later
     act(() => {
       focusEffectCallback();
     });
@@ -430,8 +430,8 @@ describe('BuildLogListScreen - Smart Refresh and Pull-to-Refresh', () => {
     // Should not fetch again (data is still fresh)
     expect(mockFetchBuildLogs).toHaveBeenCalledTimes(1);
 
-    // Second focus - data is stale (more than 5 minutes)
-    Date.now = jest.fn(() => mockTime + (6 * 60 * 1000)); // 6 minutes later
+    // Second focus - data is stale (more than 15 minutes)
+    Date.now = jest.fn(() => mockTime + (16 * 60 * 1000)); // 16 minutes later
     act(() => {
       focusEffectCallback();
     });

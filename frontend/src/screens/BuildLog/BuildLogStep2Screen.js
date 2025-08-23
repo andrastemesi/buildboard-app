@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 import ProgressBar from '../../components/ProgressBar';
 import catalogApi from '../../api/catalog';
@@ -209,6 +210,8 @@ export default function BuildLogStep2Screen({ navigation, route }) {
 
 
   const handleNext = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    
     // Close any open dropdown before navigation
     setOpenDropdown(null);
     

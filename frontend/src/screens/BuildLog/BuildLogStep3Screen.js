@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
 import { ORGANIZED_TAGS } from '../../constants/buildTags';
@@ -35,27 +36,27 @@ export default function BuildLogStep3Screen({ navigation, route }) {
   const { addBuildLog, editBuildLog, loading } = useBuildLogs();
   const buildData = route?.params?.buildData || {};
   const editMode = route?.params?.editMode || false;
-  
+
   const [suggestedTags, setSuggestedTags] = useState([]);
   const [selectedTags, setSelectedTags] = useState(buildData.tags || []);
-  
+
   // Memoized computed values for display
-  const unselectedSuggestedTags = useMemo(() => 
-    suggestedTags.filter(tag => !selectedTags.includes(tag)), 
+  const unselectedSuggestedTags = useMemo(() =>
+    suggestedTags.filter(tag => !selectedTags.includes(tag)),
     [suggestedTags, selectedTags]
   );
-  const selectedSuggestedTags = useMemo(() => 
-    suggestedTags.filter(tag => selectedTags.includes(tag)), 
+  const selectedSuggestedTags = useMemo(() =>
+    suggestedTags.filter(tag => selectedTags.includes(tag)),
     [suggestedTags, selectedTags]
   );
-  const selectedNonSuggestedTags = useMemo(() => 
-    selectedTags.filter(tag => !suggestedTags.includes(tag)), 
+  const selectedNonSuggestedTags = useMemo(() =>
+    selectedTags.filter(tag => !suggestedTags.includes(tag)),
     [selectedTags, suggestedTags]
   );
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
   const [showTagLimitModal, setShowTagLimitModal] = useState(false);
   const [submittingBuild, setSubmittingBuild] = useState(false);
-  
+
   // Initialize all categories as collapsed except the first one
   const [collapsedCategories, setCollapsedCategories] = useState(() => {
     const categories = Object.keys(ORGANIZED_TAGS);
@@ -76,7 +77,7 @@ export default function BuildLogStep3Screen({ navigation, route }) {
   useEffect(() => {
     const fetchSuggestedTags = async () => {
       setLoadingSuggestions(true);
-      
+
       try {
         // Prepare component data for the backend
         // Prioritize sending IDs when available, send names only for custom entries
@@ -102,7 +103,7 @@ export default function BuildLogStep3Screen({ navigation, route }) {
         };
 
         const response = await catalogApi.getSuggestedTags(components);
-        
+
         if (response && response.status >= 200 && response.status < 300) {
           // Keep all suggested tags, don't filter out selected ones
           setSuggestedTags(response.data);
@@ -111,9 +112,9 @@ export default function BuildLogStep3Screen({ navigation, route }) {
         }
       } catch (error) {
         // Fallback to local suggestion logic if API fails
-        
+
         const suggestions = [];
-        
+
         // Add size-based suggestions
         if (buildData.customCase) {
           const caseNameLower = buildData.customCase.toLowerCase();
@@ -123,19 +124,19 @@ export default function BuildLogStep3Screen({ navigation, route }) {
           if (caseNameLower.includes('tkl') || caseNameLower.includes('tenkeyless')) suggestions.push('TKL / Tenkeyless / 80%');
           if (caseNameLower.includes('alice')) suggestions.push('Alice / Arisu');
         }
-        
+
         // Add mounting suggestions
         if (buildData.customCase) {
           const caseNameLower = buildData.customCase.toLowerCase();
           if (caseNameLower.includes('gasket')) suggestions.push('Gasket Mount');
           if (caseNameLower.includes('top mount')) suggestions.push('Top Mount');
         }
-        
+
         // Add material suggestions
         if (!buildData.casePartOfKit && buildData.customCase) {
           suggestions.push('Aluminum'); // Most common case material
         }
-        
+
         // Add PCB feature suggestions
         if (buildData.customPcb) {
           const pcbNameLower = buildData.customPcb.toLowerCase();
@@ -147,7 +148,7 @@ export default function BuildLogStep3Screen({ navigation, route }) {
             suggestions.push('Bluetooth / Wireless');
           }
         }
-        
+
         // Add switch type suggestions
         if (buildData.customSwitches) {
           const switchesLower = buildData.customSwitches.toLowerCase();
@@ -156,7 +157,7 @@ export default function BuildLogStep3Screen({ navigation, route }) {
           if (switchesLower.includes('clicky')) suggestions.push('Clicky');
           if (switchesLower.includes('silent')) suggestions.push('Silent');
         }
-        
+
         // Remove duplicates and filter out already selected tags
         const uniqueSuggestions = [...new Set(suggestions)].filter(tag => !selectedTags.includes(tag));
         setSuggestedTags(uniqueSuggestions);
@@ -200,16 +201,18 @@ export default function BuildLogStep3Screen({ navigation, route }) {
   };
 
   const handleSubmit = async () => {
+    // Strong, rewarding haptic feedback for final build creation
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     setSubmittingBuild(true);
     try {
       // Photos are now uploaded to cloud storage and contain valid URLs
       const processedPhotos = (buildData.photos || []);
-      
+
       // Filter out local file URIs and convert to strings
       const validPhotos = processedPhotos
         .map(photo => typeof photo === 'string' ? photo : photo.uri)
         .filter(uri => uri && !uri.startsWith('file://'));
-      
+
       const finalBuildData = {
         ...buildData,
         tags: selectedTags,
@@ -219,13 +222,15 @@ export default function BuildLogStep3Screen({ navigation, route }) {
       if (editMode && buildData.id) {
         await editBuildLog(buildData.id, finalBuildData);
         // For edit mode, navigate back to detail and pop the editing steps from stack
-        navigation.navigate('BuildLogDetail', { 
-          buildId: buildData.id, 
+        navigation.navigate('BuildLogDetail', {
+          buildId: buildData.id,
           success: 'updated',
           fromEdit: true
         });
       } else {
         await addBuildLog(finalBuildData);
+        // Success haptic feedback - like the satisfying bottom-out of a good switch
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         navigation.navigate('BuildLogList');
       }
     } finally {
@@ -236,9 +241,9 @@ export default function BuildLogStep3Screen({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-      <ProgressBar 
-        currentStep={3} 
-        totalSteps={4} 
+      <ProgressBar
+        currentStep={3}
+        totalSteps={4}
       />
       <LinearGradient
         colors={colors.gradientBackground}
@@ -246,171 +251,171 @@ export default function BuildLogStep3Screen({ navigation, route }) {
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
       >
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <LinearGradient
-          colors={[colors.surface, colors.surfaceSecondary]}
-          style={styles.formContainer}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          
-          {/* Suggested Tags Section */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>🧠 Suggested For You</Text>
-              {!loadingSuggestions && unselectedSuggestedTags.length > 0 && (
-                <TouchableOpacity
-                  style={styles.addAllButtonSmall}
-                  onPress={addAllSuggestions}
-                  activeOpacity={0.7}
-                  testID="add-all-suggestions"
-                >
-                  <Text style={styles.addAllButtonSmallText}>Add all</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-            {loadingSuggestions ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="small" color={colors.primary} />
-                <Text style={styles.loadingText}>Finding relevant tags...</Text>
-              </View>
-            ) : (
-              <>
-                {unselectedSuggestedTags.length > 0 ? (
-                  <View style={styles.tagsContainer}>
-                    {unselectedSuggestedTags.map((tag) => (
-                      <TagChip
-                        key={tag}
-                        tag={tag}
-                        isSelected={false}
-                        onPress={() => toggleTag(tag)}
-                        testID={`suggested-tag-${tag}`}
-                      />
-                    ))}
-                  </View>
-                ) : (
-                  <Text style={styles.noSuggestionsText}>No suggestions available</Text>
-                )}
-              </>
-            )}
-          </View>
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <LinearGradient
+            colors={[colors.surface, colors.surfaceSecondary]}
+            style={styles.formContainer}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
 
-          {/* Selected Tags Section */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>✅ Selected Tags</Text>
-            </View>
-            {selectedTags.length > 0 ? (
-              <View style={styles.tagsContainer}>
-                {/* Show selected suggested tags first */}
-                {selectedSuggestedTags.map((tag) => (
-                  <TagChip
-                    key={tag}
-                    tag={tag}
-                    isSelected={true}
-                    onPress={() => toggleTag(tag)}
-                    testID={`selected-suggested-tag-${tag}`}
-                  />
-                ))}
-                {/* Then show other selected tags */}
-                {selectedNonSuggestedTags.map((tag) => (
-                  <TagChip
-                    key={tag}
-                    tag={tag}
-                    isSelected={true}
-                    onPress={() => toggleTag(tag)}
-                    testID={`selected-tag-${tag}`}
-                  />
-                ))}
-              </View>
-            ) : (
-              <Text style={styles.noTagsText}>No tags selected yet. Choose from suggestions or browse all tags below.</Text>
-            )}
-          </View>
-
-          {/* All Tags Organized */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>👀 Browse Catalog</Text>
-            {Object.entries(ORGANIZED_TAGS).map(([category, tags]) => {
-              const isCollapsed = collapsedCategories[category];
-              return (
-                <View key={category} style={styles.categoryContainer}>
+            {/* Suggested Tags Section */}
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>🧠 Suggested For You</Text>
+                {!loadingSuggestions && unselectedSuggestedTags.length > 0 && (
                   <TouchableOpacity
-                    style={styles.categoryHeader}
-                    onPress={() => setCollapsedCategories(prev => ({
-                      ...prev,
-                      [category]: !prev[category]
-                    }))}
+                    style={styles.addAllButtonSmall}
+                    onPress={addAllSuggestions}
                     activeOpacity={0.7}
+                    testID="add-all-suggestions"
                   >
-                    <Text style={styles.categoryToggle}>{isCollapsed ? '►' : '▼'}</Text>
-                    <Text style={styles.categoryTitle}>{category}</Text>
+                    <Text style={styles.addAllButtonSmallText}>Add all</Text>
                   </TouchableOpacity>
-                  {!isCollapsed && (
+                )}
+              </View>
+              {loadingSuggestions ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                  <Text style={styles.loadingText}>Finding relevant tags...</Text>
+                </View>
+              ) : (
+                <>
+                  {unselectedSuggestedTags.length > 0 ? (
                     <View style={styles.tagsContainer}>
-                      {tags.filter(tag => !suggestedTags.includes(tag)).map((tag) => (
+                      {unselectedSuggestedTags.map((tag) => (
                         <TagChip
                           key={tag}
                           tag={tag}
-                          isSelected={selectedTags.includes(tag)}
+                          isSelected={false}
                           onPress={() => toggleTag(tag)}
-                          testID={`all-tag-${tag}`}
+                          testID={`suggested-tag-${tag}`}
                         />
                       ))}
                     </View>
+                  ) : (
+                    <Text style={styles.noSuggestionsText}>No suggestions available</Text>
                   )}
-                </View>
-              );
-            })}
-          </View>
+                </>
+              )}
+            </View>
 
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity 
-              style={styles.backButton}
-              onPress={handleBack}
-              activeOpacity={0.8}
-              testID="back-step-button"
-            >
-              <Text style={styles.backButtonText}>Back</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-              style={[styles.submitButton, submittingBuild && styles.disabledContainer]}
-              onPress={handleSubmit}
-              activeOpacity={0.8}
-              disabled={submittingBuild}
-              testID="submit-build-button"
-            >
-              <LinearGradient
-                colors={submittingBuild ? colors.gradientDisabled : colors.gradientPrimary}
-                style={styles.submitButtonGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-              >
-                {submittingBuild ? (
-                  <ActivityIndicator size="small" color={colors.textPrimary} />
-                ) : (
-                  <View style={styles.submitButtonContent}>
-                    <Text style={styles.submitButtonText}>
-                      {editMode ? 'Update Build' : 'Create Build'}
-                    </Text>
-                    <Ionicons name="checkbox-outline" size={24} color={colors.textPrimary} style={styles.submitButtonIcon} />
+            {/* Selected Tags Section */}
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>✅ Selected Tags</Text>
+              </View>
+              {selectedTags.length > 0 ? (
+                <View style={styles.tagsContainer}>
+                  {/* Show selected suggested tags first */}
+                  {selectedSuggestedTags.map((tag) => (
+                    <TagChip
+                      key={tag}
+                      tag={tag}
+                      isSelected={true}
+                      onPress={() => toggleTag(tag)}
+                      testID={`selected-suggested-tag-${tag}`}
+                    />
+                  ))}
+                  {/* Then show other selected tags */}
+                  {selectedNonSuggestedTags.map((tag) => (
+                    <TagChip
+                      key={tag}
+                      tag={tag}
+                      isSelected={true}
+                      onPress={() => toggleTag(tag)}
+                      testID={`selected-tag-${tag}`}
+                    />
+                  ))}
+                </View>
+              ) : (
+                <Text style={styles.noTagsText}>No tags selected yet. Choose from suggestions or browse all tags below.</Text>
+              )}
+            </View>
+
+            {/* All Tags Organized */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>👀 Browse Catalog</Text>
+              {Object.entries(ORGANIZED_TAGS).map(([category, tags]) => {
+                const isCollapsed = collapsedCategories[category];
+                return (
+                  <View key={category} style={styles.categoryContainer}>
+                    <TouchableOpacity
+                      style={styles.categoryHeader}
+                      onPress={() => setCollapsedCategories(prev => ({
+                        ...prev,
+                        [category]: !prev[category]
+                      }))}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.categoryToggle}>{isCollapsed ? '►' : '▼'}</Text>
+                      <Text style={styles.categoryTitle}>{category}</Text>
+                    </TouchableOpacity>
+                    {!isCollapsed && (
+                      <View style={styles.tagsContainer}>
+                        {tags.filter(tag => !suggestedTags.includes(tag)).map((tag) => (
+                          <TagChip
+                            key={tag}
+                            tag={tag}
+                            isSelected={selectedTags.includes(tag)}
+                            onPress={() => toggleTag(tag)}
+                            testID={`all-tag-${tag}`}
+                          />
+                        ))}
+                      </View>
+                    )}
                   </View>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-        </LinearGradient>
-      </ScrollView>
-      
-      <CustomModal
-        visible={showTagLimitModal}
-        title="Tag Limit Reached"
-        message="You can select maximum 20 tags for your build. Remove some tags to add new ones."
-        confirmText="OK"
-        onlyConfirm
-        onConfirm={() => setShowTagLimitModal(false)}
-      />
+                );
+              })}
+            </View>
+
+            <View style={styles.buttonContainer}>
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={handleBack}
+                activeOpacity={0.8}
+                testID="back-step-button"
+              >
+                <Text style={styles.backButtonText}>Back</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.submitButton, submittingBuild && styles.disabledContainer]}
+                onPress={handleSubmit}
+                activeOpacity={0.8}
+                disabled={submittingBuild}
+                testID="submit-build-button"
+              >
+                <LinearGradient
+                  colors={submittingBuild ? colors.gradientDisabled : colors.gradientPrimary}
+                  style={styles.submitButtonGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  {submittingBuild ? (
+                    <ActivityIndicator size="small" color={colors.textPrimary} />
+                  ) : (
+                    <View style={styles.submitButtonContent}>
+                      <Text style={styles.submitButtonText}>
+                        {editMode ? 'Update Build' : 'Create Build'}
+                      </Text>
+                      <Ionicons name="checkbox-outline" size={24} color={colors.textPrimary} style={styles.submitButtonIcon} />
+                    </View>
+                  )}
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
+        </ScrollView>
+
+        <CustomModal
+          visible={showTagLimitModal}
+          title="Tag Limit Reached"
+          message="You can select maximum 20 tags for your build. Remove some tags to add new ones."
+          confirmText="OK"
+          onlyConfirm
+          onConfirm={() => setShowTagLimitModal(false)}
+        />
       </LinearGradient>
     </View>
   );

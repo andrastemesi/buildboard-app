@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useBuildLogs } from '../../context/BuildLogContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
@@ -176,7 +177,10 @@ export default function BuildLogListScreen({ navigation }) {
         </View>
         <TouchableOpacity 
           style={styles.addFirstBuildButton}
-          onPress={() => navigation.navigate('BuildLogStep1')}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            navigation.navigate('BuildLogStep1');
+          }}
           activeOpacity={0.8}
           testID="add-first-build-button"
         >
@@ -267,7 +271,10 @@ export default function BuildLogListScreen({ navigation }) {
             <View style={styles.addButtonContainer}>
               <TouchableOpacity 
                 style={[styles.addButton, hasReachedBuildLimit && styles.addButtonDisabled]}
-                onPress={hasReachedBuildLimit ? null : () => navigation.navigate('BuildLogStep1')}
+                onPress={hasReachedBuildLimit ? null : () => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  navigation.navigate('BuildLogStep1');
+                }}
                 activeOpacity={hasReachedBuildLimit ? 1 : 0.8}
                 testID="add-new-build-button"
                 disabled={hasReachedBuildLimit}
