@@ -67,15 +67,18 @@ export function BuildLogProvider({ children }) {
         setGalleryBuilds(prev => {
           const existingIds = new Set(prev.map(build => build.id));
           const newBuilds = builds.filter(build => !existingIds.has(build.id));
-          const allBuilds = [...prev, ...newBuilds];
-          
-          // Memory management: keep only the last 100 builds to prevent memory issues
+          const combinedBuilds = [...prev, ...newBuilds];
+
+          // Memory management: keep list size stable by removing at most
+          // as many items as we added. This prevents jumps at the end.
           const MAX_BUILDS_IN_MEMORY = 100;
-          if (allBuilds.length > MAX_BUILDS_IN_MEMORY) {
-            return allBuilds.slice(-MAX_BUILDS_IN_MEMORY);
+          if (combinedBuilds.length > MAX_BUILDS_IN_MEMORY) {
+            const excess = combinedBuilds.length - MAX_BUILDS_IN_MEMORY;
+            const deleteCount = Math.min(excess, newBuilds.length);
+            return combinedBuilds.slice(deleteCount);
           }
-          
-          return allBuilds;
+
+          return combinedBuilds;
         });
       } else {
         // Replace builds (for refresh or sort change)
@@ -88,7 +91,12 @@ export function BuildLogProvider({ children }) {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      // Delay clearing loadingMore to allow FlatList to settle and avoid repeated onEndReached triggers
+      if (loadMore) {
+        setTimeout(() => setLoadingMore(false), 400);
+      } else {
         setLoadingMore(false);
+      }
     }
   };
 

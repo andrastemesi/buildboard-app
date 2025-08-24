@@ -23,6 +23,7 @@ export default function GalleryScreen({ navigation }) {
   } = useBuildLogs();
   const [sortDropdownVisible, setSortDropdownVisible] = useState(false);
   const [selectedSort, setSelectedSort] = useState('newest');
+  const [onEndReachedCalledDuringMomentum, setOnEndReachedCalledDuringMomentum] = useState(true);
 
   // Helper function to format component values (same as other screens)
   const formatComponentValue = (customValue, catalogItem, partOfKit) => {
@@ -62,9 +63,10 @@ export default function GalleryScreen({ navigation }) {
 
   // Handle infinite scroll (load more)
   const handleLoadMore = () => {
-    if (!loadingMore && galleryPagination.hasNextPage) {
-      fetchGalleryBuilds(selectedSort, false, true);
-    }
+    if (loadingMore || !galleryPagination.hasNextPage) return;
+    if (onEndReachedCalledDuringMomentum) return;
+    setOnEndReachedCalledDuringMomentum(true);
+    fetchGalleryBuilds(selectedSort, false, true);
   };
 
   // Handle sort change
@@ -368,6 +370,12 @@ export default function GalleryScreen({ navigation }) {
               }
               onEndReached={handleLoadMore}
               onEndReachedThreshold={0.1}
+              onScrollBeginDrag={() => setOnEndReachedCalledDuringMomentum(false)}
+              onMomentumScrollBegin={() => setOnEndReachedCalledDuringMomentum(false)}
+              maintainVisibleContentPosition={{
+                minIndexForVisible: 0,
+                autoscrollToTopThreshold: 1,
+              }}
               ListFooterComponent={() => 
                 loadingMore ? (
                   <View style={styles.loadingMore}>
