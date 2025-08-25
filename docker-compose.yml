@@ -25,6 +25,8 @@ services:
       - '3000:3000'
     env_file:
       - ./backend/.env
+    volumes:
+      - ./backend/credentials:/app/credentials:ro
 
 volumes:
   postgres_data: 
