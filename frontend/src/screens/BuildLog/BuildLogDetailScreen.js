@@ -9,10 +9,27 @@ import { colors, typography, spacing, borderRadius, shadows } from '../../consta
 import CustomModal from '../../components/Shared/CustomModal';
 import VoteButton from '../../components/Shared/VoteButton';
 import UserChip from '../../components/Shared/UserChip';
+import FullScreenComments from '../../components/Comments/FullScreenComments';
 import { getUserBadges } from '../../utils/userBadges';
 
 export default function BuildLogDetailScreen({ route, navigation }) {
-  const { buildLogs, galleryBuilds, loading, deleteBuildLog, toggleVote, reportBuild, reportUser } = useBuildLogs();
+  const { 
+    buildLogs, 
+    galleryBuilds, 
+    loading, 
+    deleteBuildLog, 
+    toggleVote, 
+    reportBuild, 
+    reportUser,
+    comments,
+    commentsLoading,
+    fetchComments,
+    addComment,
+    deleteComment,
+    reportComment,
+    reportCommentUser,
+    refreshComments,
+  } = useBuildLogs();
   const { showToast } = useToast();
   const { user } = useAuth();
   const { buildId } = route.params;
@@ -28,6 +45,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   const [showUserReportConfirm, setShowUserReportConfirm] = useState(false);
   const [showImageViewer, setShowImageViewer] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [showFullScreenComments, setShowFullScreenComments] = useState(false);
   
   // Loading states
   const [deletingBuild, setDeletingBuild] = useState(false);
@@ -661,6 +679,34 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           </LinearGradient>
         )}
 
+        {/* Comments Section */}
+        <LinearGradient
+          colors={[colors.surface, colors.surfaceSecondary]}
+          style={styles.commentsSection}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <View style={styles.commentsHeader}>
+            <Text style={styles.sectionTitle}>Comments</Text>
+            <View style={styles.commentCount}>
+              <Text style={styles.commentCountText}>
+                {build?.commentCount || 0}
+              </Text>
+            </View>
+          </View>
+          
+          <TouchableOpacity
+            style={styles.openCommentsButton}
+            onPress={() => setShowFullScreenComments(true)}
+            activeOpacity={0.8}
+            testID="open-comments-button"
+          >
+            <Ionicons name="chatbubble-outline" size={18} color={colors.primary} />
+            <Text style={styles.openCommentsText}>Join the discussion</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </LinearGradient>
+
         {/* Action Buttons - Only show for user's own builds */}
         {isOwnBuild && (
           <View style={styles.actionSection}>
@@ -912,6 +958,23 @@ export default function BuildLogDetailScreen({ route, navigation }) {
           </View>
         </View>
       </Modal>
+
+      {/* Full Screen Comments Modal */}
+      <FullScreenComments
+        visible={showFullScreenComments}
+        onClose={() => setShowFullScreenComments(false)}
+        buildName={build?.name}
+        buildId={buildId}
+        comments={comments[buildId] || []}
+        commentCount={build?.commentCount || 0}
+        loading={commentsLoading}
+        onLoadComments={fetchComments}
+        onCreateComment={addComment}
+        onDeleteComment={(commentId) => deleteComment(buildId, commentId)}
+        onReportComment={(commentId) => reportComment(buildId, commentId)}
+        onReportUser={reportCommentUser}
+        onRefresh={refreshComments}
+      />
     </LinearGradient>
   );
 }
@@ -1564,5 +1627,53 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontFamily: 'monospace',
     fontWeight: '600',
+  },
+  // Comments section styles
+  commentsSection: {
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.lg,
+    paddingBottom: spacing.md,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  commentsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  commentCount: {
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginTop: spacing.xs,
+  },
+  commentCountText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: 'monospace',
+    fontWeight: '600',
+  },
+  openCommentsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceTertiary,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    justifyContent: 'space-between',
+  },
+  openCommentsText: {
+    ...typography.body,
+    color: colors.primary,
+    fontWeight: '600',
+    flex: 1,
+    marginLeft: spacing.sm,
   },
 });

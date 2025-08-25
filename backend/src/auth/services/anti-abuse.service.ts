@@ -5,6 +5,7 @@ interface RateLimitInfo {
   count: number;
   resetTime: number;
   blocked: boolean;
+  metadata?: any;
 }
 
 @Injectable()
@@ -17,8 +18,6 @@ export class AntiAbuseService {
   private readonly cleanupInterval = setInterval(() => {
     this.cleanup();
   }, 5 * 60 * 1000);
-
-
 
   /**
    * Check if an IP has created too many successful accounts
@@ -185,6 +184,127 @@ export class AntiAbuseService {
     this.logger.log(`User ${userId} uploaded ${imageCount} images from ${ip}`);
   }
 
+  /**
+   * NEW: Email verification - IP-only rate limiting
+   * More than 5 attempts per minute from any IP → 12 hour ban
+   */
+  checkEmailVerification(req: Request): boolean {
+    const ip = this.getClientIP(req);
+    const ipKey = `email_verify:ip:${ip}`;
+    
+    return this.checkRateLimit(ipKey, {
+      maxAttempts: 5,
+      windowMs: 60 * 1000, // 1 minute
+      blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+    });
+  }
+
+  /**
+   * Record email verification attempt
+   */
+  recordEmailVerification(req: Request, email: string): void {
+    const ip = this.getClientIP(req);
+    this.logger.log(`Email verification attempt for ${email} from ${ip}`);
+  }
+
+  /**
+   * NEW: Comment creation - Dual IP+User rate limiting
+   * More than 10/minute OR 100/2hours OR 500/day → 12 hour ban
+   */
+  checkCommentCreation(userId: number, req: Request): boolean {
+    const ip = this.getClientIP(req);
+    
+    // Check all limits for both user and IP
+    const checks = [
+      // User limits
+      this.checkRateLimit(`comment_user_1min:${userId}`, {
+        maxAttempts: 10,
+        windowMs: 60 * 1000, // 1 minute
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+      this.checkRateLimit(`comment_user_2hr:${userId}`, {
+        maxAttempts: 100,
+        windowMs: 2 * 60 * 60 * 1000, // 2 hours
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+      this.checkRateLimit(`comment_user_1day:${userId}`, {
+        maxAttempts: 500,
+        windowMs: 24 * 60 * 60 * 1000, // 1 day
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+      // IP limits  
+      this.checkRateLimit(`comment_ip_1min:${ip}`, {
+        maxAttempts: 10,
+        windowMs: 60 * 1000, // 1 minute
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+      this.checkRateLimit(`comment_ip_2hr:${ip}`, {
+        maxAttempts: 100,
+        windowMs: 2 * 60 * 60 * 1000, // 2 hours
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+      this.checkRateLimit(`comment_ip_1day:${ip}`, {
+        maxAttempts: 500,
+        windowMs: 24 * 60 * 60 * 1000, // 1 day
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+    ];
+    
+    return checks.every(check => check);
+  }
+
+  /**
+   * Record comment creation
+   */
+  recordCommentCreation(userId: number, req: Request, content: string): void {
+    const ip = this.getClientIP(req);
+    this.logger.log(`User ${userId} created comment from ${ip} (length: ${content.length})`);
+  }
+
+  /**
+   * NEW: Reporting - Dual IP+User aggregate rate limiting  
+   * More than 15/minute OR 100/hour → 12 hour ban
+   */
+  checkReporting(userId: number, req: Request): boolean {
+    const ip = this.getClientIP(req);
+    
+    // Check all limits for both user and IP
+    const checks = [
+      // User limits
+      this.checkRateLimit(`report_user_1min:${userId}`, {
+        maxAttempts: 15,
+        windowMs: 60 * 1000, // 1 minute
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+      this.checkRateLimit(`report_user_1hr:${userId}`, {
+        maxAttempts: 100,
+        windowMs: 60 * 60 * 1000, // 1 hour
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+      // IP limits
+      this.checkRateLimit(`report_ip_1min:${ip}`, {
+        maxAttempts: 15,
+        windowMs: 60 * 1000, // 1 minute
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+      this.checkRateLimit(`report_ip_1hr:${ip}`, {
+        maxAttempts: 100,
+        windowMs: 60 * 60 * 1000, // 1 hour
+        blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
+      }),
+    ];
+    
+    return checks.every(check => check);
+  }
+
+  /**
+   * Record report action (aggregate - doesn't distinguish between comment/user reports)
+   */
+  recordReport(userId: number, req: Request, targetType: 'comment' | 'user', targetId: number): void {
+    const ip = this.getClientIP(req);
+    this.logger.log(`User ${userId} reported ${targetType} ${targetId} from ${ip}`);
+  }
+
   private checkRateLimit(key: string, options: {
     maxAttempts: number;
     windowMs: number;
@@ -236,8 +356,8 @@ export class AntiAbuseService {
     return (
       req.headers['x-forwarded-for'] as string ||
       req.headers['x-real-ip'] as string ||
-      req.connection.remoteAddress ||
-      req.socket.remoteAddress ||
+      req.connection?.remoteAddress ||
+      req.socket?.remoteAddress ||
       req.ip ||
       'unknown'
     );

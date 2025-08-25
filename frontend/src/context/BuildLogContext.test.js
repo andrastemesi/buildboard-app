@@ -29,6 +29,15 @@ jest.mock('./AuthContext', () => ({
   registerProfileUpdateCallback: jest.fn(() => jest.fn()), // Return cleanup function
 }));
 
+jest.mock('../api/comments', () => ({
+  commentsAPI: {
+    getComments: jest.fn(),
+    createComment: jest.fn(),
+    deleteComment: jest.fn(),
+    reportComment: jest.fn(),
+  },
+}));
+
 // Test component to access context
 const TestComponent = ({ onContextReady }) => {
   const context = useBuildLogs();
@@ -704,6 +713,644 @@ describe('BuildLogContext - reportUser functionality', () => {
     });
 
     expect(mockReportAPI.reportUser).toHaveBeenCalledWith(2);
+  });
+});
+
+describe('BuildLogContext Comment Functions', () => {
+  let mockCommentsAPI;
+  let contextMethods;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCommentsAPI = require('../api/comments').commentsAPI;
+    contextMethods = null;
+  });
+
+
+  const mockComments = [
+    {
+      id: 1,
+      content: 'Great build!',
+      createdAt: new Date('2023-01-01T12:00:00Z'),
+      user: { id: 1, username: 'testuser' },
+    },
+    {
+      id: 2,
+      content: 'Nice keycaps!',
+      createdAt: new Date('2023-01-01T13:00:00Z'),
+      user: { id: 2, username: 'testuser2' },
+    },
+  ];
+
+  describe('fetchComments', () => {
+    it('should fetch comments successfully and update state', async () => {
+      const mockResponse = {
+        comments: mockComments,
+        total: 2,
+      };
+      mockCommentsAPI.getComments.mockResolvedValue(mockResponse);
+
+      let contextState;
+      const TestFetchCommentsComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestFetchCommentsComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.fetchComments(1);
+        expect(result).toEqual(mockResponse);
+      });
+
+      expect(mockCommentsAPI.getComments).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle fetchComments error and return empty data', async () => {
+      mockCommentsAPI.getComments.mockRejectedValue(new Error('Network error'));
+
+      let contextState;
+      const TestFetchErrorComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestFetchErrorComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.fetchComments(1);
+        expect(result).toEqual({ comments: [], total: 0 });
+      });
+
+      expect(mockCommentsAPI.getComments).toHaveBeenCalledWith(1);
+    });
+
+    it('should set loading state during fetch', async () => {
+      let resolvePromise;
+      const promise = new Promise((resolve) => {
+        resolvePromise = resolve;
+      });
+      mockCommentsAPI.getComments.mockReturnValue(promise);
+
+      let contextState;
+      const TestFetchLoadingComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestFetchLoadingComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      act(() => {
+        contextState.fetchComments(1);
+      });
+
+      // Should be loading
+      expect(contextState.commentsLoading).toBe(true);
+
+      // Resolve the promise
+      await act(async () => {
+        resolvePromise({ comments: mockComments });
+      });
+
+      // Should no longer be loading
+      expect(contextState.commentsLoading).toBe(false);
+    });
+  });
+
+  describe('addComment', () => {
+    it('should add comment successfully and update state', async () => {
+      const newComment = {
+        id: 3,
+        content: 'Test comment',
+        createdAt: new Date(),
+        user: { id: 1, username: 'testuser' },
+      };
+      mockCommentsAPI.createComment.mockResolvedValue(newComment);
+
+      let contextState;
+      const TestAddCommentComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        
+        React.useEffect(() => {
+          context.comments = { 1: mockComments };
+          context.buildLogs = [{ id: 1, commentCount: 2 }];
+          context.galleryBuilds = [{ id: 1, commentCount: 2 }];
+        }, []);
+
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestAddCommentComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.addComment(1, 'Test comment');
+        expect(result).toEqual(newComment);
+      });
+
+      expect(mockCommentsAPI.createComment).toHaveBeenCalledWith(1, 'Test comment');
+    });
+
+    it('should handle validation error (400)', async () => {
+      const error = {
+        response: {
+          status: 400,
+          data: { message: 'Comment cannot exceed 150 characters' },
+        },
+      };
+      mockCommentsAPI.createComment.mockRejectedValue(error);
+
+      let contextState;
+      const TestAddValidationErrorComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestAddValidationErrorComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await expect(act(async () => {
+        await contextState.addComment(1, 'Test comment');
+      })).rejects.toThrow();
+
+      expect(mockCommentsAPI.createComment).toHaveBeenCalledWith(1, 'Test comment');
+    });
+
+    it('should handle build not found error (404)', async () => {
+      const error = {
+        response: {
+          status: 404,
+        },
+      };
+      mockCommentsAPI.createComment.mockRejectedValue(error);
+
+      let contextState;
+      const TestAddNotFoundComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestAddNotFoundComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await expect(act(async () => {
+        await contextState.addComment(1, 'Test comment');
+      })).rejects.toThrow();
+
+      expect(mockCommentsAPI.createComment).toHaveBeenCalledWith(1, 'Test comment');
+    });
+
+    it('should handle generic add comment error', async () => {
+      mockCommentsAPI.createComment.mockRejectedValue(new Error('Network error'));
+
+      let contextState;
+      const TestAddGenericErrorComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestAddGenericErrorComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await expect(act(async () => {
+        await contextState.addComment(1, 'Test comment');
+      })).rejects.toThrow();
+
+      expect(mockCommentsAPI.createComment).toHaveBeenCalledWith(1, 'Test comment');
+    });
+  });
+
+  describe('deleteComment', () => {
+    it('should delete comment successfully and update state', async () => {
+      mockCommentsAPI.deleteComment.mockResolvedValue();
+
+      let contextState;
+      const TestDeleteCommentComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        
+        React.useEffect(() => {
+          context.comments = { 1: mockComments };
+          context.buildLogs = [{ id: 1, commentCount: 2 }];
+          context.galleryBuilds = [{ id: 1, commentCount: 2 }];
+        }, []);
+
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestDeleteCommentComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.deleteComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.deleteComment).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle delete comment not found error (404)', async () => {
+      const error = {
+        response: {
+          status: 404,
+        },
+      };
+      mockCommentsAPI.deleteComment.mockRejectedValue(error);
+
+      let contextState;
+      const TestDeleteNotFoundComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestDeleteNotFoundComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.deleteComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.deleteComment).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle delete comment forbidden error (403)', async () => {
+      const error = {
+        response: {
+          status: 403,
+        },
+      };
+      mockCommentsAPI.deleteComment.mockRejectedValue(error);
+
+      let contextState;
+      const TestDeleteForbiddenComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestDeleteForbiddenComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.deleteComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.deleteComment).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle generic delete comment error', async () => {
+      mockCommentsAPI.deleteComment.mockRejectedValue(new Error('Network error'));
+
+      let contextState;
+      const TestDeleteGenericErrorComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestDeleteGenericErrorComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.deleteComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.deleteComment).toHaveBeenCalledWith(1);
+    });
+  });
+
+  describe('reportComment', () => {
+    it('should report comment successfully and remove from state', async () => {
+      mockCommentsAPI.reportComment.mockResolvedValue();
+
+      let contextState;
+      const TestReportCommentComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        
+        React.useEffect(() => {
+          context.comments = { 1: mockComments };
+        }, []);
+
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestReportCommentComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.reportComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.reportComment).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle report comment already reported error', async () => {
+      const error = {
+        response: {
+          status: 400,
+          data: { message: 'Comment already reported' },
+        },
+      };
+      mockCommentsAPI.reportComment.mockRejectedValue(error);
+
+      let contextState;
+      const TestReportAlreadyReportedComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestReportAlreadyReportedComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.reportComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.reportComment).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle report own comment error', async () => {
+      const error = {
+        response: {
+          status: 400,
+          data: { message: 'Cannot report your own comment' },
+        },
+      };
+      mockCommentsAPI.reportComment.mockRejectedValue(error);
+
+      let contextState;
+      const TestReportOwnCommentComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestReportOwnCommentComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.reportComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.reportComment).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle report comment not found error', async () => {
+      const error = {
+        response: {
+          status: 404,
+        },
+      };
+      mockCommentsAPI.reportComment.mockRejectedValue(error);
+
+      let contextState;
+      const TestReportNotFoundComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestReportNotFoundComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.reportComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.reportComment).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle generic report comment error', async () => {
+      mockCommentsAPI.reportComment.mockRejectedValue(new Error('Network error'));
+
+      let contextState;
+      const TestReportGenericErrorComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestReportGenericErrorComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.reportComment(1, 1);
+      });
+
+      expect(mockCommentsAPI.reportComment).toHaveBeenCalledWith(1);
+    });
+  });
+
+  describe('refreshComments', () => {
+    it('should refresh comments by calling fetchComments with page 1', async () => {
+      const mockResponse = {
+        comments: mockComments,
+        total: 2,
+      };
+      mockCommentsAPI.getComments.mockResolvedValue(mockResponse);
+
+      let contextState;
+      const TestRefreshCommentsComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestRefreshCommentsComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.refreshComments(1);
+        expect(result).toEqual(mockResponse);
+      });
+
+      expect(mockCommentsAPI.getComments).toHaveBeenCalledWith(1);
+    });
+  });
+
+  describe('comment state management', () => {
+    it('should include comment functions in context value', () => {
+      let contextValue;
+      
+      const TestContextValueComponent = () => {
+        const context = useBuildLogs();
+        contextValue = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestContextValueComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      expect(contextValue).toHaveProperty('comments');
+      expect(contextValue).toHaveProperty('commentsLoading');
+      expect(contextValue).toHaveProperty('fetchComments');
+      expect(contextValue).toHaveProperty('addComment');
+      expect(contextValue).toHaveProperty('deleteComment');
+      expect(contextValue).toHaveProperty('reportComment');
+      expect(contextValue).toHaveProperty('refreshComments');
+
+      expect(typeof contextValue.fetchComments).toBe('function');
+      expect(typeof contextValue.addComment).toBe('function');
+      expect(typeof contextValue.deleteComment).toBe('function');
+      expect(typeof contextValue.reportComment).toBe('function');
+      expect(typeof contextValue.refreshComments).toBe('function');
+    });
+
+    it('should store comments by buildId in state', async () => {
+      const mockResponse = {
+        comments: mockComments,
+        total: 2,
+      };
+      mockCommentsAPI.getComments.mockResolvedValue(mockResponse);
+
+      let contextState;
+      const TestCommentStorageComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestCommentStorageComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.fetchComments(1);
+      });
+
+      expect(contextState.comments[1]).toEqual(mockComments);
+    });
+
+    it('should handle empty or undefined comments gracefully', async () => {
+      mockCommentsAPI.getComments.mockResolvedValue({ comments: undefined });
+
+      let contextState;
+      const TestUndefinedCommentsComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestUndefinedCommentsComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.fetchComments(1);
+      });
+
+      expect(contextState.comments[1]).toEqual([]);
+    });
   });
 });
 

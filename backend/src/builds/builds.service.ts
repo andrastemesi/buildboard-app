@@ -157,8 +157,8 @@ export class BuildsService {
     });
   }
 
-  findAll(userId: number) {
-    return this.prisma.build.findMany({
+  async findAll(userId: number) {
+    const builds = await this.prisma.build.findMany({
       where: { userId },
       include: {
         case: {
@@ -205,10 +205,12 @@ export class BuildsService {
         },
       },
     });
+
+    return builds;
   }
 
-  findOne(id: number, userId: number) {
-    return this.prisma.build.findFirst({
+  async findOne(id: number, userId: number) {
+    const build = await this.prisma.build.findFirst({
       where: { id, userId },
       include: {
         case: true,
@@ -235,6 +237,12 @@ export class BuildsService {
         } : false,
       },
     });
+
+    if (!build) {
+      return null;
+    }
+
+    return build;
   }
 
   async update(id: number, userId: number, updateBuildDto: UpdateBuildDto) {
@@ -536,6 +544,7 @@ export class BuildsService {
           _count: undefined,
         },
         voteCount: build.voteCount,
+        commentCount: build.commentCount,
         isVotedByUser: userId ? (build.votes && build.votes.length > 0) : false,
         isReportedByUser: userId ? (build.reports && build.reports.length > 0) : false,
         votes: undefined,

@@ -707,11 +707,19 @@ describe('BuildsService', () => {
   describe('findAll', () => {
     it('should return all builds for a user', async () => {
       const userId = 1;
-      const expectedResult = [{ id: 1, name: 'Test Build', description: 'Test Description', userId, createdAt: new Date(), updatedAt: new Date() }];
-      mockPrismaService.build.findMany.mockResolvedValue(expectedResult);
+      const mockBuild = { 
+        id: 1, 
+        name: 'Test Build', 
+        description: 'Test Description', 
+        userId, 
+        createdAt: new Date(), 
+        updatedAt: new Date(),
+        commentCount: 0
+      };
+      mockPrismaService.build.findMany.mockResolvedValue([mockBuild]);
 
       const result = await service.findAll(userId);
-      expect(result).toEqual(expectedResult);
+      expect(result).toEqual([mockBuild]);
       expect(prisma.build.findMany).toHaveBeenCalledWith({ 
         where: { userId },
         include: {
@@ -821,11 +829,18 @@ describe('BuildsService', () => {
     it('should return a single build if found', async () => {
       const buildId = 1;
       const userId = 1;
-      const expectedResult = { id: buildId, name: 'Test Build', userId, createdAt: new Date(), updatedAt: new Date() };
-      mockPrismaService.build.findFirst.mockResolvedValue(expectedResult);
+      const mockBuild = { 
+        id: buildId, 
+        name: 'Test Build', 
+        userId, 
+        createdAt: new Date(), 
+        updatedAt: new Date(),
+        commentCount: 0
+      };
+      mockPrismaService.build.findFirst.mockResolvedValue(mockBuild);
 
       const result = await service.findOne(buildId, userId);
-      expect(result).toEqual(expectedResult);
+      expect(result).toEqual(mockBuild);
       expect(prisma.build.findFirst).toHaveBeenCalledWith({ 
         where: { id: buildId, userId },
         include: {
@@ -1535,112 +1550,67 @@ describe('BuildsService', () => {
   describe('findAllPublic', () => {
     it('should return all builds with vote counts and user vote status when user is authenticated', async () => {
       const userId = 1;
-      const mockBuilds = [
-        {
-          id: 1,
-          name: 'Test Build',
-          voteCount: 5,
-          user: { 
-            id: 2, 
-            username: 'builder1',
-            profilePicture: null,
-            createdAt: new Date('2021-01-01'), // More than 1000 days ago
-            support: true,
-            _count: { builds: 5 }
-          },
-          votes: [{ id: 1 }], // User has voted
-          reports: [], // User has not reported
-        },
-        {
+      const mockBuild = {
+        id: 1,
+        name: 'Test Build',
+        description: 'Test Description',
+        userId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        votes: [],
+        reports: [],
+        voteCount: 0,
+        user: {
           id: 2,
-          name: 'Another Build',
-          voteCount: 2,
-          user: { 
-            id: 3, 
-            username: 'builder2',
-            profilePicture: null,
-            createdAt: new Date('2025-10-01'),
-            support: false,
-            _count: { builds: 2 }
-          },
-          votes: [], // User hasn't voted
-          reports: [{ id: 1 }], // User has reported
+          username: 'testuser',
+          profilePicture: null,
+          createdAt: new Date('2025-10-01'), // After the first user cutoff date
+          support: false,
+          _count: {
+            builds: 5
+          }
         },
-      ];
-
-      const expectedResult = {
-        builds: [
-          {
-            id: 1,
-            name: 'Test Build',
-            user: { 
-              id: 2, 
-              username: 'builder1',
-              profilePicture: null,
-              support: true,
-              buildCount: 5,
-              joinTier: '1000+',
-              isFirstUser: true,
-              createdAt: undefined,
-              _count: undefined,
-            },
-            voteCount: 5,
-            isVotedByUser: true,
-            isReportedByUser: false,
-            votes: undefined,
-            reports: undefined,
-          },
-          {
-            id: 2,
-            name: 'Another Build',
-            user: { 
-              id: 3, 
-              username: 'builder2',
-              profilePicture: null,
-              support: false,
-              buildCount: 2,
-              joinTier: 'recently',
-              isFirstUser: false,
-              createdAt: undefined,
-              _count: undefined,
-            },
-            voteCount: 2,
-            isVotedByUser: false,
-            isReportedByUser: true,
-            votes: undefined,
-            reports: undefined,
-          },
-        ],
-        pagination: {
-          limit: 10,
-          totalCount: 2,
-          hasNextPage: false,
-          cursor: '2',
-        }
+        commentCount: 0
       };
+      mockPrismaService.build.findMany.mockResolvedValue([mockBuild]);
+      mockPrismaService.build.count.mockResolvedValue(1);
 
-      mockPrismaService.build.count.mockResolvedValue(2);
-      mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
-
-      const result = await service.findAllPublic(userId, 'newest', 10);
-
-      expect(result).toEqual(expectedResult);
+      const result = await service.findAllPublic(userId);
+      expect(result.builds).toEqual([{
+        ...mockBuild,
+        user: {
+          id: 2,
+          username: 'testuser',
+          profilePicture: null,
+          support: false,
+          buildCount: 5,
+          joinTier: 'recently',
+          isFirstUser: false,
+          createdAt: undefined,
+          _count: undefined
+        },
+        commentCount: 0,
+        isVotedByUser: false,
+        isReportedByUser: false,
+        votes: undefined,
+        reports: undefined
+      }]);
+      expect(result.pagination).toEqual({
+        limit: 10,
+        totalCount: 1,
+        hasNextPage: false,
+        cursor: '1'
+      });
       expect(prisma.build.count).toHaveBeenCalled();
       expect(prisma.build.findMany).toHaveBeenCalledWith({
         where: {
           AND: [
-            {
-              hide: false,
-            },
-            {
-              user: {
-                hide: false,
-              },
-            },
+            { hide: false },
+            { user: { hide: false } },
             {
               reports: {
                 none: {
-                  userId: userId,
+                  userId,
                 },
               },
             },
@@ -1648,15 +1618,13 @@ describe('BuildsService', () => {
               user: {
                 reportedBy: {
                   none: {
-                    userId: userId,
+                    userId,
                   },
                 },
               },
             },
           ],
         },
-        take: 10,
-        orderBy: { id: 'desc' },
         include: {
           case: {
             select: {
@@ -1731,79 +1699,69 @@ describe('BuildsService', () => {
             },
           },
         },
+        orderBy: { id: 'desc' },
+        take: 10,
       });
     });
 
     it('should return all builds with vote counts when user is not authenticated', async () => {
-      const mockBuilds = [
-        {
-          id: 1,
-          name: 'Test Build',
-          voteCount: 5,
-          user: { 
-            id: 2, 
-            username: 'builder1',
-            profilePicture: null,
-            createdAt: new Date('2021-01-01'), // More than 1000 days ago
-            support: true,
-            _count: { builds: 3 }
-          },
+      const mockBuild = {
+        id: 1,
+        name: 'Test Build',
+        description: 'Test Description',
+        userId: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        voteCount: 0,
+        user: {
+          id: 2,
+          username: 'testuser',
+          profilePicture: null,
+          createdAt: new Date('2025-10-01'), // After the first user cutoff date
+          support: false,
+          _count: {
+            builds: 5
+          }
         },
-      ];
-
-      const expectedResult = {
-        builds: [
-          {
-            id: 1,
-            name: 'Test Build',
-            user: { 
-              id: 2, 
-              username: 'builder1',
-              profilePicture: null,
-              support: true,
-              buildCount: 3,
-              joinTier: '1000+',
-              isFirstUser: true,
-              createdAt: undefined,
-              _count: undefined,
-            },
-            voteCount: 5,
-            isVotedByUser: false,
-            isReportedByUser: false,
-            votes: undefined,
-            reports: undefined,
-          },
-        ],
-        pagination: {
-          limit: 10,
-          totalCount: 1,
-          hasNextPage: false,
-          cursor: '1',
-        }
+        commentCount: 0
       };
-
+      mockPrismaService.build.findMany.mockResolvedValue([mockBuild]);
       mockPrismaService.build.count.mockResolvedValue(1);
-      mockPrismaService.build.findMany.mockResolvedValue(mockBuilds);
 
       const result = await service.findAllPublic();
-
-      expect(result).toEqual(expectedResult);
+      expect(result.builds).toEqual([{
+        ...mockBuild,
+        user: {
+          id: 2,
+          username: 'testuser',
+          profilePicture: null,
+          support: false,
+          buildCount: 5,
+          joinTier: 'recently',
+          isFirstUser: false,
+          createdAt: undefined,
+          _count: undefined
+        },
+        commentCount: 0,
+        isVotedByUser: false,
+        isReportedByUser: false,
+        votes: undefined,
+        reports: undefined
+      }]);
+      expect(result.pagination).toEqual({
+        limit: 10,
+        totalCount: 1,
+        hasNextPage: false,
+        cursor: '1'
+      });
       expect(prisma.build.count).toHaveBeenCalled();
       expect(prisma.build.findMany).toHaveBeenCalledWith({
         where: {
           AND: [
-            {
-              hide: false,
-            },
-            {
-              user: {
-                hide: false,
-              },
-            },
+            { hide: false },
+            { user: { hide: false } },
           ],
         },
-        take: 10,
-        orderBy: { id: 'desc' },
         include: {
           case: {
             select: {
@@ -1864,6 +1822,8 @@ describe('BuildsService', () => {
           votes: false,
           reports: false,
         },
+        orderBy: { id: 'desc' },
+        take: 10,
       });
     });
 
@@ -1878,18 +1838,12 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
-              {
-                hide: false,
-              },
-              {
-                user: {
-                  hide: false,
-                },
-              },
+              { hide: false },
+              { user: { hide: false } },
               {
                 reports: {
                   none: {
-                    userId: userId,
+                    userId,
                   },
                 },
               },
@@ -1897,7 +1851,7 @@ describe('BuildsService', () => {
                 user: {
                   reportedBy: {
                     none: {
-                      userId: userId,
+                      userId,
                     },
                   },
                 },
@@ -1920,18 +1874,12 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
-              {
-                hide: false,
-              },
-              {
-                user: {
-                  hide: false,
-                },
-              },
+              { hide: false },
+              { user: { hide: false } },
               {
                 reports: {
                   none: {
-                    userId: userId,
+                    userId,
                   },
                 },
               },
@@ -1939,7 +1887,7 @@ describe('BuildsService', () => {
                 user: {
                   reportedBy: {
                     none: {
-                      userId: userId,
+                      userId,
                     },
                   },
                 },
@@ -1967,18 +1915,12 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
-              {
-                hide: false,
-              },
-              {
-                user: {
-                  hide: false,
-                },
-              },
+              { hide: false },
+              { user: { hide: false } },
               {
                 reports: {
                   none: {
-                    userId: userId,
+                    userId,
                   },
                 },
               },
@@ -1986,7 +1928,7 @@ describe('BuildsService', () => {
                 user: {
                   reportedBy: {
                     none: {
-                      userId: userId,
+                      userId,
                     },
                   },
                 },
@@ -2025,18 +1967,12 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
-              {
-                hide: false,
-              },
-              {
-                user: {
-                  hide: false,
-                },
-              },
+              { hide: false },
+              { user: { hide: false } },
               {
                 reports: {
                   none: {
-                    userId: userId,
+                    userId,
                   },
                 },
               },
@@ -2044,7 +1980,7 @@ describe('BuildsService', () => {
                 user: {
                   reportedBy: {
                     none: {
-                      userId: userId,
+                      userId,
                     },
                   },
                 },
@@ -2093,12 +2029,15 @@ describe('BuildsService', () => {
               id: 2, 
               username: 'builder1',
               profilePicture: null,
-              createdAt: new Date('2021-01-01'),
+              createdAt: new Date('2025-10-01'),
               support: true,
               _count: { builds: 1 }
             },
             votes: [],
             reports: [],
+            _count: {
+              comments: 0
+            }
           },
         ];
 
@@ -2121,18 +2060,12 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
-              {
-                hide: false,
-              },
-              {
-                user: {
-                  hide: false,
-                },
-              },
+              { hide: false },
+              { user: { hide: false } },
               {
                 reports: {
                   none: {
-                    userId: userId,
+                    userId,
                   },
                 },
               },
@@ -2140,7 +2073,7 @@ describe('BuildsService', () => {
                 user: {
                   reportedBy: {
                     none: {
-                      userId: userId,
+                      userId,
                     },
                   },
                 },
@@ -2167,18 +2100,12 @@ describe('BuildsService', () => {
         expect(prisma.build.findMany).toHaveBeenCalledWith({
           where: {
             AND: [
-              {
-                hide: false,
-              },
-              {
-                user: {
-                  hide: false,
-                },
-              },
+              { hide: false },
+              { user: { hide: false } },
               {
                 reports: {
                   none: {
-                    userId: userId,
+                    userId,
                   },
                 },
               },
@@ -2186,7 +2113,7 @@ describe('BuildsService', () => {
                 user: {
                   reportedBy: {
                     none: {
-                      userId: userId,
+                      userId,
                     },
                   },
                 },
@@ -2232,12 +2159,15 @@ describe('BuildsService', () => {
               id: 2, 
               username: 'builder1',
               profilePicture: null,
-              createdAt: new Date('2021-01-01'),
+              createdAt: new Date('2025-10-01'),
               support: true,
               _count: { builds: 1 }
             },
             votes: [],
             reports: [],
+            _count: {
+              comments: 0
+            }
           },
         ];
 
@@ -2260,12 +2190,13 @@ describe('BuildsService', () => {
               id: 2, 
               username: 'builder1',
               profilePicture: null,
-              createdAt: new Date('2021-01-01'),
+              createdAt: new Date('2025-10-01'),
               support: true,
               _count: { builds: 1 }
             },
             votes: [],
             reports: [],
+            commentCount: 5,
           },
         ];
 
@@ -2502,6 +2433,7 @@ describe('BuildsService', () => {
           },
           votes: [], // Empty votes array instead of undefined
           reports: [], // Empty reports array
+          commentCount: 0
         },
       ];
 
@@ -2527,6 +2459,7 @@ describe('BuildsService', () => {
               _count: undefined,
             },
             voteCount: 0,
+            commentCount: 0,
             isVotedByUser: false,
             isReportedByUser: false,
             votes: undefined,

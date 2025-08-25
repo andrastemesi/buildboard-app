@@ -75,6 +75,15 @@ jest.mock('../../api/client', () => ({
   defaults: { headers: { common: {} } },
 }));
 
+// Mock Keyboard
+jest.mock('react-native/Libraries/Components/Keyboard/Keyboard', () => ({
+  addListener: jest.fn(() => ({
+    remove: jest.fn(),
+  })),
+  removeAllListeners: jest.fn(),
+  dismiss: jest.fn(),
+}));
+
 // Mock API functions
 jest.mock('../../api/auth', () => ({
   login: jest.fn(),
@@ -132,6 +141,14 @@ const renderWithContext = (ui, { buildLogs = sampleBuilds, navigationProps = {},
         fetchGalleryBuilds: jest.fn(),
         toggleVote: jest.fn(),
         reportBuild: jest.fn(),
+        reportUser: jest.fn(),
+        comments: {},
+        commentsLoading: false,
+        fetchComments: jest.fn(),
+        addComment: jest.fn(),
+        deleteComment: jest.fn(),
+        reportComment: jest.fn(),
+        refreshComments: jest.fn(),
         ...contextProps
       }}>
         {children}
@@ -154,8 +171,8 @@ describe('BuildLogDetailScreen – integration', () => {
   });
 
   it('renders build details', () => {
-    const { getByText } = renderWithContext((p) => <BuildLogDetailScreen {...p} />);
-    expect(getByText('Frost65 – Winter Edition')).toBeTruthy();
+    const { getByText, getAllByText } = renderWithContext((p) => <BuildLogDetailScreen {...p} />);
+    expect(getAllByText('Frost65 – Winter Edition')[0]).toBeTruthy();
     expect(getByText('Frost65')).toBeTruthy();
     expect(getByText('Gateron Ink Black V2')).toBeTruthy();
     expect(getByText('GMK Frost Witch')).toBeTruthy();
@@ -451,7 +468,7 @@ describe('BuildLogDetailScreen – integration', () => {
       isVotedByUser: false
     };
 
-    const { getByText, queryByTestId, getByTestId } = renderWithContext(
+    const { getByText, queryByTestId, getByTestId, getAllByText } = renderWithContext(
       (p) => <BuildLogDetailScreen {...p} />,
       { 
         buildLogs: [], // Empty user builds
@@ -461,7 +478,7 @@ describe('BuildLogDetailScreen – integration', () => {
     );
     
     // Should show build details
-    expect(getByText('Someone Elses Build')).toBeTruthy();
+    expect(getAllByText('Someone Elses Build')[0]).toBeTruthy();
     expect(getByText('Different Case')).toBeTruthy();
     
     // Should show vote button and owner info for gallery builds
@@ -475,10 +492,10 @@ describe('BuildLogDetailScreen – integration', () => {
   });
 
   it('displays own build with action buttons', () => {
-    const { getByText, getByTestId } = renderWithContext((p) => <BuildLogDetailScreen {...p} />);
+    const { getByText, getByTestId, getAllByText } = renderWithContext((p) => <BuildLogDetailScreen {...p} />);
     
     // Should show build details
-    expect(getByText('Frost65 – Winter Edition')).toBeTruthy();
+    expect(getAllByText('Frost65 – Winter Edition')[0]).toBeTruthy();
     
     // Should show action buttons for own build (using testIDs)
     expect(getByTestId('edit-build-button')).toBeTruthy();
@@ -841,7 +858,7 @@ describe('BuildLogDetailScreen – integration', () => {
     });
 
     it('renders component correctly for reportable builds', () => {
-      const { getByText } = renderWithContext(
+      const { getAllByText } = renderWithContext(
         (p) => <BuildLogDetailScreen {...p} />,
         {
           buildLogs: [],
@@ -851,13 +868,13 @@ describe('BuildLogDetailScreen – integration', () => {
       );
 
       // Verify the component renders the reportable build correctly
-      expect(getByText('Reportable Build')).toBeTruthy();
+      expect(getAllByText('Reportable Build')[0]).toBeTruthy();
     });
 
     it('shows report modal for reporting a build', () => {
       const mockReportBuild = jest.fn();
 
-      const { getByText } = renderWithContext(
+      const { getByText, getAllByText } = renderWithContext(
         (p) => <BuildLogDetailScreen {...p} />,
         {
           buildLogs: [],
@@ -870,7 +887,7 @@ describe('BuildLogDetailScreen – integration', () => {
       );
 
       // Verify the build renders correctly
-      expect(getByText('Reportable Build')).toBeTruthy();
+      expect(getAllByText('Reportable Build')[0]).toBeTruthy();
     });
 
     it('calls reportBuild when report is confirmed', async () => {
@@ -884,7 +901,7 @@ describe('BuildLogDetailScreen – integration', () => {
         return component;
       };
 
-      const { getByText } = renderWithContext(
+      const { getByText, getAllByText } = renderWithContext(
         (p) => <TestComponent {...p} />,
         {
           buildLogs: [],
@@ -897,7 +914,7 @@ describe('BuildLogDetailScreen – integration', () => {
       );
 
       // The test verifies that the component renders and context is properly connected
-      expect(getByText('Reportable Build')).toBeTruthy();
+      expect(getAllByText('Reportable Build')[0]).toBeTruthy();
       expect(mockReportBuild).toBeDefined();
     });
 
@@ -929,7 +946,7 @@ describe('BuildLogDetailScreen – integration', () => {
       const mockReportBuild = jest.fn();
       
       // Test that the BuildLogDetailScreen component renders properly with reporting functionality
-      const { getByText } = renderWithContext(
+      const { getAllByText } = renderWithContext(
         (p) => <BuildLogDetailScreen {...p} />,
         {
           buildLogs: [],
@@ -942,7 +959,7 @@ describe('BuildLogDetailScreen – integration', () => {
       );
 
       // Verify component renders and has the proper build
-      expect(getByText('Reportable Build')).toBeTruthy();
+      expect(getAllByText('Reportable Build')[0]).toBeTruthy();
       
       // reportBuild should not have been called during render
       expect(mockReportBuild).not.toHaveBeenCalled();

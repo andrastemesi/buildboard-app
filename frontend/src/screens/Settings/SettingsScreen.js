@@ -102,11 +102,11 @@ const SettingsScreen = () => {
   };
 
   const openTermsOfService = () => {
-    Linking.openURL('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
+    Linking.openURL('https://keebuilder.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
   };
 
   const openPrivacyPolicy = () => {
-    Linking.openURL('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
+    Linking.openURL('https://keebuilder.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
   };
 
 

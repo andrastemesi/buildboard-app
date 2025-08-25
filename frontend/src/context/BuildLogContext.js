@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 import { getMyBuilds, getGalleryBuilds, createBuild, updateBuild, deleteBuild as apiDeleteBuild } from '../api/builds';
 import { voteAPI } from '../api/vote';
 import { reportAPI } from '../api/report';
+import { commentsAPI } from '../api/comments';
 import { useToast } from './ToastContext';
 import { registerProfileUpdateCallback } from './AuthContext';
 
@@ -19,6 +20,11 @@ export function BuildLogProvider({ children }) {
     totalCount: 0,
     cursor: null
   });
+  
+  // Comment-related state
+  const [comments, setComments] = useState({}); // Keyed by buildId
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  
   const { showToast } = useToast();
 
   // Register for profile update notifications
@@ -250,6 +256,200 @@ export function BuildLogProvider({ children }) {
     }
   };
 
+  const fetchComments = async (buildId) => {
+    setCommentsLoading(true);
+    try {
+      const response = await commentsAPI.getComments(buildId);
+      setComments(prev => ({
+        ...prev,
+        [buildId]: response.comments || []
+      }));
+
+      // Update comment count in builds when fetching comments (e.g., during refresh)
+      if (response.total !== undefined) {
+        const updateCommentCount = (builds) => builds.map(build => 
+          build.id === buildId 
+            ? { ...build, commentCount: response.total }
+            : build
+        );
+        
+        setBuildLogs(updateCommentCount);
+        setGalleryBuilds(updateCommentCount);
+      }
+
+      return response;
+    } catch (error) {
+      showToast('Failed to load comments', 'error');
+      
+      // Return empty state but don't crash the UI
+      return { 
+        comments: [], 
+        total: 0
+      };
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const addComment = async (buildId, content) => {
+    try {
+      const newComment = await commentsAPI.createComment(buildId, content);
+      
+      // Add the new comment to the state
+      setComments(prev => ({
+        ...prev,
+        [buildId]: [newComment, ...(prev[buildId] || [])]
+      }));
+
+      // Update comment count in builds
+      const updateCommentCount = (builds) => builds.map(build => 
+        build.id === buildId 
+          ? { ...build, commentCount: (build.commentCount || 0) + 1 }
+          : build
+      );
+      
+      setBuildLogs(updateCommentCount);
+      setGalleryBuilds(updateCommentCount);
+
+      return newComment;
+    } catch (error) {
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to add comment';
+      showToast(errorMessage, 'error');
+      throw new Error(errorMessage);
+    }
+  };
+
+  const deleteComment = async (buildId, commentId) => {
+    try {
+      await commentsAPI.deleteComment(commentId);
+      
+      // Remove the comment from state
+      setComments(prev => ({
+        ...prev,
+        [buildId]: (prev[buildId] || []).filter(comment => comment.id !== commentId)
+      }));
+
+      // Update comment count in builds
+      const updateCommentCount = (builds) => builds.map(build => 
+        build.id === buildId 
+          ? { ...build, commentCount: Math.max((build.commentCount || 0) - 1, 0) }
+          : build
+      );
+      
+      setBuildLogs(updateCommentCount);
+      setGalleryBuilds(updateCommentCount);
+
+      showToast('Comment deleted', 'success');
+      return true;
+    } catch (error) {
+      if (error.response?.status === 404) {
+        showToast('Comment not found', 'error');
+      } else if (error.response?.status === 403) {
+        showToast('You can only delete your own comments', 'error');
+      } else {
+        showToast('Failed to delete comment', 'error');
+      }
+      return false;
+    }
+  };
+
+  const reportComment = async (buildId, commentId) => {
+    try {
+      await commentsAPI.reportComment(commentId);
+      
+      // Remove the reported comment from state (user won't see it again)
+      setComments(prev => ({
+        ...prev,
+        [buildId]: (prev[buildId] || []).filter(comment => comment.id !== commentId)
+      }));
+
+      // Update comment count in builds (decrease by 1)
+      const updateCommentCount = (builds) => builds.map(build => 
+        build.id === buildId 
+          ? { ...build, commentCount: Math.max((build.commentCount || 0) - 1, 0) }
+          : build
+      );
+      
+      setBuildLogs(updateCommentCount);
+      setGalleryBuilds(updateCommentCount);
+
+      showToast('Comment reported successfully', 'success');
+      return true;
+    } catch (error) {
+      if (error.response?.status === 400 && error.response?.data?.message?.includes('already reported')) {
+        showToast('You have already reported this comment', 'error');
+      } else if (error.response?.status === 400 && error.response?.data?.message?.includes('your own comment')) {
+        showToast('You cannot report your own comment', 'error');
+      } else if (error.response?.status === 404) {
+        showToast('Comment not found', 'error');
+      } else {
+        showToast('Failed to report comment', 'error');
+      }
+      return false;
+    }
+  };
+
+  const reportCommentUser = async (reportedUserId) => {
+    try {
+      await commentsAPI.reportUser(reportedUserId);
+      
+      // Track comment counts removed per build
+      const commentCountsRemoved = {};
+      
+      // Remove ALL comments from this user from all builds
+      setComments(prev => {
+        const updatedComments = {};
+        Object.keys(prev).forEach(buildId => {
+          const originalComments = prev[buildId] || [];
+          const filteredComments = originalComments.filter(comment => comment.user.id !== reportedUserId);
+          const removedCount = originalComments.length - filteredComments.length;
+          
+          updatedComments[buildId] = filteredComments;
+          
+          // Track how many comments were removed from this build
+          if (removedCount > 0) {
+            commentCountsRemoved[buildId] = removedCount;
+          }
+        });
+        return updatedComments;
+      });
+
+      // Update comment counts in builds based on removed comments
+      const updateCommentCounts = (builds) => builds.map(build => {
+        const removedCount = commentCountsRemoved[build.id] || 0;
+        if (removedCount > 0) {
+          return {
+            ...build,
+            commentCount: Math.max((build.commentCount || 0) - removedCount, 0)
+          };
+        }
+        return build;
+      });
+
+      // Remove ALL builds from this user from gallery and buildLogs, and update comment counts
+      setGalleryBuilds(prev => updateCommentCounts(prev.filter(build => build.userId !== reportedUserId)));
+      setBuildLogs(prev => updateCommentCounts(prev.filter(build => build.userId !== reportedUserId)));
+
+      showToast('User reported successfully', 'success');
+      return true;
+    } catch (error) {
+      if (error.response?.status === 400 && error.response?.data?.message?.includes('already reported')) {
+        showToast('You have already reported this user', 'error');
+      } else if (error.response?.status === 400 && error.response?.data?.message?.includes('yourself')) {
+        showToast('You cannot report yourself', 'error');
+      } else if (error.response?.status === 404) {
+        showToast('User not found', 'error');
+      } else {
+        showToast('Failed to report user', 'error');
+      }
+      return false;
+    }
+  };
+
+  const refreshComments = async (buildId) => {
+    return fetchComments(buildId);
+  };
+
   const updateUserProfile = (userId, updatedUserData) => {
     // Update username in gallery builds if they belong to the user
     setGalleryBuilds(prev => 
@@ -301,6 +501,15 @@ export function BuildLogProvider({ children }) {
         reportBuild,
         reportUser,
         updateUserProfile,
+        // Comment functions
+        comments,
+        commentsLoading,
+        fetchComments,
+        addComment,
+        deleteComment,
+        reportComment,
+        reportCommentUser,
+        refreshComments,
       }}
     >
       {children}

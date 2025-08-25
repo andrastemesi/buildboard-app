@@ -24,6 +24,12 @@ const mockAntiAbuseService = {
     logFailedLogin: () => {},
     checkImageUpload: () => true,
     recordImageUpload: () => {},
+    checkEmailVerification: () => true,
+    recordEmailVerification: () => {},
+    checkCommentCreation: () => true,
+    recordCommentCreation: () => {},
+    checkReporting: () => true,
+    recordReport: () => {},
   },
 };
 

@@ -14,6 +14,7 @@ import { SwitchesModule } from './switches/switches.module';
 import { KeycapsModule } from './keycaps/keycaps.module';
 import { VendorsModule } from './vendors/vendors.module';
 import { ImagesModule } from './images/images.module';
+import { CommentsModule } from './comments/comments.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
@@ -57,7 +58,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     SwitchesModule, 
     KeycapsModule,
     VendorsModule,
-    ImagesModule
+    ImagesModule,
+    CommentsModule
   ],
   controllers: [AppController],
   providers: [

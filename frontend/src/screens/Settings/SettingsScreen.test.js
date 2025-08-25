@@ -482,7 +482,7 @@ describe('SettingsScreen', () => {
       const termsText = getByText('Terms of Service');
       fireEvent.press(termsText);
 
-      expect(Linking.openURL).toHaveBeenCalledWith('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
+      expect(Linking.openURL).toHaveBeenCalledWith('https://keebuilder.notion.site/ebd/257397c1cfd980638fa4e0d2e0ad1342');
     });
 
     it('opens Privacy Policy URL when Privacy Policy link is pressed', () => {
@@ -491,7 +491,7 @@ describe('SettingsScreen', () => {
       const privacyText = getByText('Privacy Policy');
       fireEvent.press(privacyText);
 
-      expect(Linking.openURL).toHaveBeenCalledWith('https://fallacious-plantain-3ce.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
+      expect(Linking.openURL).toHaveBeenCalledWith('https://keebuilder.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
     });
 
     it('handles Terms of Service link press without errors', () => {

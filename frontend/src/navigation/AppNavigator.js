@@ -282,8 +282,8 @@ export default function AppNavigator() {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          paddingBottom: 8,
-          paddingTop: 8,
+          paddingBottom: 10,
+          paddingTop: 6,
           height: 70,
         },
         tabBarLabelStyle: {

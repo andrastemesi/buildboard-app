@@ -3,12 +3,19 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { AntiAbuseService } from './services/anti-abuse.service';
 
 // Mock AuthService
 const mockAuthService = {
   register: jest.fn(),
   login: jest.fn(),
   verifyEmailByEmail: jest.fn(),
+};
+
+// Mock AntiAbuseService
+const mockAntiAbuseService = {
+  checkEmailVerification: jest.fn().mockReturnValue(true),
+  recordEmailVerification: jest.fn(),
 };
 
 describe('AuthController', () => {
@@ -21,6 +28,10 @@ describe('AuthController', () => {
         {
           provide: AuthService,
           useValue: mockAuthService,
+        },
+        {
+          provide: AntiAbuseService,
+          useValue: mockAntiAbuseService,
         },
       ],
     }).compile();
@@ -77,7 +88,8 @@ describe('AuthController', () => {
       const email = 'test@example.com';
       mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
 
-      const result = await controller.verifyEmail(email);
+      const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+      const result = await controller.verifyEmail(email, mockRequest);
 
       expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
       expect(result).toContain('✅ Email verified successfully!');
@@ -88,7 +100,8 @@ describe('AuthController', () => {
       const email = 'test@example.com';
       mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email already verified' });
 
-      const result = await controller.verifyEmail(email);
+      const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+      const result = await controller.verifyEmail(email, mockRequest);
 
       expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
       expect(result).toContain('✅ Email verified successfully!');
@@ -99,7 +112,8 @@ describe('AuthController', () => {
       const decodedEmail = 'test@example.com';
       mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
 
-      const result = await controller.verifyEmail(encodedEmail);
+      const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+      const result = await controller.verifyEmail(encodedEmail, mockRequest);
 
       expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(decodedEmail);
       expect(result).toContain('✅ Email verified successfully!');
@@ -110,7 +124,8 @@ describe('AuthController', () => {
       const decodedEmail = 'user.name+tag@example.com';
       mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
 
-      const result = await controller.verifyEmail(encodedEmail);
+      const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+      const result = await controller.verifyEmail(encodedEmail, mockRequest);
 
       expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(decodedEmail);
       expect(result).toContain('✅ Email verified successfully!');
@@ -119,7 +134,8 @@ describe('AuthController', () => {
     it('should return error HTML for invalid email format', async () => {
       const invalidEmail = 'invalid-email';
 
-      const result = await controller.verifyEmail(invalidEmail);
+      const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+      const result = await controller.verifyEmail(invalidEmail, mockRequest);
 
       expect(mockAuthService.verifyEmailByEmail).not.toHaveBeenCalled();
       expect(result).toContain('❌ Invalid verification link');
@@ -130,7 +146,8 @@ describe('AuthController', () => {
       const email = 'test@example.com';
       mockAuthService.verifyEmailByEmail.mockRejectedValue(new Error('User not found'));
 
-      const result = await controller.verifyEmail(email);
+      const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+      const result = await controller.verifyEmail(email, mockRequest);
 
       expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
       expect(result).toContain('❌ Verification failed');
@@ -152,7 +169,8 @@ describe('AuthController', () => {
       for (const testCase of testCases) {
         mockAuthService.verifyEmailByEmail.mockClear();
         
-        const result = await controller.verifyEmail(testCase.email);
+        const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+        const result = await controller.verifyEmail(testCase.email, mockRequest);
         
         if (testCase.shouldPass) {
           expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(testCase.email);
