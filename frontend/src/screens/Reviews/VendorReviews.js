@@ -189,6 +189,7 @@ const VendorReviews = () => {
                   onPress={() => handleLinkPress(item.website)} 
                   activeOpacity={0.7}
                   style={styles.linkIcon}
+                  testID={`link-icon-${item.id}`}
                 >
                   <Ionicons name="link-outline" size={18} color={colors.primary} />
                 </TouchableOpacity>
@@ -281,6 +282,7 @@ const VendorReviews = () => {
             <TouchableOpacity
               onPress={() => handleSearch('')}
               style={styles.clearButton}
+              testID="clear-button"
             >
               <Ionicons name="close-circle" size={20} color={colors.textTertiary} />
             </TouchableOpacity>

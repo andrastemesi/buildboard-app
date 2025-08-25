@@ -35,6 +35,7 @@ jest.mock('../api/comments', () => ({
     createComment: jest.fn(),
     deleteComment: jest.fn(),
     reportComment: jest.fn(),
+    reportUser: jest.fn(),
   },
 }));
 
@@ -604,6 +605,66 @@ describe('BuildLogContext - reportUser functionality', () => {
     expect(mockReportAPI.reportUser).toHaveBeenCalledWith(999);
   });
 
+  it('should handle rate limit error (429)', async () => {
+    const mockError = {
+      response: {
+        status: 429,
+      }
+    };
+    mockReportAPI.reportUser.mockRejectedValue(mockError);
+
+    let contextState;
+    const TestRateLimitComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestRateLimitComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(2);
+      expect(result).toBe(false);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(2);
+  });
+
+  it('should handle network request errors', async () => {
+    const mockError = {
+      request: {}
+    };
+    mockReportAPI.reportUser.mockRejectedValue(mockError);
+
+    let contextState;
+    const TestRequestErrorComponent = () => {
+      const context = useBuildLogs();
+      contextState = context;
+      return null;
+    };
+
+    render(
+      <ToastProvider>
+        <BuildLogProvider>
+          <TestRequestErrorComponent />
+        </BuildLogProvider>
+      </ToastProvider>
+    );
+
+    await act(async () => {
+      const result = await contextState.reportUser(2);
+      expect(result).toBe(false);
+    });
+
+    expect(mockReportAPI.reportUser).toHaveBeenCalledWith(2);
+  });
+
   it('should handle network errors gracefully', async () => {
     const mockError = new Error('Network error');
     mockReportAPI.reportUser.mockRejectedValue(mockError);
@@ -754,6 +815,13 @@ describe('BuildLogContext Comment Functions', () => {
       const TestFetchCommentsComponent = () => {
         const context = useBuildLogs();
         contextState = context;
+        
+        // Initialize with builds that match the buildId
+        React.useEffect(() => {
+          context.buildLogs = [{ id: 1, commentCount: 0 }];
+          context.galleryBuilds = [{ id: 1, commentCount: 0 }];
+        }, [context]);
+
         return null;
       };
 
@@ -857,7 +925,7 @@ describe('BuildLogContext Comment Functions', () => {
           context.comments = { 1: mockComments };
           context.buildLogs = [{ id: 1, commentCount: 2 }];
           context.galleryBuilds = [{ id: 1, commentCount: 2 }];
-        }, []);
+        }, [context]);
 
         return null;
       };
@@ -877,6 +945,7 @@ describe('BuildLogContext Comment Functions', () => {
 
       expect(mockCommentsAPI.createComment).toHaveBeenCalledWith(1, 'Test comment');
     });
+
 
     it('should handle validation error (400)', async () => {
       const error = {
@@ -978,7 +1047,7 @@ describe('BuildLogContext Comment Functions', () => {
           context.comments = { 1: mockComments };
           context.buildLogs = [{ id: 1, commentCount: 2 }];
           context.galleryBuilds = [{ id: 1, commentCount: 2 }];
-        }, []);
+        }, [context]);
 
         return null;
       };
@@ -997,6 +1066,7 @@ describe('BuildLogContext Comment Functions', () => {
 
       expect(mockCommentsAPI.deleteComment).toHaveBeenCalledWith(1);
     });
+
 
     it('should handle delete comment not found error (404)', async () => {
       const error = {
@@ -1095,7 +1165,9 @@ describe('BuildLogContext Comment Functions', () => {
         
         React.useEffect(() => {
           context.comments = { 1: mockComments };
-        }, []);
+          context.buildLogs = [{ id: 1, commentCount: 2 }];
+          context.galleryBuilds = [{ id: 1, commentCount: 2 }];
+        }, [context]);
 
         return null;
       };
@@ -1114,6 +1186,7 @@ describe('BuildLogContext Comment Functions', () => {
 
       expect(mockCommentsAPI.reportComment).toHaveBeenCalledWith(1);
     });
+
 
     it('should handle report comment already reported error', async () => {
       const error = {
@@ -1327,6 +1400,7 @@ describe('BuildLogContext Comment Functions', () => {
       expect(contextState.comments[1]).toEqual(mockComments);
     });
 
+
     it('should handle empty or undefined comments gracefully', async () => {
       mockCommentsAPI.getComments.mockResolvedValue({ comments: undefined });
 
@@ -1350,6 +1424,202 @@ describe('BuildLogContext Comment Functions', () => {
       });
 
       expect(contextState.comments[1]).toEqual([]);
+    });
+  });
+
+  describe('reportCommentUser', () => {
+    let mockCommentsAPI;
+    
+    beforeEach(() => {
+      jest.clearAllMocks();
+      mockCommentsAPI = require('../api/comments').commentsAPI;
+    });
+
+    it('should report comment user and remove all their content', async () => {
+      mockCommentsAPI.reportUser.mockResolvedValue();
+
+      const userComments = [
+        { id: 1, content: 'Comment 1', user: { id: 2, username: 'baduser' } },
+        { id: 2, content: 'Comment 2', user: { id: 3, username: 'otheruser' } },
+        { id: 3, content: 'Comment 3', user: { id: 2, username: 'baduser' } }
+      ];
+
+      const userBuilds = [
+        { id: 1, userId: 2, commentCount: 2 },
+        { id: 2, userId: 3, commentCount: 1 }
+      ];
+
+      let contextState;
+      const TestReportCommentUserComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        
+        React.useEffect(() => {
+          context.comments = { 1: userComments };
+          context.galleryBuilds = userBuilds;
+          context.buildLogs = userBuilds;
+        }, []);
+
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestReportCommentUserComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.reportCommentUser(2);
+        expect(result).toBe(true);
+      });
+
+      expect(mockCommentsAPI.reportUser).toHaveBeenCalledWith(2);
+    });
+
+    it('should handle reportCommentUser already reported error', async () => {
+      const error = {
+        response: {
+          status: 400,
+          data: { message: 'You have already reported this user' }
+        }
+      };
+      mockCommentsAPI.reportUser.mockRejectedValue(error);
+
+      let contextState;
+      const TestReportCommentUserErrorComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestReportCommentUserErrorComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.reportCommentUser(2);
+        expect(result).toBe(false);
+      });
+
+      expect(mockCommentsAPI.reportUser).toHaveBeenCalledWith(2);
+    });
+
+    it('should handle reportCommentUser self-report error', async () => {
+      const error = {
+        response: {
+          status: 400,
+          data: { message: 'You cannot report yourself' }
+        }
+      };
+      mockCommentsAPI.reportUser.mockRejectedValue(error);
+
+      let contextState;
+      const TestSelfReportComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestSelfReportComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.reportCommentUser(1);
+        expect(result).toBe(false);
+      });
+
+      expect(mockCommentsAPI.reportUser).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle reportCommentUser not found error', async () => {
+      const error = {
+        response: {
+          status: 404
+        }
+      };
+      mockCommentsAPI.reportUser.mockRejectedValue(error);
+
+      let contextState;
+      const TestNotFoundComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestNotFoundComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.reportCommentUser(999);
+        expect(result).toBe(false);
+      });
+
+      expect(mockCommentsAPI.reportUser).toHaveBeenCalledWith(999);
+    });
+
+    it('should handle reportCommentUser generic error', async () => {
+      const error = new Error('Generic error');
+      mockCommentsAPI.reportUser.mockRejectedValue(error);
+
+      let contextState;
+      const TestGenericErrorComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestGenericErrorComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        const result = await contextState.reportCommentUser(2);
+        expect(result).toBe(false);
+      });
+
+      expect(mockCommentsAPI.reportUser).toHaveBeenCalledWith(2);
+    });
+
+    it('should include reportCommentUser in context value', () => {
+      let contextValue;
+      
+      const TestContextReportCommentUserComponent = () => {
+        const context = useBuildLogs();
+        contextValue = context;
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestContextReportCommentUserComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      expect(contextValue).toHaveProperty('reportCommentUser');
+      expect(typeof contextValue.reportCommentUser).toBe('function');
     });
   });
 });
@@ -1749,6 +2019,37 @@ describe('BuildLogContext - Full API Coverage', () => {
   describe('toggleVote', () => {
     const sampleBuild = { id: 1, name: 'Test Build', voteCount: 5, isVotedByUser: false };
 
+    it('should handle null voteCount in updateBuildVote function', async () => {
+      const buildWithNullVoteCount = { id: 1, name: 'Test Build', voteCount: null, isVotedByUser: false };
+      mockVoteAPI.toggleVote.mockResolvedValue({ voted: true });
+
+      let contextState;
+      const TestNullVoteComponent = () => {
+        const context = useBuildLogs();
+        contextState = context;
+        
+        React.useEffect(() => {
+          context.galleryBuilds = [buildWithNullVoteCount];
+        }, [context]);
+
+        return null;
+      };
+
+      render(
+        <ToastProvider>
+          <BuildLogProvider>
+            <TestNullVoteComponent />
+          </BuildLogProvider>
+        </ToastProvider>
+      );
+
+      await act(async () => {
+        await contextState.toggleVote(1);
+      });
+
+      expect(mockVoteAPI.toggleVote).toHaveBeenCalledWith(1);
+    });
+
     it('should toggle vote successfully with optimistic updates', async () => {
       mockVoteAPI.toggleVote.mockResolvedValue({ voted: true });
 
@@ -1904,10 +2205,17 @@ describe('BuildLogContext - Full API Coverage', () => {
   });
 
   describe('updateUserProfile', () => {
-    it('should update user profile in gallery builds', async () => {
-      const buildWithUser = {
+    it('should update user profile in gallery builds and buildLogs', async () => {
+      const galleryBuildWithUser = {
         id: 1,
-      name: 'Test Build', 
+        name: 'Gallery Build', 
+        user: { id: 123, username: 'olduser', profilePicture: null },
+        userId: 123
+      };
+
+      const buildLogWithUser = {
+        id: 2,
+        name: 'Build Log', 
         user: { id: 123, username: 'olduser', profilePicture: null },
         userId: 123
       };
@@ -1918,9 +2226,9 @@ describe('BuildLogContext - Full API Coverage', () => {
         contextState = context;
         
         React.useEffect(() => {
-          context.galleryBuilds = [buildWithUser];
-          context.buildLogs = [buildWithUser];
-        }, []);
+          context.galleryBuilds = [galleryBuildWithUser];
+          context.buildLogs = [buildLogWithUser];
+        }, [context]);
 
         return null;
       };
@@ -2011,5 +2319,6 @@ describe('BuildLogContext - Full API Coverage', () => {
 
       expect(contextState).toBeTruthy();
     });
+
   });
 });
