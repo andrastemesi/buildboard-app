@@ -220,11 +220,13 @@ describe('AuthService', () => {
           id: 1,
           email: 'testuser@gmail.com',
           emailVerified: false,
+          createdAt: new Date('2023-08-25T10:30:00.000Z'),
         };
         (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
         (prismaService.user.update as any).mockResolvedValue({ ...mockUser, emailVerified: true } as any);
 
-        await service.verifyEmailByEmail('Test.User+alias@Gmail.com');
+        const expectedTimestamp = Math.floor(mockUser.createdAt.getTime() / 1000).toString().slice(-4);
+        await service.verifyEmailByEmail('Test.User+alias@Gmail.com', expectedTimestamp);
 
         expect(emailNormalizer.normalizeForStorage).toHaveBeenCalledWith('Test.User+alias@Gmail.com');
         expect(prismaService.user.findUnique).toHaveBeenCalledWith({ where: { email: 'testuser@gmail.com' } });
@@ -240,11 +242,13 @@ describe('AuthService', () => {
           id: 1,
           email: 'test.user+alias@yahoo.com',
           emailVerified: false,
+          createdAt: new Date('2023-08-25T10:30:00.000Z'),
         };
         (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
         (prismaService.user.update as any).mockResolvedValue({ ...mockUser, emailVerified: true } as any);
 
-        await service.verifyEmailByEmail('test.user+alias@yahoo.com');
+        const expectedTimestamp = Math.floor(mockUser.createdAt.getTime() / 1000).toString().slice(-4);
+        await service.verifyEmailByEmail('test.user+alias@yahoo.com', expectedTimestamp);
 
         expect(emailNormalizer.normalizeForStorage).toHaveBeenCalledWith('test.user+alias@yahoo.com');
         expect(prismaService.user.findUnique).toHaveBeenCalledWith({ where: { email: 'test.user+alias@yahoo.com' } });
@@ -300,7 +304,7 @@ describe('AuthService', () => {
           username: 'testuser123',
         },
       });
-      expect(emailService.sendVerificationEmail).toHaveBeenCalledWith('test@example.com', 1);
+      expect(emailService.sendVerificationEmail).toHaveBeenCalledWith('test@example.com', 1, expect.any(Date));
       expect(result).toEqual({
         id: 1,
         email: 'test@example.com',
@@ -452,15 +456,18 @@ describe('AuthService', () => {
 
   describe('verifyEmailByEmail', () => {
     it('should verify email successfully', async () => {
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
       const mockUser = {
         id: 1,
         email: 'test@example.com',
         emailVerified: false,
+        createdAt,
       };
       (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
       (prismaService.user.update as any).mockResolvedValue({ ...mockUser, emailVerified: true } as any);
 
-      const result = await service.verifyEmailByEmail('test@example.com');
+      const expectedTimestamp = Math.floor(createdAt.getTime() / 1000).toString().slice(-4);
+      const result = await service.verifyEmailByEmail('test@example.com', expectedTimestamp);
 
       expect(prismaService.user.findUnique).toHaveBeenCalledWith({ where: { email: 'test@example.com' } });
       expect(prismaService.user.update).toHaveBeenCalledWith({
@@ -471,14 +478,17 @@ describe('AuthService', () => {
     });
 
     it('should return already verified message if email is already verified', async () => {
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
       const mockUser = {
         id: 1,
         email: 'test@example.com',
         emailVerified: true,
+        createdAt,
       };
       (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
 
-      const result = await service.verifyEmailByEmail('test@example.com');
+      const expectedTimestamp = Math.floor(createdAt.getTime() / 1000).toString().slice(-4);
+      const result = await service.verifyEmailByEmail('test@example.com', expectedTimestamp);
 
       expect(prismaService.user.update).not.toHaveBeenCalled();
       expect(result).toEqual({ message: 'Email already verified' });
@@ -487,7 +497,22 @@ describe('AuthService', () => {
     it('should throw NotFoundException if user not found', async () => {
       (prismaService.user.findUnique as any).mockResolvedValue(null);
 
-      await expect(service.verifyEmailByEmail('nonexistent@example.com')).rejects.toThrow(NotFoundException);
+      await expect(service.verifyEmailByEmail('nonexistent@example.com', '1234')).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw NotFoundException if timestamp does not match', async () => {
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
+      const mockUser = {
+        id: 1,
+        email: 'test@example.com',
+        emailVerified: false,
+        createdAt,
+      };
+      (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
+
+      const wrongTimestamp = '9999';
+      await expect(service.verifyEmailByEmail('test@example.com', wrongTimestamp)).rejects.toThrow(NotFoundException);
+      expect(prismaService.user.update).not.toHaveBeenCalled();
     });
   });
 

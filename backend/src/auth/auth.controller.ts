@@ -35,14 +35,14 @@ export class AuthController {
     return this.authService.login(loginDto, req);
   }
 
-  @Get('verify/:email')
+  @Get('verify/:email/:timestamp')
   @SkipThrottle()
   @Throttle({ 
     short: { limit: 2, ttl: 1000 },    // 2 verification attempts per second
     medium: { limit: 10, ttl: 10000 }, // 10 verification attempts per 10 seconds
     long: { limit: 30, ttl: 60000 }    // 30 verification attempts per minute
   })
-  verifyEmail(@Param('email') email: string, @Req() req: Request) {
+  verifyEmail(@Param('email') email: string, @Param('timestamp') timestamp: string, @Req() req: Request) {
     const decodedEmail = decodeURIComponent(email);
     
     // Basic email validation
@@ -51,12 +51,17 @@ export class AuthController {
       return '<html><body><h1>❌ Invalid verification link</h1></body></html>';
     }
     
+    // Basic timestamp validation (4 digits)
+    if (!/^\d{4}$/.test(timestamp)) {
+      return '<html><body><h1>❌ Invalid verification link</h1></body></html>';
+    }
+    
     // Check IP-only rate limiting: 5/minute → 12h ban
     if (!this.antiAbuseService.checkEmailVerification(req)) {
       return '<html><body><h1>⏱️ Too Many Attempts</h1><p>Too many verification attempts from this IP address. Please try again in 12 hours.</p></body></html>';
     }
     
-    return this.authService.verifyEmailByEmail(decodedEmail)
+    return this.authService.verifyEmailByEmail(decodedEmail, timestamp)
       .then(() => {
         this.antiAbuseService.recordEmailVerification(req, decodedEmail);
         return '<html><body><h1>✅ Email verified successfully!</h1><p>You can now close this tab.</p></body></html>';

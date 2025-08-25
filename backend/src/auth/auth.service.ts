@@ -87,7 +87,7 @@ export class AuthService {
       }
 
       // Send verification email asynchronously
-      this.emailService.sendVerificationEmail(email, user.id)
+      this.emailService.sendVerificationEmail(email, user.id, user.createdAt)
         .catch(error => {
           console.error('Failed to send verification email:', error);
         });
@@ -186,13 +186,21 @@ export class AuthService {
     return { message: 'Email verified successfully' };
   }
 
-  async verifyEmailByEmail(email: string) {
+  async verifyEmailByEmail(email: string, timestampSuffix: string) {
     // Normalize Gmail addresses for lookup (other emails unchanged)
     const normalizedEmail = this.emailNormalizer.normalizeForStorage(email);
     
     const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (!user) {
       throw new NotFoundException('User not found');
+    }
+
+    // Verify the timestamp suffix matches the user's creation time
+    const createdAtUnix = Math.floor(user.createdAt.getTime() / 1000);
+    const expectedSuffix = createdAtUnix.toString().slice(-4);
+    
+    if (timestampSuffix !== expectedSuffix) {
+      throw new NotFoundException('Invalid verification link');
     }
 
     if (user.emailVerified) {

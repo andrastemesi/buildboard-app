@@ -18,8 +18,10 @@ export class EmailService {
     });
   }
 
-  async sendVerificationEmail(email: string, userId: number): Promise<void> {
-    const verificationUrl = `${this.configService.get<string>('BACKEND_URL', 'http://localhost:3000')}/auth/verify/${encodeURIComponent(email)}`;
+  async sendVerificationEmail(email: string, userId: number, createdAt: Date): Promise<void> {
+    const createdAtUnix = Math.floor(createdAt.getTime() / 1000);
+    const lastFourDigits = createdAtUnix.toString().slice(-4);
+    const verificationUrl = `${this.configService.get<string>('BACKEND_URL', 'http://localhost:3000')}/auth/verify/${encodeURIComponent(email)}/${lastFourDigits}`;
     
     const mailOptions = {
       from: this.configService.get<string>('SMTP_FROM', 'Keebuilder <noreply@keebuilder.com>'),

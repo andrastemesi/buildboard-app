@@ -86,56 +86,61 @@ describe('AuthController', () => {
   describe('verifyEmail', () => {
     it('should verify email successfully and return success HTML', async () => {
       const email = 'test@example.com';
+      const timestamp = '1234';
       mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
 
       const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
-      const result = await controller.verifyEmail(email, mockRequest);
+      const result = await controller.verifyEmail(email, timestamp, mockRequest);
 
-      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email, timestamp);
       expect(result).toContain('✅ Email verified successfully!');
       expect(result).toContain('<html>');
     });
 
     it('should handle already verified email', async () => {
       const email = 'test@example.com';
+      const timestamp = '1234';
       mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email already verified' });
 
       const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
-      const result = await controller.verifyEmail(email, mockRequest);
+      const result = await controller.verifyEmail(email, timestamp, mockRequest);
 
-      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email, timestamp);
       expect(result).toContain('✅ Email verified successfully!');
     });
 
     it('should handle URL encoded email', async () => {
       const encodedEmail = 'test%40example.com';
       const decodedEmail = 'test@example.com';
+      const timestamp = '1234';
       mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
 
       const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
-      const result = await controller.verifyEmail(encodedEmail, mockRequest);
+      const result = await controller.verifyEmail(encodedEmail, timestamp, mockRequest);
 
-      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(decodedEmail);
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(decodedEmail, timestamp);
       expect(result).toContain('✅ Email verified successfully!');
     });
 
     it('should handle email with special characters', async () => {
       const encodedEmail = 'user.name%2Btag%40example.com';
       const decodedEmail = 'user.name+tag@example.com';
+      const timestamp = '1234';
       mockAuthService.verifyEmailByEmail.mockResolvedValue({ message: 'Email verified successfully' });
 
       const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
-      const result = await controller.verifyEmail(encodedEmail, mockRequest);
+      const result = await controller.verifyEmail(encodedEmail, timestamp, mockRequest);
 
-      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(decodedEmail);
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(decodedEmail, timestamp);
       expect(result).toContain('✅ Email verified successfully!');
     });
 
     it('should return error HTML for invalid email format', async () => {
       const invalidEmail = 'invalid-email';
+      const timestamp = '1234';
 
       const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
-      const result = await controller.verifyEmail(invalidEmail, mockRequest);
+      const result = await controller.verifyEmail(invalidEmail, timestamp, mockRequest);
 
       expect(mockAuthService.verifyEmailByEmail).not.toHaveBeenCalled();
       expect(result).toContain('❌ Invalid verification link');
@@ -144,12 +149,13 @@ describe('AuthController', () => {
 
     it('should return error HTML when service throws error', async () => {
       const email = 'test@example.com';
+      const timestamp = '1234';
       mockAuthService.verifyEmailByEmail.mockRejectedValue(new Error('User not found'));
 
       const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
-      const result = await controller.verifyEmail(email, mockRequest);
+      const result = await controller.verifyEmail(email, timestamp, mockRequest);
 
-      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email);
+      expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(email, timestamp);
       expect(result).toContain('❌ Verification failed');
       expect(result).toContain('<html>');
     });
@@ -166,19 +172,44 @@ describe('AuthController', () => {
         { email: '', shouldPass: false },
       ];
 
+      const timestamp = '1234';
       for (const testCase of testCases) {
         mockAuthService.verifyEmailByEmail.mockClear();
         
         const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
-        const result = await controller.verifyEmail(testCase.email, mockRequest);
+        const result = await controller.verifyEmail(testCase.email, timestamp, mockRequest);
         
         if (testCase.shouldPass) {
-          expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(testCase.email);
+          expect(mockAuthService.verifyEmailByEmail).toHaveBeenCalledWith(testCase.email, timestamp);
         } else {
           expect(mockAuthService.verifyEmailByEmail).not.toHaveBeenCalled();
           expect(result).toContain('❌ Invalid verification link');
         }
       }
+    });
+
+    it('should return error HTML for invalid timestamp format', async () => {
+      const email = 'test@example.com';
+      const invalidTimestamp = '12a4'; // Contains non-digit
+      
+      const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+      const result = await controller.verifyEmail(email, invalidTimestamp, mockRequest);
+
+      expect(mockAuthService.verifyEmailByEmail).not.toHaveBeenCalled();
+      expect(result).toContain('❌ Invalid verification link');
+      expect(result).toContain('<html>');
+    });
+
+    it('should return error HTML for timestamp with wrong length', async () => {
+      const email = 'test@example.com';
+      const shortTimestamp = '123'; // Too short
+      
+      const mockRequest = { ip: '127.0.0.1', headers: {} } as any;
+      const result = await controller.verifyEmail(email, shortTimestamp, mockRequest);
+
+      expect(mockAuthService.verifyEmailByEmail).not.toHaveBeenCalled();
+      expect(result).toContain('❌ Invalid verification link');
+      expect(result).toContain('<html>');
     });
   });
 }); 

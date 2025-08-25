@@ -105,7 +105,8 @@ describe('EmailService', () => {
       
       mockTransporter.sendMail.mockResolvedValue({ messageId: 'test-message-id' });
 
-      await service.sendVerificationEmail(email, userId);
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
+      await service.sendVerificationEmail(email, userId, createdAt);
 
       expect(mockTransporter.sendMail).toHaveBeenCalledWith({
         from: 'noreply@test.com',
@@ -122,9 +123,11 @@ describe('EmailService', () => {
       
       mockTransporter.sendMail.mockResolvedValue({ messageId: 'test-message-id' });
 
-      await service.sendVerificationEmail(email, userId);
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
+      await service.sendVerificationEmail(email, userId, createdAt);
 
-      const expectedUrl = 'https://test.com/auth/verify/user%2Btest%40example.com';
+      const expectedTimestamp = Math.floor(createdAt.getTime() / 1000).toString().slice(-4);
+      const expectedUrl = `https://test.com/auth/verify/user%2Btest%40example.com/${expectedTimestamp}`;
       expect(mockTransporter.sendMail).toHaveBeenCalledWith(
         expect.objectContaining({
           html: expect.stringContaining(expectedUrl),
@@ -143,9 +146,11 @@ describe('EmailService', () => {
       
       mockTransporter.sendMail.mockResolvedValue({ messageId: 'test-message-id' });
 
-      await service.sendVerificationEmail(email, userId);
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
+      await service.sendVerificationEmail(email, userId, createdAt);
 
-      const expectedUrl = 'http://localhost:3000/auth/verify/user%40example.com';
+      const expectedTimestamp = Math.floor(createdAt.getTime() / 1000).toString().slice(-4);
+      const expectedUrl = `http://localhost:3000/auth/verify/user%40example.com/${expectedTimestamp}`;
       expect(mockTransporter.sendMail).toHaveBeenCalledWith(
         expect.objectContaining({
           html: expect.stringContaining(expectedUrl),
@@ -164,7 +169,8 @@ describe('EmailService', () => {
       
       mockTransporter.sendMail.mockResolvedValue({ messageId: 'test-message-id' });
 
-      await service.sendVerificationEmail(email, userId);
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
+      await service.sendVerificationEmail(email, userId, createdAt);
 
       expect(mockTransporter.sendMail).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -179,7 +185,8 @@ describe('EmailService', () => {
       
       mockTransporter.sendMail.mockResolvedValue({ messageId: 'test-message-id' });
 
-      await service.sendVerificationEmail(email, userId);
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
+      await service.sendVerificationEmail(email, userId, createdAt);
 
       const sentMail = mockTransporter.sendMail.mock.calls[0][0];
       expect(sentMail.html).toContain('Welcome to Keebuilder!');
@@ -196,7 +203,8 @@ describe('EmailService', () => {
       const emailError = new Error('SMTP connection failed');
       mockTransporter.sendMail.mockRejectedValue(emailError);
 
-      await expect(service.sendVerificationEmail(email, userId)).rejects.toThrow('SMTP connection failed');
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
+      await expect(service.sendVerificationEmail(email, userId, createdAt)).rejects.toThrow('SMTP connection failed');
     });
 
     it('should handle special characters in email addresses', async () => {
@@ -205,9 +213,11 @@ describe('EmailService', () => {
       
       mockTransporter.sendMail.mockResolvedValue({ messageId: 'test-message-id' });
 
-      await service.sendVerificationEmail(email, userId);
+      const createdAt = new Date('2023-08-25T10:30:00.000Z');
+      await service.sendVerificationEmail(email, userId, createdAt);
 
-      const expectedEncodedEmail = 'user.name%2Btag%40example-domain.co.uk';
+      const expectedTimestamp = Math.floor(createdAt.getTime() / 1000).toString().slice(-4);
+      const expectedEncodedEmail = `user.name%2Btag%40example-domain.co.uk/${expectedTimestamp}`;
       expect(mockTransporter.sendMail).toHaveBeenCalledWith(
         expect.objectContaining({
           html: expect.stringContaining(expectedEncodedEmail),
