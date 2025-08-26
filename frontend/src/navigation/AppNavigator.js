@@ -16,6 +16,7 @@ import LoginScreen from '../screens/Auth/LoginScreen';
 import RegisterScreen from '../screens/Auth/RegisterScreen';
 import SettingsScreen from '../screens/Settings/SettingsScreen';
 import ReviewsScreen from '../screens/Reviews/ReviewsScreen';
+import NewsScreen from '../screens/NewsScreen';
 import { colors, typography } from '../constants/theme';
 
 const Tab = createBottomTabNavigator();
@@ -250,6 +251,63 @@ function GalleryStack() {
   );
 }
 
+function NewsStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: {
+          backgroundColor: colors.surface,
+        },
+        headerTintColor: colors.textPrimary,
+        headerTitleStyle: {
+          ...typography.h4,
+          color: colors.textPrimary,
+        },
+        headerShadowVisible: false,
+      }}
+    >
+      <Stack.Screen 
+        name="News" 
+        component={NewsScreen} 
+        options={{ 
+          title: 'Keyboard News',
+          headerShown: false,
+        }} 
+      />
+      <Stack.Screen 
+        name="BuildLogDetail" 
+        component={BuildLogDetailScreen} 
+        options={({ route }) => ({
+          title: 'Build Details',
+          headerBackTitle: 'Back',
+          headerRight: () => route.params?.showReportButton ? (
+            <TouchableOpacity
+              onPress={route.params?.onReport}
+              style={{ marginRight: 8 }}
+              activeOpacity={0.7}
+              testID="report-build-button"
+            >
+              <Ionicons 
+                name="flag-outline" 
+                size={22} 
+                color={colors.error} 
+              />
+            </TouchableOpacity>
+          ) : null,
+        })}
+      />
+      <Stack.Screen 
+        name="UserProfile" 
+        component={UserProfileScreen} 
+        options={{ 
+          title: 'User Profile',
+          headerBackTitle: 'Back',
+        }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
 function AuthNavigator() {
     return (
         <AuthStack.Navigator screenOptions={{ headerShown: false }}>
@@ -324,6 +382,20 @@ export default function AppNavigator() {
         }}
       />
       <Tab.Screen 
+        name="GalleryStack" 
+        component={GalleryStack}
+        options={{
+          title: 'Gallery',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon 
+              focused={focused} 
+              iconName={focused ? 'grid' : 'grid-outline'} 
+              label="Gallery" 
+            />
+          ),
+        }}
+      />
+      <Tab.Screen 
         name="Reviews" 
         component={ReviewsScreen}
         options={{
@@ -338,15 +410,15 @@ export default function AppNavigator() {
         }}
       />
       <Tab.Screen 
-        name="GalleryStack" 
-        component={GalleryStack}
+        name="NewsStack" 
+        component={NewsStack}
         options={{
-          title: 'Gallery',
+          title: 'ICs',
           tabBarIcon: ({ focused }) => (
             <TabIcon 
               focused={focused} 
-              iconName={focused ? 'grid' : 'grid-outline'} 
-              label="Gallery" 
+              iconName={focused ? 'layers' : 'layers-outline'} 
+              label="ICs" 
             />
           ),
         }}

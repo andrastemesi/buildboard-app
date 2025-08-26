@@ -168,7 +168,6 @@ export default function UserProfileScreen({ route, navigation }) {
     try {
       addUserBuild(buildDataWithUser);
     } catch (error) {
-      console.warn('Failed to add user build to context:', error);
       // Continue with navigation even if context update fails
     }
     

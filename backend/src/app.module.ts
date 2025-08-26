@@ -13,6 +13,7 @@ import { StabilizersModule } from './stabilizers/stabilizers.module';
 import { SwitchesModule } from './switches/switches.module';
 import { KeycapsModule } from './keycaps/keycaps.module';
 import { VendorsModule } from './vendors/vendors.module';
+import { NewsModule } from './news/news.module';
 import { ImagesModule } from './images/images.module';
 import { CommentsModule } from './comments/comments.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -58,6 +59,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     SwitchesModule, 
     KeycapsModule,
     VendorsModule,
+    NewsModule,
     ImagesModule,
     CommentsModule
   ],

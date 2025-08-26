@@ -430,7 +430,6 @@ describe('UserProfileScreen', () => {
     });
 
     it('should handle addUserBuild error gracefully', async () => {
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
       mockUseBuildLogs.addUserBuild.mockImplementation(() => {
         throw new Error('Context error');
       });
@@ -451,10 +450,8 @@ describe('UserProfileScreen', () => {
       
       fireEvent.press(getByTestId('user-build-item-1'));
       
-      expect(consoleSpy).toHaveBeenCalledWith('Failed to add user build to context:', expect.any(Error));
-      expect(mockNavigation.push).toHaveBeenCalled(); // Navigation should still proceed
-      
-      consoleSpy.mockRestore();
+      // Navigation should still proceed even if context update fails
+      expect(mockNavigation.push).toHaveBeenCalled();
     });
 
     it('should support pull-to-refresh', async () => {

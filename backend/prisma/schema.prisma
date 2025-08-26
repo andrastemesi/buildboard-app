@@ -304,3 +304,21 @@ model Review {
   @@unique([userId, vendorId])
   @@map("reviews")
 }
+
+model NewsItem {
+  id                 Int      @id @default(autoincrement())
+  title              String
+  link               String
+  createdDate        DateTime
+  productType        String   // "Keyboard", "Keycaps", "Switches", etc.
+  description        String
+  price              String?
+  groupBuyStartDate  DateTime?
+  details            Json?    // Array of key-value pairs for additional details
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([createdDate])
+  @@index([productType])
+  @@map("news_items")
+}
