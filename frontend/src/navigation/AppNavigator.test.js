@@ -41,7 +41,9 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
     },
     Screen: ({ children, component: Component, options, ...props }) => {
       // Just render the component content, the Navigator handles the icons
-      return Component ? <Component {...props} /> : children;
+      // Provide default route object to prevent undefined errors
+      const defaultRoute = { params: {} };
+      return Component ? <Component route={defaultRoute} navigation={{}} {...props} /> : children;
     },
   }),
 }));
@@ -51,7 +53,9 @@ jest.mock('@react-navigation/native-stack', () => ({
     Navigator: ({ children }) => children,
     Screen: ({ children, component: Component, ...props }) => {
       // Render the actual component if provided
-      return Component ? <Component {...props} /> : children;
+      // Provide default route object to prevent undefined errors
+      const defaultRoute = { params: {} };
+      return Component ? <Component route={defaultRoute} navigation={{}} {...props} /> : children;
     },
   }),
 }));
@@ -112,6 +116,11 @@ jest.mock('../screens/Auth/RegisterScreen', () => {
 jest.mock('../screens/Settings/SettingsScreen', () => {
   const { Text } = require('react-native');
   return () => <Text testID="settings-screen">SettingsScreen</Text>;
+});
+
+jest.mock('../screens/Users/UserProfileScreen', () => {
+  const { Text } = require('react-native');
+  return ({ route }) => <Text testID="user-profile-screen">UserProfileScreen</Text>;
 });
 
 jest.mock('../screens/Reviews/ReviewsScreen', () => {
@@ -281,6 +290,7 @@ describe('AppNavigator', () => {
       const { getByTestId } = renderWithProviders(<AppNavigator />);
       expect(getByTestId('build-log-list-screen')).toBeTruthy();
     });
+
   });
 
   describe('GalleryStack Navigation', () => {
@@ -292,6 +302,7 @@ describe('AppNavigator', () => {
       // Verify the component structure contains expected elements
       expect(result.root).toBeTruthy();
     });
+
   });
 
   describe('Header Configuration', () => {

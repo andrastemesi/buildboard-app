@@ -8,7 +8,6 @@ import { useAuth } from '../../context/AuthContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 import CustomModal from '../../components/Shared/CustomModal';
 import VoteButton from '../../components/Shared/VoteButton';
-import UserChip from '../../components/Shared/UserChip';
 import FullScreenComments from '../../components/Comments/FullScreenComments';
 import { getUserBadges } from '../../utils/userBadges';
 
@@ -16,6 +15,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   const { 
     buildLogs, 
     galleryBuilds, 
+    userBuilds,
     loading, 
     deleteBuildLog, 
     toggleVote, 
@@ -34,15 +34,17 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   const { user } = useAuth();
   const { buildId } = route.params;
   
-  // First check user's own builds, then check gallery builds
-  const build = buildLogs.find(b => b.id === buildId) || galleryBuilds.find(b => b.id === buildId);
+  
+  // Always prefer fresh data from context over route params to ensure vote updates work
+  const contextBuild = buildLogs.find(b => b.id === buildId) || 
+                       galleryBuilds.find(b => b.id === buildId) ||
+                       userBuilds.find(b => b.id === buildId);
+  const build = contextBuild || route.params?.buildData;
   const isOwnBuild = build?.userId === user?.id;
 
   // Modal state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showReportConfirm, setShowReportConfirm] = useState(false);
-  const [showUserModal, setShowUserModal] = useState(false);
-  const [showUserReportConfirm, setShowUserReportConfirm] = useState(false);
   const [showImageViewer, setShowImageViewer] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [showFullScreenComments, setShowFullScreenComments] = useState(false);
@@ -50,7 +52,6 @@ export default function BuildLogDetailScreen({ route, navigation }) {
   // Loading states
   const [deletingBuild, setDeletingBuild] = useState(false);
   const [reportingBuild, setReportingBuild] = useState(false);
-  const [reportingUser, setReportingUser] = useState(false);
 
   // Zoom state for image viewer
   const scale = useRef(new Animated.Value(1)).current;
@@ -279,7 +280,6 @@ export default function BuildLogDetailScreen({ route, navigation }) {
     })
   ).current;
 
-  // (Removed onTouch-based pinch handlers; using PanResponder attached to container)
 
   // Reset zoom and translation whenever the image changes or viewer visibility toggles
   useEffect(() => {
@@ -326,9 +326,7 @@ export default function BuildLogDetailScreen({ route, navigation }) {
       navigation.setParams({ ...route.params, fromEdit: undefined });
       // Use a timeout to ensure the navigation completes first
       setTimeout(() => {
-        const state = navigation.getState();
-        const routes = state.routes;
-        const currentIndex = state.index;
+        const { routes, index: currentIndex } = navigation.getState();
         
         // Find the detail screen and editing steps
         const detailIndex = routes.findIndex(route => route.name === 'BuildLogDetail');
@@ -452,22 +450,6 @@ export default function BuildLogDetailScreen({ route, navigation }) {
     }
   };
 
-  const confirmUserReport = async () => {
-    setReportingUser(true);
-    try {
-      const success = await reportUser(build.userId);
-      setShowUserModal(false);
-      setShowUserReportConfirm(false);
-      if (success) {
-        // Navigate back since all builds from this user are now hidden
-        if (navigation.canGoBack()) {
-          navigation.goBack();
-        }
-      }
-    } finally {
-      setReportingUser(false);
-    }
-  };
 
   const openImageViewer = (index) => {
     setSelectedImageIndex(index);
@@ -561,16 +543,63 @@ export default function BuildLogDetailScreen({ route, navigation }) {
             <View style={styles.ownerRow}>
               <TouchableOpacity 
                 style={styles.ownerInfo}
-                onPress={() => setShowUserModal(true)}
+                onPress={() => {
+                  // Check navigation stack for existing UserProfile with this userId
+                  const { routes, index: currentIndex } = navigation.getState();
+                  const userProfileRoutes = routes.filter(route => 
+                    route.name === 'UserProfile' && 
+                    String(route.params?.userId) === String(build.user.id)
+                  );
+                  
+                  // If this exact UserProfile already exists in the stack, navigate back to it
+                  if (userProfileRoutes.length > 0) {
+                    const existingRouteIndex = routes.findIndex(route => 
+                      route.name === 'UserProfile' && 
+                      String(route.params?.userId) === String(build.user.id)
+                    );
+                    
+                    // Pop back to the existing UserProfile screen
+                    const popCount = currentIndex - existingRouteIndex;
+                    
+                    if (popCount > 0) {
+                      // Use a loop to pop multiple screens
+                      let remainingPops = popCount;
+                      const popNext = () => {
+                        if (remainingPops > 0 && navigation.canGoBack()) {
+                          remainingPops--;
+                          navigation.goBack();
+                          if (remainingPops > 0) {
+                            setTimeout(popNext, 10); // Small delay to ensure navigation completes
+                          }
+                        }
+                      };
+                      popNext();
+                    }
+                  } else {
+                    // No duplicate exists, create new UserProfile screen
+                    navigation.navigate('UserProfile', { userId: build.user.id });
+                  }
+                }}
                 activeOpacity={0.7}
               >
-                <Text style={styles.ownerText}>
+                <Text style={styles.ownerText} numberOfLines={1}>
                   Built by <Text style={styles.ownerName}>{build.user.username}</Text>
                 </Text>
                 <View style={styles.moreIndicator}>
-                  <Text style={styles.moreText}>⋯</Text>
+                  <Ionicons name="information-circle-outline" size={16} color={colors.textSecondary} />
                 </View>
               </TouchableOpacity>
+            </View>
+          )}
+          
+          {/* Own Build Info Row */}
+          {isOwnBuild && (
+            <View style={styles.ownerRow}>
+              <View style={styles.ownerInfo}>
+                <Text style={styles.ownerText} numberOfLines={1}>
+                  Built by <Text style={styles.ownerName}>you</Text>
+                </Text>
+              </View>
             </View>
           )}
         </LinearGradient>
@@ -787,83 +816,6 @@ export default function BuildLogDetailScreen({ route, navigation }) {
         onCancel={() => setShowReportConfirm(false)}
       />
 
-      <CustomModal
-        visible={showUserReportConfirm}
-        title="Report User"
-        message={`Are you sure you want to report ${build?.user?.username}? You will not see any builds from this user again.`}
-        confirmText={reportingUser ? "Reporting..." : "Report"}
-        cancelText="Cancel"
-        destructive={true}
-        loading={reportingUser}
-        animationType="fade"
-        onConfirm={confirmUserReport}
-        onCancel={() => {
-          setShowUserModal(false);
-          setShowUserReportConfirm(false);
-        }}
-      />
-      
-      {/* User Profile Modal */}
-      {showUserModal && build?.user && (
-        <Modal
-          visible={showUserModal}
-          transparent
-          animationType="none"
-          onRequestClose={() => setShowUserModal(false)}
-        >
-          <View style={styles.userModalOverlay}>
-            <LinearGradient
-              colors={[colors.surface, colors.surfaceSecondary]}
-              style={styles.userModalContainer}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
-              {/* Report Button - Top Right - Only show if not own build */}
-              {!isOwnBuild && (
-                <TouchableOpacity 
-                  style={styles.userModalReportButton}
-                  onPress={() => {
-                    setShowUserReportConfirm(true);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.userModalReportText}>Report</Text>
-                </TouchableOpacity>
-              )}
-
-              <View style={styles.userModalContent}>
-                {/* 1. Username Section */}
-                <View style={styles.userModalUsernameSection}>
-                  <Text style={styles.userModalUsernameText}>{build.user.username}</Text>
-                </View>
-                
-                {/* 2. Badges Section */}
-                <View style={styles.userModalBadgeRow}>
-                  {getUserBadges(build.user, build.user.buildCount).map((badge) => (
-                    <View 
-                      key={badge.key} 
-                      style={styles.userModalBadge}
-                    >
-                      <Text style={styles.userModalBadgeText}>
-                        {badge.text}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              
-              {/* ESC Button - styled to match SettingsScreen Username button */}
-              <TouchableOpacity 
-                style={styles.userModalEscButton}
-                onPress={() => setShowUserModal(false)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.userModalEscText}>ESC</Text>
-              </TouchableOpacity>
-            </LinearGradient>
-          </View>
-        </Modal>
-      )}
 
       {/* Full-Screen Image Viewer Modal */}
       <Modal
@@ -1062,7 +1014,7 @@ const styles = StyleSheet.create({
   },
   ownerRow: {
     marginTop: spacing.xs,
-    borderTopWidth: 1,
+    borderTopWidth: 2,
     borderTopColor: colors.border,
     paddingTop: spacing.xs,
   },
@@ -1359,11 +1311,14 @@ const styles = StyleSheet.create({
   ownerInfo: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    maxWidth: '100%',
   },
   ownerText: {
     ...typography.bodySmall,
     color: colors.textSecondary,
     fontWeight: '600',
+    flexShrink: 1,
   },
   ownerName: {
     color: colors.textPrimary,
@@ -1381,160 +1336,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '700',
-  },
-  userModalContent: {
-    width: '100%',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-  },
-  userModalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 15, 35, 0.85)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.lg,
-  },
-  userModalContainer: {
-    width: '90%',
-    maxWidth: 320,
-    borderRadius: borderRadius.xl,
-    paddingTop: spacing.md,
-    paddingBottom: 0,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: colors.primaryLight,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.28,
-    shadowRadius: 32,
-    elevation: 18,
-    overflow: 'hidden',
-  },
-  userModalUsernameSection: {
-    marginBottom: spacing.md,
-    width: '100%',
-    alignItems: 'center',
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.surfaceTertiary,
-  },
-  userModalUsernameText: {
-    ...typography.h3,
-    color: colors.textPrimary,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  userModalBadgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginBottom: spacing.md,
-    justifyContent: 'center',
-  },
-  userModalBadge: {
-    backgroundColor: colors.surfaceTertiary,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 1,
-    elevation: 1,
-  },
-  userModalBadgeText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontFamily: 'monospace',
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  userModalEscButton: {
-    width: '100%',
-    backgroundColor: colors.surfaceTertiary,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 1,
-    elevation: 2,
-  },
-  userModalEscText: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
-    fontWeight: '600',
-    fontFamily: 'monospace',
-  },
-  userModalReportButton: {
-    position: 'absolute',
-    top: spacing.xs,
-    right: spacing.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.error + '20',
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
-    borderRadius: borderRadius.sm,
-  },
-  userModalReportText: {
-    ...typography.bodySmall,
-    color: colors.error,
-    fontWeight: '600',
-    marginLeft: spacing.xs,
-  },
-  userModalSeparator: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginBottom: 0,
-    opacity: 0.9,
-  },
-  userModalStatsRow: {
-    flexDirection: 'row',
-  },
-  userModalActionKeycap: {
-    flex: 1,
-    backgroundColor: colors.surfaceTertiary,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 1,
-    elevation: 2,
-  },
-  userModalActionKeycapLeft: {
-    borderRightWidth: 0.5,
-    borderRightColor: colors.border,
-  },
-  userModalActionKeycapRight: {
-    borderLeftWidth: 0.5,
-    borderLeftColor: colors.border,
-  },
-  userModalActionLabel: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    fontWeight: '600',
-    fontFamily: 'monospace',
-    fontSize: 11,
-  },
-  userModalActionValue: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontWeight: '700',
-    fontFamily: 'monospace',
-    fontSize: 16,
   },
   // Full-screen image viewer styles
   imageViewerOverlay: {

@@ -374,7 +374,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: spacing.lg,
-    paddingBottom: spacing.xl + 20,
+    paddingBottom: spacing.xl,
+    paddingTop: spacing.md,
   },
   userChip: {
     marginBottom: spacing.md,

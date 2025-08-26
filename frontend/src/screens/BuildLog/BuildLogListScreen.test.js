@@ -3,6 +3,7 @@ import { render, fireEvent, act } from '@testing-library/react-native';
 import BuildLogListScreen from './BuildLogListScreen';
 import { BuildLogContext } from '../../context/BuildLogContext';
 import { ToastProvider } from '../../context/ToastContext';
+import { AuthProvider } from '../../context/AuthContext';
 import Toast from '../../components/Shared/Toast';
 
 // Mock react-native components that need special handling
@@ -65,6 +66,22 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 jest.mock('../../components/Shared/Toast', () => jest.fn(() => null));
+
+// Mock useAuth hook
+jest.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({
+    user: { id: 1, email: 'test@example.com', username: 'testuser' },
+    token: 'test-token',
+    login: jest.fn(),
+    register: jest.fn(),
+    logout: jest.fn(),
+    updateProfile: jest.fn(),
+    updatePassword: jest.fn(),
+    refreshProfile: jest.fn(),
+    loading: false,
+    isAuthenticated: true
+  }),
+}));
 
 // Helper wrapper with context
 const renderWithContext = (Component, { buildLogs = [], loading = false, refreshing = false, navigationProps = {}, routeProps = {}, fetchBuildLogs = jest.fn() } = {}) => {

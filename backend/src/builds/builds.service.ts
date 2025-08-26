@@ -159,7 +159,10 @@ export class BuildsService {
 
   async findAll(userId: number) {
     const builds = await this.prisma.build.findMany({
-      where: { userId },
+      where: { 
+        userId,
+        hide: false // Filter out hidden builds
+      },
       include: {
         case: {
           select: {

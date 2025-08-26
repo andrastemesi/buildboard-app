@@ -34,6 +34,19 @@ export class UsersController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get(':id/builds')
+  async getUserBuilds(@Param('id') id: string, @Request() req) {
+    const requesterId = req.user.userId;
+    const targetUserId = parseInt(id);
+    
+    if (isNaN(targetUserId)) {
+      throw new BadRequestException('Invalid user ID format');
+    }
+    
+    return this.usersService.getUserBuilds(targetUserId, requesterId);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post(':id/report')
   async reportUser(@Param('id') id: string, @Request() req) {
     const reporterId = req.user.userId;

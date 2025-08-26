@@ -124,6 +124,11 @@ const renderWithContext = (ui, { buildLogs = sampleBuilds, navigationProps = {},
     canGoBack: jest.fn(() => true),
     goBack: jest.fn(),
     popToTop: jest.fn(),
+    getState: jest.fn(() => ({
+      routes: [{ name: 'Home', key: 'home' }],
+      index: 0
+    })),
+    reset: jest.fn(),
     ...navigationProps,
   };
   const route = { params: { buildId: '1', ...routeProps.params }, ...routeProps };
@@ -133,6 +138,7 @@ const renderWithContext = (ui, { buildLogs = sampleBuilds, navigationProps = {},
       <BuildLogContext.Provider value={{ 
         buildLogs, 
         galleryBuilds: [],
+        userBuilds: [],
         loading: false,
         addBuildLog: jest.fn(),
         editBuildLog: jest.fn(),
@@ -148,6 +154,7 @@ const renderWithContext = (ui, { buildLogs = sampleBuilds, navigationProps = {},
         addComment: jest.fn(),
         deleteComment: jest.fn(),
         reportComment: jest.fn(),
+        reportCommentUser: jest.fn(),
         refreshComments: jest.fn(),
         ...contextProps
       }}>
@@ -539,7 +546,7 @@ describe('BuildLogDetailScreen – integration', () => {
     expect(queryByTestId('build-vote-button')).toBeNull();
   });
 
-  it('shows and hides user modal for gallery builds', () => {
+  it('navigates to user profile when Built by is pressed', () => {
     const galleryBuild = {
       id: '2',
       name: 'Someone Elses Build',
@@ -555,7 +562,7 @@ describe('BuildLogDetailScreen – integration', () => {
       createdAt: '2023-10-02T12:00:00Z',
     };
 
-    const { getByText, getAllByText } = renderWithContext(
+    const { getByText, navigation } = renderWithContext(
       (p) => <BuildLogDetailScreen {...p} />,
       { 
         buildLogs: [],
@@ -567,21 +574,11 @@ describe('BuildLogDetailScreen – integration', () => {
     // Should show owner info
     expect(getByText('Built by otheruser')).toBeTruthy();
     
-    // Click on the owner info to open modal
+    // Click on the owner info to navigate to user profile
     fireEvent.press(getByText('Built by otheruser'));
     
-    // Should show user modal - use getAllByText to handle multiple instances
-    const usernameElements = getAllByText('otheruser');
-    expect(usernameElements.length).toBeGreaterThan(0); // Username appears in modal
-    expect(getByText('Member')).toBeTruthy(); // Badge
-    expect(getByText('5 Builds')).toBeTruthy(); // Badge (from our mock)
-    expect(getByText('ESC')).toBeTruthy(); // Close button
-    
-    // Close modal
-    fireEvent.press(getByText('ESC'));
-    
-    // Modal should be closed (this is tricky to test since Modal visibility is managed by state)
-    // We'll just ensure no errors occurred
+    // Should navigate to UserProfile
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: '2' });
   });
 
   it('handles vote button interaction', () => {
@@ -731,7 +728,7 @@ describe('BuildLogDetailScreen – integration', () => {
     expect(getByText('4 of 5')).toBeTruthy();
   });
 
-  it('closes user modal when onRequestClose is triggered', () => {
+  it('navigates to user profile correctly', () => {
     const galleryBuild = {
       id: '2',
       userId: 'other-user',
@@ -742,7 +739,7 @@ describe('BuildLogDetailScreen – integration', () => {
       createdAt: '2023-10-02T12:00:00Z',
     };
 
-    const { getByText, getAllByText } = renderWithContext(
+    const { getByText, navigation } = renderWithContext(
       (p) => <BuildLogDetailScreen {...p} />,
       { 
         buildLogs: [],
@@ -751,15 +748,11 @@ describe('BuildLogDetailScreen – integration', () => {
       }
     );
     
-    // Open user modal
+    // Click on owner info
     fireEvent.press(getByText('Built by otheruser'));
     
-    // Check modal is open - use getAllByText since username appears multiple times
-    const usernameElements = getAllByText('otheruser');
-    expect(usernameElements.length).toBeGreaterThan(1); // Username appears in owner row and modal
-    
-    // Test that modal functionality works (we can't easily test onRequestClose directly)
-    expect(getByText('ESC')).toBeTruthy(); // Close button should be visible
+    // Should navigate to UserProfile with correct userId
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'other-user' });
   });
 
   it('closes image viewer when onRequestClose is triggered', () => {
@@ -1166,7 +1159,7 @@ describe('BuildLogDetailScreen – integration', () => {
       expect(getByTestId('open-comments-button')).toBeTruthy();
     });
 
-    it('covers user modal report button and confirmation (lines 787-826)', () => {
+    it('covers user navigation functionality', () => {
       const mockReportUser = jest.fn();
       const galleryBuild = {
         id: '2',
@@ -1178,7 +1171,7 @@ describe('BuildLogDetailScreen – integration', () => {
         createdAt: '2023-10-02T12:00:00Z',
       };
 
-      const { getByText, getAllByText } = renderWithContext(
+      const { getByText, navigation } = renderWithContext(
         (p) => <BuildLogDetailScreen {...p} />,
         {
           buildLogs: [],
@@ -1190,18 +1183,11 @@ describe('BuildLogDetailScreen – integration', () => {
         }
       );
 
-      // Open user modal
+      // Press on user info
       fireEvent.press(getByText('Built by otheruser'));
       
-      // Should show Report button in user modal
-      const reportButtons = getAllByText('Report');
-      expect(reportButtons.length).toBeGreaterThan(0);
-      
-      // Press the Report button to trigger confirmation modal
-      fireEvent.press(reportButtons[0]);
-      
-      // Should show user report confirmation
-      expect(getByText('Report User')).toBeTruthy();
+      // Should navigate to user profile
+      expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'other-user' });
     });
 
     it('covers image viewer modal onRequestClose (line 873)', () => {
@@ -1834,10 +1820,10 @@ describe('BuildLogDetailScreen – integration', () => {
     });
   });
 
-  describe('User Reporting Functionality', () => {
-    const galleryBuildWithUserModal = {
+  describe('User Navigation Functionality', () => {
+    const galleryBuildWithUser = {
       id: '3',
-      name: 'Build with User Modal',
+      name: 'Build with User',
       userId: 'other-user',
       user: {
         id: 'other-user',
@@ -1851,207 +1837,61 @@ describe('BuildLogDetailScreen – integration', () => {
       createdAt: '2023-10-02T12:00:00Z',
     };
 
-    it('should show Report button in user modal for other users', () => {
-      const { getByText, getAllByText } = renderWithContext(
+    it('should navigate to user profile when Built by is clicked', () => {
+      const { getByText, navigation } = renderWithContext(
         (p) => <BuildLogDetailScreen {...p} />,
         {
           buildLogs: [],
           routeProps: { params: { buildId: '3' } },
           contextProps: { 
-            galleryBuilds: [galleryBuildWithUserModal],
-            reportUser: jest.fn()
+            galleryBuilds: [galleryBuildWithUser],
           }
         }
       );
 
-      // Open user modal by tapping on username
-      fireEvent.press(getByText('otheruser'));
-
-      // Should show Report button - get all and verify at least one exists
-      const reportButtons = getAllByText('Report');
-      expect(reportButtons.length).toBeGreaterThan(0);
-    });
-
-    it('should call reportUser when Report button is pressed', async () => {
-      const mockReportUser = jest.fn().mockResolvedValue(true);
-      
-      const { getByText, getAllByText } = renderWithContext(
-        (p) => <BuildLogDetailScreen {...p} />,
-        {
-          buildLogs: [],
-          routeProps: { params: { buildId: '3' } },
-          contextProps: { 
-            galleryBuilds: [galleryBuildWithUserModal],
-            reportUser: mockReportUser
-          }
-        }
-      );
-
-      // Open user modal by clicking on username
+      // Click on user info
       fireEvent.press(getByText('Built by otheruser'));
 
-      // Find and press the Report button in the user modal - there should be at least one
-      await waitFor(() => {
-        const reportButtons = getAllByText('Report');
-        expect(reportButtons.length).toBeGreaterThan(0);
-        fireEvent.press(reportButtons[0]);
-      });
-
-      // Should show confirmation modal
-      await waitFor(() => {
-        expect(getByText('Report User')).toBeTruthy();
-      });
-
-      // Find the confirmation Report button and press it
-      await waitFor(() => {
-        const allReportButtons = getAllByText('Report');
-        // The confirmation modal should have a Report button
-        const confirmButton = allReportButtons.find((btn, index) => index > 0); // Not the first one
-        if (confirmButton) {
-          fireEvent.press(confirmButton);
-        }
-      });
-
-      await waitFor(() => {
-        expect(mockReportUser).toHaveBeenCalledWith('other-user');
-      });
+      // Should navigate to UserProfile
+      expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'other-user' });
     });
 
-    it('should close modals after successful user report', async () => {
-      const mockReportUser = jest.fn().mockResolvedValue(true);
-      
-      const { getByText, getAllByText } = renderWithContext(
+    it('should handle navigation stack management', () => {
+      const mockNavigation = {
+        navigate: jest.fn(),
+        setParams: jest.fn(),
+        setOptions: jest.fn(),
+        canGoBack: jest.fn(() => true),
+        goBack: jest.fn(),
+        popToTop: jest.fn(),
+        getState: jest.fn(() => ({
+          routes: [
+            { name: 'Home', key: 'home' },
+            { name: 'UserProfile', key: 'user1', params: { userId: 'other-user' } },
+            { name: 'BuildLogDetail', key: 'build1' }
+          ],
+          index: 2
+        })),
+        reset: jest.fn(),
+      };
+
+      const { getByText } = renderWithContext(
         (p) => <BuildLogDetailScreen {...p} />,
         {
           buildLogs: [],
+          navigationProps: mockNavigation,
           routeProps: { params: { buildId: '3' } },
           contextProps: { 
-            galleryBuilds: [galleryBuildWithUserModal],
-            reportUser: mockReportUser
+            galleryBuilds: [galleryBuildWithUser],
           }
         }
       );
 
-      // Open user modal and report
+      // Click on user info - should detect existing UserProfile and go back to it
       fireEvent.press(getByText('Built by otheruser'));
-      
-      await waitFor(() => {
-        const reportButtons = getAllByText('Report');
-        fireEvent.press(reportButtons[0]);
-      });
-      
-      // Verify the confirmation modal appeared
-      await waitFor(() => {
-        expect(getByText('Report User')).toBeTruthy();
-      });
-      
-      await act(async () => {
-        const confirmReportButtons = getAllByText('Report');
-        const confirmButton = confirmReportButtons.find((btn, index) => index > 0);
-        if (confirmButton) {
-          fireEvent.press(confirmButton);
-        }
-      });
 
-      // Verify reportUser was called (the important behavior)
-      await waitFor(() => {
-        expect(mockReportUser).toHaveBeenCalledWith('other-user');
-      });
-    });
-
-    it('should handle user report cancellation', () => {
-      const mockReportUser = jest.fn();
-      
-      const { getByText, getAllByText } = renderWithContext(
-        (p) => <BuildLogDetailScreen {...p} />,
-        {
-          buildLogs: [],
-          routeProps: { params: { buildId: '3' } },
-          contextProps: { 
-            galleryBuilds: [galleryBuildWithUserModal],
-            reportUser: mockReportUser
-          }
-        }
-      );
-
-      // Open user modal
-      fireEvent.press(getByText('otheruser'));
-      const reportButtons = getAllByText('Report');
-      fireEvent.press(reportButtons[0]);
-
-      // Verify the confirmation modal appeared
-      expect(getByText('Report User')).toBeTruthy();
-
-      // Cancel report - get all Cancel buttons and use the first one (likely the modal's Cancel button)
-      const cancelButtons = getAllByText('Cancel');
-      fireEvent.press(cancelButtons[0]);
-      
-      // Verify reportUser was NOT called (the important behavior)
-      expect(mockReportUser).not.toHaveBeenCalled();
-    });
-
-    it('should handle failed user report gracefully', async () => {
-      const mockReportUser = jest.fn().mockResolvedValue(false);
-      
-      const { getByText, getAllByText } = renderWithContext(
-        (p) => <BuildLogDetailScreen {...p} />,
-        {
-          buildLogs: [],
-          routeProps: { params: { buildId: '3' } },
-          contextProps: { 
-            galleryBuilds: [galleryBuildWithUserModal],
-            reportUser: mockReportUser
-          }
-        }
-      );
-
-      // Open user modal and report
-      fireEvent.press(getByText('Built by otheruser'));
-      
-      await waitFor(() => {
-        const reportButtons = getAllByText('Report');
-        fireEvent.press(reportButtons[0]);
-      });
-      
-      await act(async () => {
-        const confirmReportButtons = getAllByText('Report');
-        const confirmButton = confirmReportButtons.find((btn, index) => index > 0);
-        if (confirmButton) {
-          fireEvent.press(confirmButton);
-        }
-      });
-
-      // Should have attempted to report
-      await waitFor(() => {
-        expect(mockReportUser).toHaveBeenCalledWith('other-user');
-      });
-    });
-
-
-    it('should handle modal onRequestClose for user report modal', () => {
-      const mockReportUser = jest.fn();
-      
-      const { getByText, getAllByText } = renderWithContext(
-        (p) => <BuildLogDetailScreen {...p} />,
-        {
-          buildLogs: [],
-          routeProps: { params: { buildId: '3' } },
-          contextProps: { 
-            galleryBuilds: [galleryBuildWithUserModal],
-            reportUser: mockReportUser
-          }
-        }
-      );
-
-      // Open user modal and show report modal
-      fireEvent.press(getByText('otheruser'));
-      
-      // Find and click the Report button in the user modal
-      const reportButtons = getAllByText('Report');
-      fireEvent.press(reportButtons[0]); // Click the first Report button (in user modal)
-
-      // Should show report confirmation modal
-      expect(getByText('Report User')).toBeTruthy();
+      // Should use goBack since UserProfile already exists
+      expect(mockNavigation.goBack).toHaveBeenCalled();
     });
   });
 

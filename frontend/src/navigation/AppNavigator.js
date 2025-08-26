@@ -11,6 +11,7 @@ import BuildLogStep2Screen from '../screens/BuildLog/BuildLogStep2Screen';
 import BuildLogStep3Screen from '../screens/BuildLog/BuildLogStep3Screen';
 import GalleryScreen from '../screens/Gallery/GalleryScreen';
 import ShareToRedditScreen from '../screens/Share/ShareToRedditScreen';
+import UserProfileScreen from '../screens/Users/UserProfileScreen';
 import LoginScreen from '../screens/Auth/LoginScreen';
 import RegisterScreen from '../screens/Auth/RegisterScreen';
 import SettingsScreen from '../screens/Settings/SettingsScreen';
@@ -65,6 +66,14 @@ function BuildLogStack() {
             </TouchableOpacity>
           ) : null,
         })}
+      />
+      <Stack.Screen 
+        name="UserProfile" 
+        component={UserProfileScreen} 
+        options={{ 
+          title: 'User Profile',
+          headerBackTitle: 'Back',
+        }} 
       />
       <Stack.Screen 
         name="BuildLogStep1" 
@@ -171,6 +180,14 @@ function GalleryStack() {
             </TouchableOpacity>
           ) : null,
         })}
+      />
+      <Stack.Screen 
+        name="UserProfile" 
+        component={UserProfileScreen} 
+        options={{ 
+          title: 'User Profile',
+          headerBackTitle: 'Back',
+        }} 
       />
       <Stack.Screen 
         name="BuildLogStep1" 
@@ -342,7 +359,7 @@ export default function AppNavigator() {
           tabBarIcon: ({ focused }) => (
             <TabIcon 
               focused={focused} 
-              iconName={focused ? 'person' : 'person-outline'} 
+              iconName={focused ? 'person-circle' : 'person-circle-outline'} 
               label="Profile" 
             />
           ),

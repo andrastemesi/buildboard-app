@@ -127,6 +127,161 @@ export class UsersService {
     return updatedUser;
   }
 
+  async getUserBuilds(targetUserId: number, requesterId: number) {
+    // Check if target user exists and is not hidden
+    const targetUser = await this.prisma.user.findUnique({
+      where: { id: targetUserId, hide: false },
+      select: {
+        id: true,
+        username: true,
+        profilePicture: true,
+        createdAt: true,
+        support: true,
+        _count: {
+          select: {
+            builds: true,
+          },
+        },
+      },
+    });
+
+    if (!targetUser) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Check if requester has reported the target user
+    const userReport = await this.prisma.userReport.findUnique({
+      where: {
+        userId_reportedUserId: {
+          userId: requesterId,
+          reportedUserId: targetUserId,
+        },
+      },
+    });
+
+    if (userReport) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Build where clause for builds
+    let whereClause: any = {
+      userId: targetUserId,
+      hide: false, // Always filter out hidden builds
+    };
+
+    // Filter out builds reported by requester
+    whereClause.reports = {
+      none: {
+        userId: requesterId,
+      },
+    };
+
+    // Get user's builds
+    const builds = await this.prisma.build.findMany({
+      where: whereClause,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        case: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        pcb: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        plate: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        switches: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        keycaps: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        stabilizers: {
+          select: {
+            id: true,
+            brand: true,
+            name: true,
+          },
+        },
+        // Include votes to check if requester already voted
+        votes: {
+          where: {
+            userId: requesterId,
+          },
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+
+    // Calculate user metadata
+    const daysSinceJoin = Math.floor((Date.now() - new Date(targetUser.createdAt).getTime()) / (1000 * 60 * 60 * 24));
+    
+    let joinTier = 'recently';
+    if (daysSinceJoin >= 1000) joinTier = '1000+';
+    else if (daysSinceJoin >= 500) joinTier = '500+';
+    else if (daysSinceJoin >= 200) joinTier = '200+';
+    else if (daysSinceJoin >= 100) joinTier = '100+';
+    else if (daysSinceJoin >= 50) joinTier = '50+';
+    else if (daysSinceJoin >= 10) joinTier = '10+';
+    else if (daysSinceJoin >= 3) joinTier = '3+';
+
+    const isFirstUser = new Date(targetUser.createdAt) < new Date('2025-09-30');
+
+    // Calculate total upvotes from all user's builds (including hidden ones)
+    const totalUpvotesResult = await this.prisma.build.aggregate({
+      where: {
+        userId: targetUserId,
+      },
+      _sum: {
+        voteCount: true,
+      },
+    });
+
+    const totalUpvotes = totalUpvotesResult._sum.voteCount || 0;
+
+    // Process builds to add vote status
+    const processedBuilds = builds.map(build => ({
+      ...build,
+      isVotedByUser: build.votes && build.votes.length > 0,
+      votes: undefined,
+    }));
+
+    return {
+      user: {
+        ...targetUser,
+        buildCount: targetUser._count.builds,
+        totalUpvotes,
+        joinTier,
+        isFirstUser,
+        createdAt: undefined,
+        _count: undefined,
+      },
+      builds: processedBuilds,
+    };
+  }
+
   async reportUser(reportedUserId: number, reporterId: number) {
     // Check if reported user exists
     const reportedUser = await this.prisma.user.findUnique({

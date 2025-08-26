@@ -721,7 +721,10 @@ describe('BuildsService', () => {
       const result = await service.findAll(userId);
       expect(result).toEqual([mockBuild]);
       expect(prisma.build.findMany).toHaveBeenCalledWith({ 
-        where: { userId },
+        where: { 
+          userId,
+          hide: false
+        },
         include: {
           case: {
             select: {
@@ -776,7 +779,10 @@ describe('BuildsService', () => {
       const result = await service.findAll(userId);
       expect(result).toEqual([]);
       expect(prisma.build.findMany).toHaveBeenCalledWith({ 
-        where: { userId },
+        where: { 
+          userId,
+          hide: false
+        },
         include: {
           case: {
             select: {

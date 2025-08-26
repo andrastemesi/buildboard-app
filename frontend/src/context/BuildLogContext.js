@@ -11,6 +11,7 @@ export const BuildLogContext = createContext();
 export function BuildLogProvider({ children }) {
   const [buildLogs, setBuildLogs] = useState([]);
   const [galleryBuilds, setGalleryBuilds] = useState([]);
+  const [userBuilds, setUserBuilds] = useState([]); // Builds from user profiles
   const [loading, setLoading] = useState(false); // Only for initial data fetching
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -173,14 +174,17 @@ export function BuildLogProvider({ children }) {
       });
     };
 
-    // Find current vote status
-    const currentBuild = galleryBuilds.find(build => build.id === buildId) || buildLogs.find(build => build.id === buildId);
+    // Find current vote status from all contexts
+    const currentBuild = galleryBuilds.find(build => build.id === buildId) || 
+                        buildLogs.find(build => build.id === buildId) ||
+                        userBuilds.find(build => build.id === buildId);
     const wasVoted = currentBuild?.isVotedByUser || false;
     const isAdding = !wasVoted;
 
-    // Optimistic update
+    // Optimistic update across all contexts
     setGalleryBuilds(prev => updateBuildVote(prev, buildId, isAdding));
     setBuildLogs(prev => updateBuildVote(prev, buildId, isAdding));
+    setUserBuilds(prev => updateBuildVote(prev, buildId, isAdding));
 
     try {
       const result = await voteAPI.toggleVote(buildId);
@@ -188,11 +192,13 @@ export function BuildLogProvider({ children }) {
       if (result.voted !== isAdding) {
         setGalleryBuilds(prev => updateBuildVote(prev, buildId, result.voted));
         setBuildLogs(prev => updateBuildVote(prev, buildId, result.voted));
+        setUserBuilds(prev => updateBuildVote(prev, buildId, result.voted));
       }
     } catch (error) {
       // Rollback optimistic update on error
       setGalleryBuilds(prev => updateBuildVote(prev, buildId, wasVoted));
       setBuildLogs(prev => updateBuildVote(prev, buildId, wasVoted));
+      setUserBuilds(prev => updateBuildVote(prev, buildId, wasVoted));
     }
   };
 
@@ -310,6 +316,7 @@ export function BuildLogProvider({ children }) {
       
       setBuildLogs(updateCommentCount);
       setGalleryBuilds(updateCommentCount);
+      setUserBuilds(updateCommentCount);
 
       return newComment;
     } catch (error) {
@@ -338,6 +345,7 @@ export function BuildLogProvider({ children }) {
       
       setBuildLogs(updateCommentCount);
       setGalleryBuilds(updateCommentCount);
+      setUserBuilds(updateCommentCount);
 
       showToast('Comment deleted', 'success');
       return true;
@@ -482,11 +490,45 @@ export function BuildLogProvider({ children }) {
     );
   };
 
+  // User builds management functions
+  const addUserBuild = (build) => {
+    setUserBuilds(prev => {
+      // Avoid duplicates
+      if (prev.find(b => b.id === build.id)) return prev;
+      return [...prev, build];
+    });
+  };
+
+  const removeUserBuilds = (userId) => {
+    // Before removing, sync any vote/comment changes to other contexts
+    const userBuildsToRemove = userBuilds.filter(build => build.user?.id === userId);
+    
+    userBuildsToRemove.forEach(userBuild => {
+      // Update galleryBuilds if this build exists there
+      setGalleryBuilds(prev => prev.map(galleryBuild => 
+        galleryBuild.id === userBuild.id 
+          ? { ...galleryBuild, voteCount: userBuild.voteCount, isVotedByUser: userBuild.isVotedByUser, commentCount: userBuild.commentCount, comments: userBuild.comments }
+          : galleryBuild
+      ));
+      
+      // Update buildLogs if this build exists there  
+      setBuildLogs(prev => prev.map(logBuild => 
+        logBuild.id === userBuild.id
+          ? { ...logBuild, voteCount: userBuild.voteCount, isVotedByUser: userBuild.isVotedByUser, commentCount: userBuild.commentCount, comments: userBuild.comments }
+          : logBuild
+      ));
+    });
+    
+    // Remove all builds from this user
+    setUserBuilds(prev => prev.filter(build => build.user?.id !== userId));
+  };
+
   return (
     <BuildLogContext.Provider
       value={{
         buildLogs,
         galleryBuilds,
+        userBuilds,
         loading,
         refreshing,
         loadingMore,
@@ -501,6 +543,9 @@ export function BuildLogProvider({ children }) {
         reportBuild,
         reportUser,
         updateUserProfile,
+        // User builds functions
+        addUserBuild,
+        removeUserBuilds,
         // Comment functions
         comments,
         commentsLoading,

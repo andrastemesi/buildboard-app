@@ -7,10 +7,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useBuildLogs } from '../../context/BuildLogContext';
+import { useAuth } from '../../context/AuthContext';
 import { colors, typography, spacing, borderRadius, shadows } from '../../constants/theme';
 
 export default function BuildLogListScreen({ navigation }) {
   const { buildLogs, loading, fetchBuildLogs } = useBuildLogs();
+  const { user } = useAuth();
   const flatListRef = useRef(null);
   const [lastFetchTime, setLastFetchTime] = useState(Date.now());
   const [refreshing, setRefreshing] = useState(false);
@@ -216,8 +218,18 @@ export default function BuildLogListScreen({ navigation }) {
           </View>
         </View>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Keebs</Text>
-          <Text style={styles.headerSubtitle}>Loading your builds...</Text>
+          <View style={styles.headerContent}>
+            <View style={styles.headerTextContainer}>
+              <Text style={styles.headerTitle}>My Keebs</Text>
+              <Text style={styles.headerSubtitle}>Loading your builds...</Text>
+            </View>
+            <View style={[styles.profileButton, { opacity: 0.5 }]}>
+              <View style={styles.profileButtonContent}>
+                <Ionicons name="person-circle-outline" size={24} color={colors.primary} />
+                <Text style={styles.profileButtonText}>Profile</Text>
+              </View>
+            </View>
+          </View>
         </View>
         
         <View style={styles.loadingContainer}>
@@ -258,10 +270,29 @@ export default function BuildLogListScreen({ navigation }) {
           </View>
         </View>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Keebs</Text>
-          <Text style={styles.headerSubtitle}>
-            {sortedBuildLogs.length} build{sortedBuildLogs.length !== 1 ? 's' : ''} in your collection
-          </Text>
+          <View style={styles.headerContent}>
+            <View style={styles.headerTextContainer}>
+              <Text style={styles.headerTitle}>My Keebs</Text>
+              <Text style={styles.headerSubtitle}>
+                {sortedBuildLogs.length} build{sortedBuildLogs.length !== 1 ? 's' : ''} in your collection
+              </Text>
+            </View>
+            <TouchableOpacity 
+              style={styles.profileButton}
+              onPress={() => {
+                if (user?.id) {
+                  navigation.navigate('UserProfile', { userId: user.id });
+                }
+              }}
+              activeOpacity={0.8}
+              testID="profile-button"
+            >
+              <View style={styles.profileButtonContent}>
+                <Ionicons name="person-circle-outline" size={24} color={colors.primary} />
+                <Text style={styles.profileButtonText}>Profile</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {sortedBuildLogs.length === 0 ? (
@@ -360,6 +391,14 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerTextContainer: {
+    flex: 1,
+  },
   headerTitle: {
     ...typography.h1,
     color: colors.textPrimary,
@@ -368,6 +407,29 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     ...typography.bodySmall,
     color: colors.textSecondary,
+  },
+  profileButton: {
+    backgroundColor: colors.surfaceTertiary,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  profileButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
+  },
+  profileButtonText: {
+    ...typography.bodySmall,
+    color: colors.primary,
+    fontWeight: '600',
   },
   addButtonContainer: {
     marginHorizontal: spacing.sm,
