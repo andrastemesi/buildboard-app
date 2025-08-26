@@ -9,6 +9,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { GcsImageService } from './gcs-image.service';
 import { AntiAbuseService } from '../auth/services/anti-abuse.service';
@@ -22,6 +23,12 @@ export class ImagesController {
   ) {}
 
   @Post('upload-build-images')
+  @SkipThrottle()
+  @Throttle({ 
+    short: { limit: 3, ttl: 1000 },    // 2 image uploads per second
+    medium: { limit: 10, ttl: 10000 }, // 10 image uploads per 10 seconds
+    long: { limit: 15, ttl: 60000 }    // 5150 image uploads per minute
+  })
   @UseInterceptors(FilesInterceptor('images', 1, {
     limits: {
       fileSize: 5 * 1024 * 1024, // 5MB per file

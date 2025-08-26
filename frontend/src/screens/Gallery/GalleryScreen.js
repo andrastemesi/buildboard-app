@@ -369,7 +369,7 @@ export default function GalleryScreen({ navigation }) {
                 />
               }
               onEndReached={handleLoadMore}
-              onEndReachedThreshold={0.1}
+              onEndReachedThreshold={0.2}
               onScrollBeginDrag={() => setOnEndReachedCalledDuringMomentum(false)}
               onMomentumScrollBegin={() => setOnEndReachedCalledDuringMomentum(false)}
               maintainVisibleContentPosition={{

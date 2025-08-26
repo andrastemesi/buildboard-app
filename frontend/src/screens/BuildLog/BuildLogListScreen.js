@@ -218,18 +218,15 @@ export default function BuildLogListScreen({ navigation }) {
           </View>
         </View>
         <View style={styles.header}>
-          <View style={styles.headerContent}>
-            <View style={styles.headerTextContainer}>
-              <Text style={styles.headerTitle}>My Keebs</Text>
-              <Text style={styles.headerSubtitle}>Loading your builds...</Text>
-            </View>
+          <View style={styles.headerTitleRow}>
+            <Text style={styles.headerTitle}>My Keebs</Text>
             <View style={[styles.profileButton, { opacity: 0.5 }]}>
               <View style={styles.profileButtonContent}>
-                <Ionicons name="person-circle-outline" size={24} color={colors.primary} />
-                <Text style={styles.profileButtonText}>Profile</Text>
+                <Ionicons name="grid-outline" size={24} color={colors.primary} />
               </View>
             </View>
           </View>
+          <Text style={styles.headerSubtitle}>Loading your builds...</Text>
         </View>
         
         <View style={styles.loadingContainer}>
@@ -270,13 +267,8 @@ export default function BuildLogListScreen({ navigation }) {
           </View>
         </View>
         <View style={styles.header}>
-          <View style={styles.headerContent}>
-            <View style={styles.headerTextContainer}>
-              <Text style={styles.headerTitle}>My Keebs</Text>
-              <Text style={styles.headerSubtitle}>
-                {sortedBuildLogs.length} build{sortedBuildLogs.length !== 1 ? 's' : ''} in your collection
-              </Text>
-            </View>
+          <View style={styles.headerTitleRow}>
+            <Text style={styles.headerTitle}>My Keebs</Text>
             <TouchableOpacity 
               style={styles.profileButton}
               onPress={() => {
@@ -288,11 +280,13 @@ export default function BuildLogListScreen({ navigation }) {
               testID="profile-button"
             >
               <View style={styles.profileButtonContent}>
-                <Ionicons name="person-circle-outline" size={24} color={colors.primary} />
-                <Text style={styles.profileButtonText}>Profile</Text>
+                <Ionicons name="grid-outline" size={24} color={colors.primary} />
               </View>
             </TouchableOpacity>
           </View>
+          <Text style={styles.headerSubtitle}>
+            {sortedBuildLogs.length} build{sortedBuildLogs.length !== 1 ? 's' : ''} in your collection
+          </Text>
         </View>
 
         {sortedBuildLogs.length === 0 ? (
@@ -391,18 +385,15 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
-  headerContent: {
+  headerTitleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  headerTextContainer: {
-    flex: 1,
+    marginBottom: spacing.xs,
   },
   headerTitle: {
     ...typography.h1,
     color: colors.textPrimary,
-    marginBottom: spacing.xs,
   },
   headerSubtitle: {
     ...typography.bodySmall,
@@ -422,7 +413,7 @@ const styles = StyleSheet.create({
   profileButtonContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     gap: spacing.xs,
   },

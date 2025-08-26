@@ -42,7 +42,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
           {
             name: 'long',
             ttl: 60000, // 1 minute
-            limit: 300, // 300 requests per minute
+            limit: 250, // 250 requests per minute
           },
         ],
         // Do not run rate limiting in test environment
