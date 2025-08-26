@@ -14,11 +14,16 @@ const mockPrismaService = {
   user: {
     findUnique: jest.fn(),
     update: jest.fn(),
+    delete: jest.fn(),
   },
   userReport: {
     findUnique: jest.fn(),
     create: jest.fn(),
   },
+  build: {
+    deleteMany: jest.fn(),
+  },
+  $transaction: jest.fn(),
 };
 
 const mockUsernameGenerator = {
@@ -545,6 +550,141 @@ describe('UsersService', () => {
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: sameUserId },
       });
+    });
+  });
+
+  describe('deleteAccount', () => {
+    const userId = 1;
+    const existingUser = {
+      id: 1,
+      email: 'test@example.com',
+      username: 'testuser',
+      profilePicture: null,
+      support: false,
+      marketing: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    beforeEach(() => {
+      // Mock transaction to execute the callback immediately
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        const mockTxPrisma = {
+          build: { deleteMany: jest.fn() },
+          user: { delete: jest.fn() },
+        };
+        return await callback(mockTxPrisma);
+      });
+    });
+
+    it('should delete user account successfully', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(existingUser);
+
+      const result = await service.deleteAccount(userId);
+
+      expect(result).toEqual({ message: 'Account deleted successfully' });
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: userId },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+
+      // Verify the transaction callback was called correctly
+      const transactionCallback = mockPrismaService.$transaction.mock.calls[0][0];
+      const mockTxPrisma = {
+        build: { deleteMany: jest.fn() },
+        user: { delete: jest.fn() },
+      };
+      await transactionCallback(mockTxPrisma);
+
+      expect(mockTxPrisma.build.deleteMany).toHaveBeenCalledWith({
+        where: { userId },
+      });
+      expect(mockTxPrisma.user.delete).toHaveBeenCalledWith({
+        where: { id: userId },
+      });
+    });
+
+    it('should throw NotFoundException if user does not exist', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.deleteAccount(userId)).rejects.toThrow(NotFoundException);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: userId },
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should handle transaction failure gracefully', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(existingUser);
+      mockPrismaService.$transaction.mockRejectedValue(new Error('Transaction failed'));
+
+      await expect(service.deleteAccount(userId)).rejects.toThrow('Transaction failed');
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: userId },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('should handle build deletion failure in transaction', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(existingUser);
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        const mockTxPrisma = {
+          build: { deleteMany: jest.fn().mockRejectedValue(new Error('Build deletion failed')) },
+          user: { delete: jest.fn() },
+        };
+        return await callback(mockTxPrisma);
+      });
+
+      await expect(service.deleteAccount(userId)).rejects.toThrow('Build deletion failed');
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: userId },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('should handle user deletion failure in transaction', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(existingUser);
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        const mockTxPrisma = {
+          build: { deleteMany: jest.fn() },
+          user: { delete: jest.fn().mockRejectedValue(new Error('User deletion failed')) },
+        };
+        return await callback(mockTxPrisma);
+      });
+
+      await expect(service.deleteAccount(userId)).rejects.toThrow('User deletion failed');
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: userId },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('should delete builds before user to maintain referential integrity', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(existingUser);
+      const deletionOrder: string[] = [];
+
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        const mockTxPrisma = {
+          build: {
+            deleteMany: jest.fn().mockImplementation(() => {
+              deletionOrder.push('builds');
+              return Promise.resolve();
+            }),
+          },
+          user: {
+            delete: jest.fn().mockImplementation(() => {
+              deletionOrder.push('user');
+              return Promise.resolve();
+            }),
+          },
+        };
+        return await callback(mockTxPrisma);
+      });
+
+      await service.deleteAccount(userId);
+
+      expect(deletionOrder).toEqual(['builds', 'user']);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     });
   });
 });

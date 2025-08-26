@@ -24,3 +24,8 @@ export const updateMarketingPreference = async (marketing) => {
   });
   return response.data;
 };
+
+export const deleteAccount = async () => {
+  const response = await apiClient.delete('/users/me');
+  return response.data;
+};

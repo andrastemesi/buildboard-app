@@ -13,6 +13,8 @@ const mockUsersService = {
   changePassword: jest.fn(),
   updateMarketing: jest.fn(),
   reportUser: jest.fn(),
+  deleteAccount: jest.fn(),
+  getUserBuilds: jest.fn(),
 };
 
 const mockJwtAuthGuard = {
@@ -374,6 +376,61 @@ describe('UsersController', () => {
 
       expect(result).toEqual(expectedResponse);
       expect(usersService.reportUser).toHaveBeenCalledWith(123, reporterId);
+    });
+  });
+
+  describe('deleteAccount', () => {
+    it('should delete user account successfully', async () => {
+      const userId = 1;
+      const mockRequest = { user: { userId } };
+      const expectedResponse = { message: 'Account deleted successfully' };
+
+      mockUsersService.deleteAccount.mockResolvedValue(expectedResponse);
+
+      const result = await controller.deleteAccount(mockRequest);
+
+      expect(result).toEqual(expectedResponse);
+      expect(usersService.deleteAccount).toHaveBeenCalledWith(userId);
+    });
+
+    it('should handle NotFoundException when user does not exist', async () => {
+      const userId = 999;
+      const mockRequest = { user: { userId } };
+
+      mockUsersService.deleteAccount.mockRejectedValue(new NotFoundException('User not found'));
+
+      await expect(controller.deleteAccount(mockRequest)).rejects.toThrow(NotFoundException);
+      expect(usersService.deleteAccount).toHaveBeenCalledWith(userId);
+    });
+
+    it('should handle database transaction failures', async () => {
+      const userId = 1;
+      const mockRequest = { user: { userId } };
+
+      mockUsersService.deleteAccount.mockRejectedValue(new Error('Transaction failed'));
+
+      await expect(controller.deleteAccount(mockRequest)).rejects.toThrow('Transaction failed');
+      expect(usersService.deleteAccount).toHaveBeenCalledWith(userId);
+    });
+
+    it('should only allow authenticated users to delete their account', () => {
+      // This test verifies the guard is applied to the endpoint
+      const methodGuards = Reflect.getMetadata('__guards__', UsersController.prototype.deleteAccount);
+      expect(methodGuards).toBeDefined();
+      expect(methodGuards).toContain(JwtAuthGuard);
+    });
+
+    it('should extract userId from JWT token in request', async () => {
+      const userId = 42;
+      const mockRequest = { user: { userId, email: 'test@example.com' } };
+      const expectedResponse = { message: 'Account deleted successfully' };
+
+      mockUsersService.deleteAccount.mockResolvedValue(expectedResponse);
+
+      await controller.deleteAccount(mockRequest);
+
+      expect(usersService.deleteAccount).toHaveBeenCalledWith(userId);
+      expect(usersService.deleteAccount).toHaveBeenCalledTimes(1);
     });
   });
 

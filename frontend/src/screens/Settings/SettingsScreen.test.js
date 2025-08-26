@@ -30,6 +30,7 @@ jest.mock('@expo/vector-icons', () => ({
 // Mock the user API
 jest.mock('../../api/user', () => ({
   updateMarketingPreference: jest.fn(),
+  deleteAccount: jest.fn(),
 }));
 
 // Mock user data for the context
@@ -519,5 +520,268 @@ describe('SettingsScreen', () => {
     const { getByTestId } = render(<SettingsScreen />);
 
     expect(getByTestId('icon-newspaper-outline')).toBeTruthy();
+  });
+
+  describe('Delete Account', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('should render delete button in email row', () => {
+      const { getByText } = render(<SettingsScreen />);
+      
+      expect(getByText('test@example.com')).toBeTruthy();
+      expect(getByText('Delete')).toBeTruthy();
+    });
+
+    it('should open delete confirmation modal when delete button is pressed', () => {
+      const { getByText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      // Check for the modal title (should appear twice - once as title, once as button)
+      const deleteAccountElements = getAllByText('Delete Account');
+      expect(deleteAccountElements).toHaveLength(2);
+      expect(getByText('This action cannot be undone. All your builds, votes, and account data will be permanently deleted.')).toBeTruthy();
+    });
+
+    it('should show confirmation input field', () => {
+      const { getByText, getByPlaceholderText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      expect(getByText('Type "understand" to confirm:')).toBeTruthy();
+      expect(getByPlaceholderText('understand')).toBeTruthy();
+    });
+
+    it('should disable delete account button initially', () => {
+      const { getByText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const confirmButtons = getAllByText('Delete Account');
+      // The button should be disabled initially (the second element is the button)
+      // Check the parent TouchableOpacity's disabled prop
+      expect(confirmButtons[1].parent.props.disabled).toBe(true);
+    });
+
+    it('should enable delete account button when "understand" is typed', () => {
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, 'understand');
+      
+      const confirmButtons = getAllByText('Delete Account');
+      expect(confirmButtons[1].parent.props.disabled).toBe(false);
+    });
+
+    it('should be case insensitive for "understand" input', () => {
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, 'UNDERSTAND');
+      
+      const confirmButtons = getAllByText('Delete Account');
+      expect(confirmButtons[1].parent.props.disabled).toBe(false);
+    });
+
+    it('should handle extra spaces in "understand" input', () => {
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, '  understand  ');
+      
+      const confirmButtons = getAllByText('Delete Account');
+      expect(confirmButtons[1].parent.props.disabled).toBe(false);
+    });
+
+    it('should not enable button for incorrect text', () => {
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, 'yes');
+      
+      const confirmButtons = getAllByText('Delete Account');
+      expect(confirmButtons[1].parent.props.disabled).toBe(true);
+    });
+
+    it('should close modal when cancel button is pressed', () => {
+      const { getByText, queryByText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      expect(getAllByText('Delete Account')).toHaveLength(2);
+      
+      const cancelButton = getByText('Cancel');
+      fireEvent.press(cancelButton);
+      
+      expect(queryByText('Delete Account')).toBeNull();
+    });
+
+    it('should show error toast when confirm text is incorrect', async () => {
+      const { deleteAccount } = require('../../api/user');
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, 'wrong');
+      
+      const confirmButtons = getAllByText('Delete Account');
+      fireEvent.press(confirmButtons[1]);
+      
+      await waitFor(() => {
+        expect(mockToastContext.showToast).toHaveBeenCalledWith(
+          'Please type "understand" to confirm',
+          'error'
+        );
+      });
+      
+      expect(deleteAccount).not.toHaveBeenCalled();
+    });
+
+    it('should call deleteAccount API when confirmation is correct', async () => {
+      const { deleteAccount } = require('../../api/user');
+      deleteAccount.mockResolvedValue({ message: 'Account deleted successfully' });
+      
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, 'understand');
+      
+      const confirmButtons = getAllByText('Delete Account');
+      fireEvent.press(confirmButtons[1]);
+      
+      await waitFor(() => {
+        expect(deleteAccount).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('should show success toast and logout on successful deletion', async () => {
+      const { deleteAccount } = require('../../api/user');
+      deleteAccount.mockResolvedValue({ message: 'Account deleted successfully' });
+      
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, 'understand');
+      
+      const confirmButtons = getAllByText('Delete Account');
+      fireEvent.press(confirmButtons[1]);
+      
+      await waitFor(() => {
+        expect(mockToastContext.showToast).toHaveBeenCalledWith(
+          'Account deleted successfully',
+          'success'
+        );
+        expect(mockAuthContext.logout).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('should show error toast on deletion failure', async () => {
+      const { deleteAccount } = require('../../api/user');
+      deleteAccount.mockRejectedValue(new Error('Network error'));
+      
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, 'understand');
+      
+      const confirmButtons = getAllByText('Delete Account');
+      fireEvent.press(confirmButtons[1]);
+      
+      await waitFor(() => {
+        expect(mockToastContext.showToast).toHaveBeenCalledWith(
+          'Failed to delete account',
+          'error'
+        );
+      });
+      
+      expect(mockAuthContext.logout).not.toHaveBeenCalled();
+    });
+
+    it('should reset input when modal is opened', () => {
+      const { getByText, getByPlaceholderText } = render(<SettingsScreen />);
+      
+      // Open modal first time
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      const input = getByPlaceholderText('understand');
+      fireEvent.changeText(input, 'some text');
+      
+      // Close modal
+      const cancelButton = getByText('Cancel');
+      fireEvent.press(cancelButton);
+      
+      // Open modal again
+      fireEvent.press(deleteButton);
+      
+      const newInput = getByPlaceholderText('understand');
+      expect(newInput.props.value).toBe('');
+    });
+
+    it('should display warning icon in modal header', () => {
+      const { getByText, getByTestId, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      expect(getByTestId('icon-warning')).toBeTruthy();
+      expect(getAllByText('Delete Account')).toHaveLength(2);
+    });
+
+    it('should have proper modal styling and layout', () => {
+      const { getByText, getByPlaceholderText, getAllByText } = render(<SettingsScreen />);
+      
+      const deleteButton = getByText('Delete');
+      fireEvent.press(deleteButton);
+      
+      // Check that all key elements are present
+      expect(getAllByText('Delete Account')).toHaveLength(2);
+      expect(getByText('This action cannot be undone. All your builds, votes, and account data will be permanently deleted.')).toBeTruthy();
+      expect(getByText('Type "understand" to confirm:')).toBeTruthy();
+      expect(getByPlaceholderText('understand')).toBeTruthy();
+      expect(getByText('Cancel')).toBeTruthy();
+    });
+
+    it('should handle missing user gracefully', () => {
+      const originalUser = mockAuthContext.user;
+      mockAuthContext.user = null;
+      
+      const { getByText } = render(<SettingsScreen />);
+      
+      // Should not crash and should show delete button
+      expect(getByText('Delete')).toBeTruthy();
+      
+      // Restore original user
+      mockAuthContext.user = originalUser;
+    });
   });
 });

@@ -39,6 +39,8 @@ export function BuildLogProvider({ children }) {
     try {
       const response = await getMyBuilds();
       setBuildLogs(response.data);
+      // Clear comments cache when build logs are refetched to ensure username consistency
+      setComments({});
     } catch (error) {
       showToast('Failed to fetch your builds', 'error');
     } finally {
@@ -90,6 +92,8 @@ export function BuildLogProvider({ children }) {
       } else {
         // Replace builds (for refresh or sort change)
         setGalleryBuilds(builds);
+        // Clear comments cache when gallery builds are refetched to ensure username consistency
+        setComments({});
       }
       
       setGalleryPagination(pagination);

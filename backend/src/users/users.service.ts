@@ -321,4 +321,29 @@ export class UsersService {
     });
     return { reported: true, message: 'User reported successfully' };
   }
+
+  async deleteAccount(userId: number) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Use transaction to ensure atomicity
+    await this.prisma.$transaction(async (prisma) => {
+      // Delete user's builds first (they don't have explicit cascading)
+      await prisma.build.deleteMany({
+        where: { userId },
+      });
+
+      // Delete the user account (cascading deletes will handle votes, reports, comments, etc.)
+      await prisma.user.delete({
+        where: { id: userId },
+      });
+    });
+
+    return { message: 'Account deleted successfully' };
+  }
 }

@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   Text,
   Switch,
-  Linking
+  Linking,
+  TextInput
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useBuildLogs } from '../../context/BuildLogContext';
-import { updateMarketingPreference } from '../../api/user';
+import { updateMarketingPreference, deleteAccount } from '../../api/user';
 import {
   ProfileHeader,
   SettingsSection,
@@ -33,6 +34,8 @@ const SettingsScreen = () => {
   const { buildLogs } = useBuildLogs();
   const [showChangeUsernameModal, setShowChangeUsernameModal] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [promotionalEmails, setPromotionalEmails] = useState(user?.marketing || false);
 
   useEffect(() => {
@@ -109,6 +112,31 @@ const SettingsScreen = () => {
     Linking.openURL('https://keebuilder.notion.site/ebd/257397c1cfd980d1926acad436c4db75');
   };
 
+  const handleDeleteAccount = () => {
+    setDeleteConfirmText('');
+    setShowDeleteAccountModal(true);
+  };
+
+  const confirmDeleteAccount = async () => {
+    if (deleteConfirmText.toLowerCase().trim() !== 'understand') {
+      showToast('Please type "understand" to confirm', 'error');
+      return;
+    }
+
+    try {
+      await deleteAccount();
+      showToast('Account deleted successfully', 'success');
+      logout();
+    } catch (error) {
+      showToast('Failed to delete account', 'error');
+    } finally {
+      setShowDeleteAccountModal(false);
+      setDeleteConfirmText('');
+    }
+  };
+
+  const isDeleteEnabled = deleteConfirmText.toLowerCase().trim() === 'understand';
+
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
@@ -167,7 +195,16 @@ const SettingsScreen = () => {
               end={{ x: 1, y: 1 }}
             >
               <View style={styles.usernameSection}>
-                <Text style={styles.emailText}>{user?.email}</Text>
+                <View style={styles.emailRow}>
+                  <Text style={styles.emailText}>{user?.email}</Text>
+                  <TouchableOpacity
+                    style={styles.deleteButton}
+                    onPress={handleDeleteAccount}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.deleteButtonText}>Delete</Text>
+                  </TouchableOpacity>
+                </View>
                 <Text style={styles.usernameText}>{user?.username || 'User'}</Text>
               </View>
               <View style={styles.usernameSeparator} />
@@ -320,6 +357,64 @@ const SettingsScreen = () => {
           visible={showChangePasswordModal}
           onClose={() => setShowChangePasswordModal(false)}
         />
+
+        {/* Delete Account Confirmation Modal */}
+        {showDeleteAccountModal && (
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <LinearGradient
+                colors={[colors.surface, colors.surfaceSecondary]}
+                style={styles.modalGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <View style={styles.modalHeader}>
+                  <Ionicons name="warning" size={32} color={colors.error} />
+                  <Text style={styles.modalTitle}>Delete Account</Text>
+                </View>
+                <Text style={styles.modalMessage}>
+                  This action cannot be undone. All your builds, votes, and account data will be permanently deleted.
+                </Text>
+                <Text style={styles.confirmInstructionText}>
+                  Type "understand" to confirm:
+                </Text>
+                <TextInput
+                  style={styles.confirmInput}
+                  value={deleteConfirmText}
+                  onChangeText={setDeleteConfirmText}
+                  placeholder="understand"
+                  placeholderTextColor={colors.textTertiary}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <View style={styles.modalButtons}>
+                  <TouchableOpacity
+                    style={[styles.modalButton, styles.cancelButton]}
+                    onPress={() => setShowDeleteAccountModal(false)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.modalButton, 
+                      styles.deleteConfirmButton,
+                      !isDeleteEnabled && styles.deleteConfirmButtonDisabled
+                    ]}
+                    onPress={confirmDeleteAccount}
+                    activeOpacity={isDeleteEnabled ? 0.8 : 1}
+                    disabled={!isDeleteEnabled}
+                  >
+                    <Text style={[
+                      styles.deleteConfirmButtonText,
+                      !isDeleteEnabled && styles.deleteConfirmButtonTextDisabled
+                    ]}>Delete Account</Text>
+                  </TouchableOpacity>
+                </View>
+              </LinearGradient>
+            </View>
+          </View>
+        )}
       </LinearGradient>
     </SafeAreaView>
   );
@@ -424,13 +519,34 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
   },
+  emailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
   emailText: {
     ...typography.caption,
     color: colors.textTertiary,
     fontSize: 11,
     opacity: 1,
-    textAlign: 'right',
-    alignSelf: 'flex-end',
+  },
+  deleteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.error + '15',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+    gap: spacing.xs / 2,
+    borderWidth: 1,
+    borderColor: colors.error + '30',
+  },
+  deleteButtonText: {
+    ...typography.caption,
+    color: colors.error,
+    fontSize: 10,
+    fontWeight: '600',
   },
   userBadge: {
     backgroundColor: colors.surfaceTertiary,
@@ -638,6 +754,106 @@ const styles = StyleSheet.create({
   legalLinkText: {
     color: colors.primary,
     textDecorationLine: 'underline',
+  },
+  modalOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+  },
+  modalContent: {
+    marginHorizontal: spacing.lg,
+    borderRadius: 16,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  modalGradient: {
+    padding: spacing.lg,
+  },
+  modalHeader: {
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    gap: spacing.sm,
+  },
+  modalTitle: {
+    ...typography.h3,
+    color: colors.textPrimary,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  modalMessage: {
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: spacing.lg,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    backgroundColor: colors.surfaceTertiary,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cancelButtonText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  deleteConfirmButton: {
+    backgroundColor: colors.error,
+    borderWidth: 1,
+    borderColor: colors.error,
+  },
+  deleteConfirmButtonText: {
+    ...typography.bodySmall,
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  deleteConfirmButtonDisabled: {
+    backgroundColor: colors.surfaceTertiary,
+    borderColor: colors.border,
+  },
+  deleteConfirmButtonTextDisabled: {
+    color: colors.textTertiary,
+  },
+  confirmInstructionText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+    fontWeight: '600',
+  },
+  confirmInput: {
+    ...typography.body,
+    backgroundColor: colors.surfaceTertiary,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
   },
 });
 
