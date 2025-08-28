@@ -353,8 +353,17 @@ export class AntiAbuseService {
   }
 
   private getClientIP(req: Request): string {
+    // Cloudflare provides real IP in CF-Connecting-IP header
+    const cfIP = req.headers['cf-connecting-ip'] as string;
+    if (cfIP) return cfIP;
+    
+    // Fallback for other proxies - extract first IP from comma-separated list
+    const forwarded = req.headers['x-forwarded-for'] as string;
+    if (forwarded) {
+      return forwarded.split(',')[0].trim();
+    }
+    
     return (
-      req.headers['x-forwarded-for'] as string ||
       req.headers['x-real-ip'] as string ||
       req.connection?.remoteAddress ||
       req.socket?.remoteAddress ||
