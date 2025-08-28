@@ -4,11 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface CreateKeycapsDto {
   name: string;
   brand: string;
-  profile: string;
-  material: string;
-  legendMethod: string;
-  isBacklit: boolean;
-  stemStyle: string;
+  tags: string[];
 }
 
 @Injectable()
@@ -48,38 +44,16 @@ export class KeycapsService {
   async getTags(keycapsIds: number[]): Promise<string[]> {
     const keycaps = await this.prisma.keycaps.findMany({
       where: { id: { in: keycapsIds } },
-      select: { 
-        profile: true, 
-        material: true, 
-        legendMethod: true,
-        isBacklit: true,
-        stemStyle: true 
-      },
+      select: { tags: true },
     });
 
-    const tags: Set<string> = new Set();
+    const allTags: Set<string> = new Set();
 
     keycaps.forEach(keycap => {
-      // Profile tags
-      if (keycap.profile) tags.add(`${keycap.profile} Profile`);
-      
-      // Material tags
-      if (keycap.material) tags.add(keycap.material);
-      
-      // Legend method tags
-      if (keycap.legendMethod) tags.add(keycap.legendMethod);
-      
-      // Backlit tags
-      if (keycap.isBacklit) {
-        tags.add('Shine-through');
-      }
-      
-      // Stem style tags
-      if (keycap.stemStyle && keycap.stemStyle !== 'Cherry MX') {
-        tags.add(keycap.stemStyle);
-      }
+      // Add all tags from the component
+      keycap.tags.forEach(tag => allTags.add(tag));
     });
 
-    return Array.from(tags);
+    return Array.from(allTags);
   }
 }

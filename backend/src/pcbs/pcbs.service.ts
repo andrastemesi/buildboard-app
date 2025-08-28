@@ -4,15 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface CreatePcbDto {
   name: string;
   brand: string;
-  layoutSize: string;
-  layoutStandard: string;
-  layoutSupport: string;
-  switchPins: string;
-  encoderSupport: boolean;
-  firmware: string;
-  hotswap?: boolean;
-  wirelessSupport?: boolean;
-  rgbSupport?: boolean;
+  tags: string[];
 }
 
 @Injectable()
@@ -52,40 +44,16 @@ export class PcbsService {
   async getTags(pcbIds: number[]): Promise<string[]> {
     const pcbs = await this.prisma.pcb.findMany({
       where: { id: { in: pcbIds } },
-      select: { 
-        layoutSize: true, 
-        layoutStandard: true, 
-        firmware: true, 
-        hotswap: true, 
-        wirelessSupport: true, 
-        rgbSupport: true,
-        encoderSupport: true 
-      },
+      select: { tags: true },
     });
 
-    const tags: Set<string> = new Set();
+    const allTags: Set<string> = new Set();
 
     pcbs.forEach(pcb => {
-      // Layout size tags
-      if (pcb.layoutSize) tags.add(pcb.layoutSize);
-      
-      // Layout standard tags
-      if (pcb.layoutStandard) tags.add(`${pcb.layoutStandard} Layout`);
-      
-      // Firmware tags
-      if (pcb.firmware) tags.add(`${pcb.firmware} Compatible`);
-      
-      // Feature tags
-      if (pcb.hotswap) tags.add('Hotswap');
-      else tags.add('Soldered');
-      
-      if (pcb.wirelessSupport) tags.add('Bluetooth / Wireless');
-      
-      if (pcb.rgbSupport) tags.add('Per-Key RGB');
-      
-      if (pcb.encoderSupport) tags.add('Rotary Knob / Encoder');
+      // Add all tags from the component
+      pcb.tags.forEach(tag => allTags.add(tag));
     });
 
-    return Array.from(tags);
+    return Array.from(allTags);
   }
 }

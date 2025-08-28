@@ -7,6 +7,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CanActivate } from '@nestjs/common';
 import { NotFoundException } from '@nestjs/common';
+import { ORGANIZED_TAGS } from '../shared/constants/build-tags';
 
 const mockBuildsService = {
   create: jest.fn(),
@@ -54,6 +55,36 @@ describe('BuildsController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('getTags', () => {
+    it('should return organized tags, categories, and all tags', () => {
+      const result = controller.getTags();
+      
+      expect(result).toEqual({
+        organizedTags: ORGANIZED_TAGS,
+        categories: Object.keys(ORGANIZED_TAGS),
+        allTags: Object.values(ORGANIZED_TAGS).flat()
+      });
+    });
+
+    it('should include all expected categories', () => {
+      const result = controller.getTags();
+      
+      expect(result.categories).toContain('Standard Sizes');
+      expect(result.categories).toContain('Keycap Profile');
+      expect(result.categories).toContain('Switch Type');
+      expect(result.categories).toContain('Build Context & Meta Tags');
+    });
+
+    it('should include tags in the all tags array', () => {
+      const result = controller.getTags();
+      
+      expect(result.allTags).toContain('60%');
+      expect(result.allTags).toContain('Linear');
+      expect(result.allTags).toContain('Cherry Profile');
+      expect(result.allTags).toContain('First Build');
+    });
   });
 
   describe('create', () => {
@@ -106,7 +137,7 @@ describe('BuildsController', () => {
       const result = { id: 1, name: 'Updated Build', description: 'Test Description', userId: 1 };
       mockBuildsService.update.mockResolvedValue(result);
 
-      expect(await controller.update('1', req, updateBuildDto)).toBe(result);
+      expect(await controller.update('1', updateBuildDto, req)).toBe(result);
       expect(service.update).toHaveBeenCalledWith(1, req.user.userId, updateBuildDto);
     });
 
@@ -115,7 +146,7 @@ describe('BuildsController', () => {
       const updateBuildDto: UpdateBuildDto = { name: 'Updated Build' };
       mockBuildsService.update.mockRejectedValue(new NotFoundException());
 
-      await expect(controller.update('1', req, updateBuildDto)).rejects.toThrow(NotFoundException);
+      await expect(controller.update('1', updateBuildDto, req)).rejects.toThrow(NotFoundException);
     });
   });
 

@@ -329,7 +329,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   newsHeader: {
-    marginBottom: spacing.xs / 2,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
   },
   titleRow: {
     marginBottom: spacing.xs / 2,

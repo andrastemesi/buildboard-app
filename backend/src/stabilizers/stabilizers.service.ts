@@ -4,9 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface CreateStabilizersDto {
   name: string;
   brand: string;
-  mountingStyle: string;
-  layoutSize: string;
-  material: string;
+  tags: string[];
 }
 
 @Injectable()
@@ -46,28 +44,16 @@ export class StabilizersService {
   async getTags(stabilizersIds: number[]): Promise<string[]> {
     const stabilizers = await this.prisma.stabilizers.findMany({
       where: { id: { in: stabilizersIds } },
-      select: { 
-        mountingStyle: true, 
-        layoutSize: true, 
-        material: true 
-      },
+      select: { tags: true },
     });
 
-    const tags: Set<string> = new Set();
+    const allTags: Set<string> = new Set();
 
-    stabilizers.forEach(stab => {
-      // Mounting style tags
-      if (stab.mountingStyle) tags.add(stab.mountingStyle);
-      
-      // Layout size tags
-      if (stab.layoutSize && stab.layoutSize !== 'Universal') {
-        tags.add(stab.layoutSize);
-      }
-      
-      // Material tags
-      if (stab.material) tags.add(stab.material);
+    stabilizers.forEach(stabilizer => {
+      // Add all tags from the component
+      stabilizer.tags.forEach(tag => allTags.add(tag));
     });
 
-    return Array.from(tags);
+    return Array.from(allTags);
   }
 }

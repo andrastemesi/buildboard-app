@@ -36,110 +36,63 @@ model User {
 // --- Enhanced Component Catalog Models ---
 
 model Case {
-  id             Int      @id @default(autoincrement())
-  name           String   @unique
-  brand          String
-  layoutSize     String?  // "60%", "65%", "TKL", "Full-size", etc.
-  mountingStyle  String?  // "Gasket Mount", "Top Mount", "Tray Mount", etc.
-  caseMaterial   String?  // "Aluminum", "Polycarbonate", "Acrylic", etc.
-  caseFinish     String?  // "Anodized", "Cerakoted", "E-Coated", etc.
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  builds         Build[]
-
-  @@index([layoutSize])
-  @@index([mountingStyle])
-  @@index([caseMaterial])
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  brand     String
+  tags      String[] // Array of tags from the predefined list
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  builds    Build[]
 }
 
 model Pcb {
-  id              Int      @id @default(autoincrement())
-  name            String   @unique
-  brand           String
-  layoutSize      String?  // "60%", "65%", "TKL", "Full-size", etc.
-  layoutStandard  String?  // "ANSI", "ISO", "HHKB", "Tsangan", etc.
-  layoutSupport   String?  // JSON array of supported layouts
-  switchPins      String?  // "3-pin", "5-pin", "Both"
-  encoderSupport  Boolean  @default(false)
-  firmware        String?  // "QMK", "VIA", "Proprietary", etc.
-  hotswap         Boolean  @default(false)
-  wirelessSupport Boolean  @default(false)
-  rgbSupport      Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  builds          Build[]
-
-  @@index([layoutSize])
-  @@index([layoutStandard])
-  @@index([hotswap])
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  brand     String
+  tags      String[] // Array of tags from the predefined list
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  builds    Build[]
 }
 
 model Plate {
-  id             Int      @id @default(autoincrement())
-  name           String   @unique
-  brand          String
-  formFactor     String?  // "60%", "65%", "TKL", "Full-size", etc.
-  mountingStyle  String?  // "Universal", "Top Mount", "Gasket", etc.
-  materialsAvailable String? // JSON array of materials
-  layoutSupport  String?  // JSON array of supported layouts
-  stabilizerType String?  // "Screw-in", "Clip-in", "Both"
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  builds         Build[]
-
-  @@index([formFactor])
-  @@index([mountingStyle])
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  brand     String
+  tags      String[] // Array of tags from the predefined list
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  builds    Build[]
 }
 
 model Keycaps {
-  id            Int      @id @default(autoincrement())
-  name          String   @unique
-  brand         String
-  profile       String?  // "Cherry", "OEM", "SA", "DSA", etc.
-  material      String?  // "ABS", "PBT", "POM", etc.
-  legendMethod  String?  // "Doubleshot", "Dye-sublimated", "Laser-etched", etc.
-  isBacklit     Boolean  @default(false)
-  stemStyle     String?  // "Cherry MX", "Alps", "Topre", etc.
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  builds        Build[]
-
-  @@index([profile])
-  @@index([material])
-  @@index([legendMethod])
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  brand     String
+  tags      String[] // Array of tags from the predefined list
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  builds    Build[]
 }
 
 model Switches {
-  id               Int      @id @default(autoincrement())
-  name             String   @unique
-  brand            String
-  switchType       String?  // "Linear", "Tactile", "Clicky", "Silent Linear", "Silent Tactile"
-  stemType         String?  // "MX", "Alps", "Low Profile", etc.
-  mountingType     String?  // "PCB Mount (3-pin)", "Plate Mount (5-pin)", etc.
-  factoryLubed     Boolean  @default(false)
-  ledCompatibility String?  // "SMD RGB", "Through-hole", "None", etc.
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  builds           Build[]
-
-  @@index([switchType])
-  @@index([stemType])
-  @@index([factoryLubed])
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  brand     String
+  tags      String[] // Array of tags from the predefined list
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  builds    Build[]
 }
 
 model Stabilizers {
-  id            Int      @id @default(autoincrement())
-  name          String   @unique
-  brand         String
-  mountingStyle String?  // "Screw-in", "Clip-in", "Plate Mount", etc.
-  layoutSize    String?  // "Universal", "60%", "65%", etc.
-  material      String?  // "Polycarbonate", "Nylon", "POM", etc.
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  builds        Build[]
-
-  @@index([mountingStyle])
-  @@index([layoutSize])
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  brand     String
+  tags      String[] // Array of tags from the predefined list
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  builds    Build[]
 }
 
 // --- Enhanced Build Model ---

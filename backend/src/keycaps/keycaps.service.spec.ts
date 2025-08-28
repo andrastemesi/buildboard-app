@@ -61,11 +61,7 @@ describe('KeycapsService', () => {
         id: 1, 
         name: 'GMK Red Samurai', 
         brand: 'GMK',
-        profile: 'Cherry',
-        material: 'ABS',
-        legendMethod: 'Double-shot',
-        isBacklit: false,
-        stemStyle: 'Cherry MX',
+        tags: ['Cherry Profile', 'ABS', 'Doubleshot'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -98,11 +94,7 @@ describe('KeycapsService', () => {
         id: 1, 
         name: 'GMK Red Samurai', 
         brand: 'GMK',
-        profile: 'Cherry',
-        material: 'ABS',
-        legendMethod: 'Double-shot',
-        isBacklit: false,
-        stemStyle: 'Cherry MX',
+        tags: ['Cherry Profile', 'ABS', 'Doubleshot'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -119,31 +111,23 @@ describe('KeycapsService', () => {
   });
 
   describe('getTags', () => {
-    it('should return tags from keycaps properties', async () => {
+    it('should return tags from keycaps tags array', async () => {
       const mockKeycaps = [
         {
           id: 1,
-          name: 'Keycap 1',
+          name: 'Keycaps 1',
           brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: true,
-          stemStyle: 'Cherry MX',
+          tags: ['Cherry Profile', 'ABS', 'Doubleshot', 'Shine-through'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
-          name: 'Keycap 2',
+          name: 'Keycaps 2',
           brand: 'Test Brand',
-          profile: 'OEM',
-          material: 'PBT',
-          legendMethod: 'Dye-sublimated',
-          isBacklit: false,
-          stemStyle: 'Alps',
+          tags: ['OEM Profile', 'PBT', 'Dye-sublimated'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -152,149 +136,32 @@ describe('KeycapsService', () => {
       const result = await service.getTags([1, 2]);
 
       expect(result).toEqual(expect.arrayContaining([
-        'Cherry Profile', 'ABS', 'Double-shot', 'Shine-through',
-        'OEM Profile', 'PBT', 'Dye-sublimated', 'Alps'
+        'Cherry Profile', 'ABS', 'Doubleshot', 'Shine-through',
+        'OEM Profile', 'PBT', 'Dye-sublimated'
       ]));
       expect(prisma.keycaps.findMany).toHaveBeenCalledWith({
         where: { id: { in: [1, 2] } },
-        select: { profile: true, material: true, legendMethod: true, isBacklit: true, stemStyle: true }
+        select: { tags: true }
       });
-    });
-
-    it('should handle profile tags correctly', async () => {
-      const mockKeycaps = [
-        {
-          id: 1,
-          name: 'Keycap 1',
-          brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: false,
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 2,
-          name: 'Keycap 2',
-          brand: 'Test Brand',
-          profile: 'SA',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: false,
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.keycaps.findMany.mockResolvedValue(mockKeycaps);
-
-      const result = await service.getTags([1, 2]);
-
-      expect(result).toEqual(expect.arrayContaining([
-        'Cherry Profile', 'SA Profile', 'ABS', 'Double-shot'
-      ]));
-    });
-
-    it('should handle backlit keycaps correctly', async () => {
-      const mockKeycaps = [
-        {
-          id: 1,
-          name: 'Keycap 1',
-          brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: true, // Should add Shine-through tag
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 2,
-          name: 'Keycap 2',
-          brand: 'Test Brand',
-          profile: 'OEM',
-          material: 'PBT',
-          legendMethod: 'Laser-etched',
-          isBacklit: false, // Should NOT add Shine-through tag
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.keycaps.findMany.mockResolvedValue(mockKeycaps);
-
-      const result = await service.getTags([1, 2]);
-
-      expect(result).toContain('Shine-through');
-      expect(result.filter(tag => tag === 'Shine-through').length).toBe(1);
-    });
-
-    it('should handle stem style correctly (exclude Cherry MX)', async () => {
-      const mockKeycaps = [
-        {
-          id: 1,
-          name: 'Keycap 1',
-          brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: false,
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(), // Should NOT be included as tag
-        },
-        {
-          id: 2,
-          name: 'Keycap 2',
-          brand: 'Test Brand',
-          profile: 'OEM',
-          material: 'PBT',
-          legendMethod: 'Laser-etched',
-          isBacklit: false,
-          stemStyle: 'Alps', // Should be included as tag
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.keycaps.findMany.mockResolvedValue(mockKeycaps);
-
-      const result = await service.getTags([1, 2]);
-
-      expect(result).toContain('Alps');
-      expect(result).not.toContain('Cherry MX');
     });
 
     it('should remove duplicate tags', async () => {
       const mockKeycaps = [
         {
           id: 1,
-          name: 'Keycap 1',
+          name: 'Keycaps 1',
           brand: 'Test Brand',
-          profile: 'Cherry', // Will create 'Cherry Profile'
-          material: 'ABS', // Duplicate
-          legendMethod: 'Double-shot', // Duplicate
-          isBacklit: true, // Will create 'Shine-through'
-          stemStyle: 'Alps',
+          tags: ['Cherry Profile', 'ABS', 'Doubleshot', 'Shine-through'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
-          name: 'Keycap 2',
+          name: 'Keycaps 2',
           brand: 'Test Brand',
-          profile: 'Cherry', // Will create 'Cherry Profile' again
-          material: 'ABS', // Duplicate
-          legendMethod: 'Double-shot', // Duplicate
-          isBacklit: true, // Will create 'Shine-through' again
-          stemStyle: 'Alps', // Duplicate
+          tags: ['Cherry Profile', 'ABS', 'Doubleshot', 'Artisan'], // Some duplicates
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -304,36 +171,28 @@ describe('KeycapsService', () => {
 
       // Should only have unique tags
       expect(result).toEqual(expect.arrayContaining([
-        'Cherry Profile', 'ABS', 'Double-shot', 'Shine-through', 'Alps'
+        'Cherry Profile', 'ABS', 'Doubleshot', 'Shine-through', 'Artisan'
       ]));
       expect(result.length).toBe(5); // Should have exactly 5 unique tags
     });
 
-    it('should handle null/undefined properties', async () => {
+    it('should handle keycaps with empty tags arrays', async () => {
       const mockKeycaps = [
         {
           id: 1,
-          name: 'Keycap 1',
+          name: 'Keycaps 1',
           brand: 'Test Brand',
-          profile: 'Cherry',
-          material: null,
-          legendMethod: null,
-          isBacklit: true,
-          stemStyle: 'Alps',
+          tags: ['Cherry Profile', 'PBT'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
-          name: 'Keycap 2',
+          name: 'Keycaps 2',
           brand: 'Test Brand',
-          profile: null,
-          material: 'PBT',
-          legendMethod: 'Laser-etched',
-          isBacklit: false,
-          stemStyle: null,
+          tags: [], // Empty tags array
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -341,11 +200,9 @@ describe('KeycapsService', () => {
 
       const result = await service.getTags([1, 2]);
 
-      // Should only include non-null/undefined values
-      expect(result).toEqual(expect.arrayContaining([
-        'Cherry Profile', 'Shine-through', 'Alps', 'PBT', 'Laser-etched'
-      ]));
-      expect(result.length).toBe(5);
+      // Should only include tags from non-empty arrays
+      expect(result).toEqual(expect.arrayContaining(['Cherry Profile', 'PBT']));
+      expect(result.length).toBe(2);
     });
 
     it('should handle empty keycaps IDs array', async () => {
@@ -356,7 +213,7 @@ describe('KeycapsService', () => {
       expect(result).toEqual([]);
       expect(prisma.keycaps.findMany).toHaveBeenCalledWith({
         where: { id: { in: [] } },
-        select: { profile: true, material: true, legendMethod: true, isBacklit: true, stemStyle: true }
+        select: { tags: true }
       });
     });
 
@@ -372,15 +229,11 @@ describe('KeycapsService', () => {
       const mockKeycaps = [
         {
           id: 1,
-          name: 'Keycap 1',
+          name: 'Keycaps 1',
           brand: 'Test Brand',
-          profile: 'SA',
-          material: 'PBT',
-          legendMethod: 'Dye-sublimated',
-          isBacklit: false,
-          stemStyle: 'Topre',
+          tags: ['SA Profile', 'PBT', 'Dye-sublimated', 'Blanks'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -388,7 +241,7 @@ describe('KeycapsService', () => {
 
       const result = await service.getTags([1]);
 
-      expect(result).toEqual(expect.arrayContaining(['SA Profile', 'PBT', 'Dye-sublimated', 'Topre']));
+      expect(result).toEqual(expect.arrayContaining(['SA Profile', 'PBT', 'Dye-sublimated', 'Blanks']));
       expect(result.length).toBe(4);
     });
 
@@ -398,117 +251,39 @@ describe('KeycapsService', () => {
       await expect(service.getTags([1])).rejects.toThrow('Database error');
     });
 
-    it('should handle various stem styles correctly', async () => {
+    it('should handle various keycap types', async () => {
       const mockKeycaps = [
         {
           id: 1,
-          name: 'Keycap 1',
+          name: 'Keycaps 1',
           brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: false,
-          stemStyle: 'Cherry MX',
+          tags: ['Cherry Profile', 'ABS', 'Doubleshot'],
           createdAt: new Date(),
-          updatedAt: new Date(), // Should NOT be included
+          updatedAt: new Date()
         },
         {
           id: 2,
-          name: 'Keycap 2',
+          name: 'Keycaps 2',
           brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: false,
-          stemStyle: 'Alps', // Should be included
+          tags: ['OEM Profile', 'PBT', 'Dye-sublimated', 'Shine-through'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 3,
-          name: 'Keycap 3',
+          name: 'Keycaps 3',
           brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: false,
-          stemStyle: 'Topre', // Should be included
+          tags: ['SA Profile', 'PBT', 'Artisan'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 4,
-          name: 'Keycap 4',
+          name: 'Keycaps 4',
           brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: false,
-          stemStyle: 'Choc', // Should be included
+          tags: ['XDA Profile', 'PBT', 'Blanks'],
           createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.keycaps.findMany.mockResolvedValue(mockKeycaps);
-
-      const result = await service.getTags([1, 2, 3, 4]);
-
-      expect(result).toContain('Alps');
-      expect(result).toContain('Topre');
-      expect(result).toContain('Choc');
-      expect(result).not.toContain('Cherry MX');
-    });
-
-    it('should handle different legend methods', async () => {
-      const mockKeycaps = [
-        {
-          id: 1,
-          name: 'Keycap 1',
-          brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Double-shot',
-          isBacklit: false,
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 2,
-          name: 'Keycap 2',
-          brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'PBT',
-          legendMethod: 'Dye-sublimated',
-          isBacklit: false,
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 3,
-          name: 'Keycap 3',
-          brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'ABS',
-          legendMethod: 'Laser-etched',
-          isBacklit: false,
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 4,
-          name: 'Keycap 4',
-          brand: 'Test Brand',
-          profile: 'Cherry',
-          material: 'PBT',
-          legendMethod: 'Pad-printed',
-          isBacklit: false,
-          stemStyle: 'Cherry MX',
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -517,7 +292,8 @@ describe('KeycapsService', () => {
       const result = await service.getTags([1, 2, 3, 4]);
 
       expect(result).toEqual(expect.arrayContaining([
-        'Double-shot', 'Dye-sublimated', 'Laser-etched', 'Pad-printed'
+        'Cherry Profile', 'OEM Profile', 'SA Profile', 'XDA Profile',
+        'ABS', 'PBT', 'Doubleshot', 'Dye-sublimated', 'Shine-through', 'Artisan', 'Blanks'
       ]));
     });
   });

@@ -59,23 +59,19 @@ describe('PlatesService', () => {
     it('should find plate by exact name (case insensitive)', async () => {
       const mockPlate = { 
         id: 1, 
-        name: 'Tofu60 Plate', 
+        name: 'Alu Plate', 
         brand: 'KBDfans',
-        formFactor: '60%',
-        mountingStyle: 'Universal',
-        materialsAvailable: '["Aluminum"]',
-        layoutSupport: '["ANSI"]',
-        stabilizerType: 'Screw-in',
+        tags: ['Aluminum', '60%'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
       prisma.plate.findFirst.mockResolvedValue(mockPlate);
 
-      const result = await service.findByName('tofu60 plate');
+      const result = await service.findByName('alu plate');
       expect(result).toBe(1);
       expect(prisma.plate.findFirst).toHaveBeenCalledWith({
         where: {
-          name: { equals: 'tofu60 plate', mode: 'insensitive' }
+          name: { equals: 'alu plate', mode: 'insensitive' }
         }
       });
     });
@@ -96,54 +92,42 @@ describe('PlatesService', () => {
     it('should trim whitespace from name', async () => {
       const mockPlate = { 
         id: 1, 
-        name: 'Tofu60 Plate', 
+        name: 'Alu Plate', 
         brand: 'KBDfans',
-        formFactor: '60%',
-        mountingStyle: 'Universal',
-        materialsAvailable: '["Aluminum"]',
-        layoutSupport: '["ANSI"]',
-        stabilizerType: 'Screw-in',
+        tags: ['Aluminum', '60%'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
       prisma.plate.findFirst.mockResolvedValue(mockPlate);
 
-      const result = await service.findByName('  Tofu60 Plate  ');
+      const result = await service.findByName('  Alu Plate  ');
       expect(result).toBe(1);
       expect(prisma.plate.findFirst).toHaveBeenCalledWith({
         where: {
-          name: { equals: 'Tofu60 Plate', mode: 'insensitive' }
+          name: { equals: 'Alu Plate', mode: 'insensitive' }
         }
       });
     });
   });
 
   describe('getTags', () => {
-    it('should return tags from plate properties', async () => {
+    it('should return tags from plate tags array', async () => {
       const mockPlates = [
         {
           id: 1,
           name: 'Plate 1',
           brand: 'Test Brand',
-          formFactor: '60%',
-          mountingStyle: 'Universal',
-          materialsAvailable: '["Aluminum", "Brass"]',
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Screw-in',
+          tags: ['Aluminum', '60%', 'Gasket Mount'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Plate 2',
           brand: 'Test Brand',
-          formFactor: '65%',
-          mountingStyle: 'Gasket',
-          materialsAvailable: '["Carbon Fiber", "PC"]',
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Clip-in',
+          tags: ['Brass', '65%', 'Top Mount'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -152,68 +136,12 @@ describe('PlatesService', () => {
       const result = await service.getTags([1, 2]);
 
       expect(result).toEqual(expect.arrayContaining([
-        '60%', 'Universal', 'Aluminum', 'Brass',
-        '65%', 'Gasket', 'Carbon Fiber', 'PC'
+        'Aluminum', '60%', 'Gasket Mount', 'Brass', '65%', 'Top Mount'
       ]));
       expect(prisma.plate.findMany).toHaveBeenCalledWith({
         where: { id: { in: [1, 2] } },
-        select: { 
-          formFactor: true, 
-          mountingStyle: true, 
-          materialsAvailable: true,
-          stabilizerType: true 
-        }
+        select: { tags: true }
       });
-    });
-
-    it('should handle JSON parsing of materials correctly', async () => {
-      const mockPlates = [
-        {
-          id: 1,
-          name: 'Plate 1',
-          brand: 'Test Brand',
-          formFactor: '60%',
-          mountingStyle: 'Universal',
-          materialsAvailable: '["Aluminum", "Brass", "Polycarbonate"]',
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Screw-in',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.plate.findMany.mockResolvedValue(mockPlates);
-
-      const result = await service.getTags([1]);
-
-      expect(result).toContain('Aluminum');
-      expect(result).toContain('Brass');
-      expect(result).toContain('Polycarbonate');
-    });
-
-    it('should handle invalid JSON by treating as single material', async () => {
-      const mockPlates = [
-        {
-          id: 1,
-          name: 'Plate 1',
-          brand: 'Test Brand',
-          formFactor: '60%',
-          mountingStyle: 'Universal',
-          materialsAvailable: 'Invalid JSON String',
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Screw-in',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.plate.findMany.mockResolvedValue(mockPlates);
-
-      const result = await service.getTags([1]);
-
-      expect(result).toContain('Invalid JSON String');
-      expect(result).toContain('60%');
-      expect(result).toContain('Universal');
     });
 
     it('should remove duplicate tags', async () => {
@@ -222,25 +150,17 @@ describe('PlatesService', () => {
           id: 1,
           name: 'Plate 1',
           brand: 'Test Brand',
-          formFactor: '60%', // Duplicate
-          mountingStyle: 'Universal', // Duplicate
-          materialsAvailable: '["Aluminum"]',
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Screw-in',
+          tags: ['Aluminum', '60%', 'Gasket Mount'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Plate 2',
           brand: 'Test Brand',
-          formFactor: '60%', // Duplicate
-          mountingStyle: 'Universal', // Duplicate
-          materialsAvailable: '["Aluminum"]', // Will create 'Aluminum' tag again
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Screw-in',
+          tags: ['Aluminum', '65%', 'Gasket Mount'], // Some duplicates
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -250,36 +170,28 @@ describe('PlatesService', () => {
 
       // Should only have unique tags
       expect(result).toEqual(expect.arrayContaining([
-        '60%', 'Universal', 'Aluminum'
+        'Aluminum', '60%', 'Gasket Mount', '65%'
       ]));
-      expect(result.length).toBe(3); // Should have exactly 3 unique tags
+      expect(result.length).toBe(4); // Should have exactly 4 unique tags
     });
 
-    it('should handle null/undefined properties', async () => {
+    it('should handle plates with empty tags arrays', async () => {
       const mockPlates = [
         {
           id: 1,
           name: 'Plate 1',
           brand: 'Test Brand',
-          formFactor: '60%',
-          mountingStyle: null,
-          materialsAvailable: null,
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Screw-in',
+          tags: ['Carbon Fiber', '75%'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Plate 2',
           brand: 'Test Brand',
-          formFactor: null,
-          mountingStyle: 'Gasket',
-          materialsAvailable: '["Brass"]',
-          layoutSupport: '["ISO"]',
-          stabilizerType: null,
+          tags: [], // Empty tags array
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -287,37 +199,8 @@ describe('PlatesService', () => {
 
       const result = await service.getTags([1, 2]);
 
-      // Should only include non-null/undefined values
-      expect(result).toEqual(expect.arrayContaining([
-        '60%', 'Gasket', 'Brass'
-      ]));
-      expect(result.length).toBe(3);
-    });
-
-    it('should handle empty materials array', async () => {
-      const mockPlates = [
-        {
-          id: 1,
-          name: 'Plate 1',
-          brand: 'Test Brand',
-          formFactor: '60%',
-          mountingStyle: 'Universal',
-          materialsAvailable: '[]', // Empty array
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Screw-in',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.plate.findMany.mockResolvedValue(mockPlates);
-
-      const result = await service.getTags([1]);
-
-      expect(result).toEqual(expect.arrayContaining([
-        '60%', 'Universal'
-      ]));
-      // Should not contain any material tags
+      // Should only include tags from non-empty arrays
+      expect(result).toEqual(expect.arrayContaining(['Carbon Fiber', '75%']));
       expect(result.length).toBe(2);
     });
 
@@ -329,12 +212,7 @@ describe('PlatesService', () => {
       expect(result).toEqual([]);
       expect(prisma.plate.findMany).toHaveBeenCalledWith({
         where: { id: { in: [] } },
-        select: { 
-          formFactor: true, 
-          mountingStyle: true, 
-          materialsAvailable: true,
-          stabilizerType: true 
-        }
+        select: { tags: true }
       });
     });
 
@@ -352,13 +230,9 @@ describe('PlatesService', () => {
           id: 1,
           name: 'Plate 1',
           brand: 'Test Brand',
-          formFactor: '75%',
-          mountingStyle: 'Top-mount',
-          materialsAvailable: '["Titanium", "Steel"]',
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Plate-mount',
+          tags: ['Polycarbonate', 'TKL / Tenkeyless / 80%', 'Bottom Mount'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -366,10 +240,8 @@ describe('PlatesService', () => {
 
       const result = await service.getTags([1]);
 
-      expect(result).toEqual(expect.arrayContaining([
-        '75%', 'Top-mount', 'Titanium', 'Steel'
-      ]));
-      expect(result.length).toBe(4);
+      expect(result).toEqual(expect.arrayContaining(['Polycarbonate', 'TKL / Tenkeyless / 80%', 'Bottom Mount']));
+      expect(result.length).toBe(3);
     });
 
     it('should handle database errors gracefully', async () => {
@@ -378,45 +250,51 @@ describe('PlatesService', () => {
       await expect(service.getTags([1])).rejects.toThrow('Database error');
     });
 
-    it('should handle complex materials array with mixed types', async () => {
+    it('should handle various plate materials and layouts', async () => {
       const mockPlates = [
         {
           id: 1,
           name: 'Plate 1',
           brand: 'Test Brand',
-          formFactor: '60%',
-          mountingStyle: 'Universal',
-          materialsAvailable: '["Aluminum", "Polycarbonate", "Carbon Fiber", "FR4"]',
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Screw-in',
+          tags: ['Aluminum', '60%'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Plate 2',
           brand: 'Test Brand',
-          formFactor: '65%',
-          mountingStyle: 'Gasket',
-          materialsAvailable: '["Brass", "Aluminum"]', // Aluminum is duplicate
-          layoutSupport: '["ANSI"]',
-          stabilizerType: 'Clip-in',
+          tags: ['Brass', '65%', 'Bottom Mount'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          id: 3,
+          name: 'Plate 3',
+          brand: 'Test Brand',
+          tags: ['Carbon Fiber', '75%', 'Top Mount'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          id: 4,
+          name: 'Plate 4',
+          brand: 'Test Brand',
+          tags: ['FR4', 'TKL / Tenkeyless / 80%', 'Gasket Mount'],
+          createdAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
       prisma.plate.findMany.mockResolvedValue(mockPlates);
 
-      const result = await service.getTags([1, 2]);
+      const result = await service.getTags([1, 2, 3, 4]);
 
       expect(result).toEqual(expect.arrayContaining([
-        '60%', 'Universal', 'Aluminum', 'Polycarbonate', 'Carbon Fiber', 'FR4',
-        '65%', 'Gasket', 'Brass'
+        'Aluminum', 'Brass', 'Carbon Fiber', 'FR4',
+        '60%', '65%', '75%', 'TKL / Tenkeyless / 80%',
+        'Bottom Mount', 'Top Mount', 'Gasket Mount'
       ]));
-      // Should only contain Aluminum once despite appearing in both plates
-      const aluminumCount = result.filter(tag => tag === 'Aluminum').length;
-      expect(aluminumCount).toBe(1);
     });
   });
 });

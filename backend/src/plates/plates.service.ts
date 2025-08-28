@@ -4,11 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface CreatePlateDto {
   name: string;
   brand: string;
-  formFactor: string;
-  mountingStyle: string;
-  materialsAvailable: string;
-  layoutSupport: string;
-  stabilizerType: string;
+  tags: string[];
 }
 
 @Injectable()
@@ -48,35 +44,16 @@ export class PlatesService {
   async getTags(plateIds: number[]): Promise<string[]> {
     const plates = await this.prisma.plate.findMany({
       where: { id: { in: plateIds } },
-      select: { 
-        formFactor: true, 
-        mountingStyle: true, 
-        materialsAvailable: true,
-        stabilizerType: true 
-      },
+      select: { tags: true },
     });
 
-    const tags: Set<string> = new Set();
+    const allTags: Set<string> = new Set();
 
     plates.forEach(plate => {
-      // Form factor tags
-      if (plate.formFactor) tags.add(plate.formFactor);
-      
-      // Mounting style tags
-      if (plate.mountingStyle) tags.add(plate.mountingStyle);
-      
-      // Material tags - parse JSON array
-      if (plate.materialsAvailable) {
-        try {
-          const materials = JSON.parse(plate.materialsAvailable);
-          materials.forEach((material: string) => tags.add(material));
-        } catch (e) {
-          // If not JSON, treat as single material
-          tags.add(plate.materialsAvailable);
-        }
-      }
+      // Add all tags from the component
+      plate.tags.forEach(tag => allTags.add(tag));
     });
 
-    return Array.from(tags);
+    return Array.from(allTags);
   }
 }

@@ -61,11 +61,7 @@ describe('SwitchesService', () => {
         id: 1, 
         name: 'Gateron Red', 
         brand: 'Gateron',
-        switchType: 'Linear',
-        stemType: 'MX',
-        mountingType: 'PCB Mount (3-pin)',
-        factoryLubed: false,
-        ledCompatibility: 'SMD RGB',
+        tags: ['Linear', 'Stock'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -98,11 +94,7 @@ describe('SwitchesService', () => {
         id: 1, 
         name: 'Gateron Red', 
         brand: 'Gateron',
-        switchType: 'Linear',
-        stemType: 'MX',
-        mountingType: 'PCB Mount (3-pin)',
-        factoryLubed: false,
-        ledCompatibility: 'SMD RGB',
+        tags: ['Linear', 'Stock'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -119,31 +111,23 @@ describe('SwitchesService', () => {
   });
 
   describe('getTags', () => {
-    it('should return tags from switch properties', async () => {
+    it('should return tags from switch tags array', async () => {
       const mockSwitches = [
         {
           id: 1,
-          name: 'Linear Switch',
+          name: 'Switch 1',
           brand: 'Test Brand',
-          switchType: 'linear',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: true,
-          ledCompatibility: 'RGB',
+          tags: ['Linear', 'Stock'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
-          name: 'Tactile Switch',
+          name: 'Switch 2',
           brand: 'Test Brand',
-          switchType: 'tactile',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'SMD',
+          tags: ['Tactile', 'Lubed', 'Filmed'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -152,130 +136,31 @@ describe('SwitchesService', () => {
       const result = await service.getTags([1, 2]);
 
       expect(result).toEqual(expect.arrayContaining([
-        'linear', 'MX', 'Lubed', 'RGB Compatible',
-        'tactile', 'Stock'
+        'Linear', 'Stock', 'Tactile', 'Lubed', 'Filmed'
       ]));
       expect(prisma.switches.findMany).toHaveBeenCalledWith({
         where: { id: { in: [1, 2] } },
-        select: { switchType: true, stemType: true, factoryLubed: true, ledCompatibility: true }
+        select: { tags: true }
       });
-    });
-
-    it('should handle factory lubed switches correctly', async () => {
-      const mockSwitches = [
-        {
-          id: 1,
-          name: 'Linear Switch',
-          brand: 'Test Brand',
-          switchType: 'linear',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: true,
-          ledCompatibility: 'None',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 2,
-          name: 'Tactile Switch',
-          brand: 'Test Brand',
-          switchType: 'tactile',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'None',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.switches.findMany.mockResolvedValue(mockSwitches);
-
-      const result = await service.getTags([1, 2]);
-
-      expect(result).toEqual(expect.arrayContaining([
-        'linear', 'MX', 'Lubed',
-        'tactile', 'Stock'
-      ]));
-      // Should not include RGB Compatible when ledCompatibility is None
-      expect(result).not.toContain('RGB Compatible');
-    });
-
-    it('should handle LED compatibility correctly', async () => {
-      const mockSwitches = [
-        {
-          id: 1,
-          name: 'Linear Switch',
-          brand: 'Test Brand',
-          switchType: 'linear',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'RGB',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 2,
-          name: 'Tactile Switch',
-          brand: 'Test Brand',
-          switchType: 'tactile',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'SMD',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 3,
-          name: 'Clicky Switch',
-          brand: 'Test Brand',
-          switchType: 'clicky',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'None',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.switches.findMany.mockResolvedValue(mockSwitches);
-
-      const result = await service.getTags([1, 2, 3]);
-
-      // RGB and SMD should both map to 'RGB Compatible'
-      expect(result.filter(tag => tag === 'RGB Compatible').length).toBe(1);
-      // None should not be included
-      expect(result).not.toContain('None');
     });
 
     it('should remove duplicate tags', async () => {
       const mockSwitches = [
         {
           id: 1,
-          name: 'Linear Switch 1',
+          name: 'Switch 1',
           brand: 'Test Brand',
-          switchType: 'linear', // Duplicate
-          stemType: 'MX', // Duplicate
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: true,
-          ledCompatibility: 'RGB',
+          tags: ['Linear', 'Stock', 'Silent'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
-          name: 'Linear Switch 2',
+          name: 'Switch 2',
           brand: 'Test Brand',
-          switchType: 'linear', // Duplicate
-          stemType: 'MX', // Duplicate
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: true, // Will create 'Lubed' tag again
-          ledCompatibility: 'SMD', // Will create 'RGB Compatible' tag again
+          tags: ['Linear', 'Lubed', 'Silent'], // Some duplicates
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -284,35 +169,29 @@ describe('SwitchesService', () => {
       const result = await service.getTags([1, 2]);
 
       // Should only have unique tags
-      expect(result).toEqual(expect.arrayContaining(['linear', 'MX', 'Lubed', 'RGB Compatible']));
+      expect(result).toEqual(expect.arrayContaining([
+        'Linear', 'Stock', 'Silent', 'Lubed'
+      ]));
       expect(result.length).toBe(4); // Should have exactly 4 unique tags
     });
 
-    it('should handle null/undefined properties', async () => {
+    it('should handle switches with empty tags arrays', async () => {
       const mockSwitches = [
         {
           id: 1,
-          name: 'Test Switch 1',
+          name: 'Switch 1',
           brand: 'Test Brand',
-          switchType: 'linear',
-          stemType: null,
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: true,
-          ledCompatibility: null,
+          tags: ['Tactile', 'Filmed'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
-          name: 'Test Switch 2',
+          name: 'Switch 2',
           brand: 'Test Brand',
-          switchType: null,
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'RGB',
+          tags: [], // Empty tags array
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -320,9 +199,9 @@ describe('SwitchesService', () => {
 
       const result = await service.getTags([1, 2]);
 
-      // Should only include non-null/undefined values
-      expect(result).toEqual(expect.arrayContaining(['linear', 'Lubed', 'MX', 'Stock', 'RGB Compatible']));
-      expect(result.length).toBe(5);
+      // Should only include tags from non-empty arrays
+      expect(result).toEqual(expect.arrayContaining(['Tactile', 'Filmed']));
+      expect(result.length).toBe(2);
     });
 
     it('should handle empty switch IDs array', async () => {
@@ -333,7 +212,7 @@ describe('SwitchesService', () => {
       expect(result).toEqual([]);
       expect(prisma.switches.findMany).toHaveBeenCalledWith({
         where: { id: { in: [] } },
-        select: { switchType: true, stemType: true, factoryLubed: true, ledCompatibility: true }
+        select: { tags: true }
       });
     });
 
@@ -349,15 +228,11 @@ describe('SwitchesService', () => {
       const mockSwitches = [
         {
           id: 1,
-          name: 'Clicky Switch',
+          name: 'Switch 1',
           brand: 'Test Brand',
-          switchType: 'clicky',
-          stemType: 'Cherry',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'RGB',
+          tags: ['Clicky', 'Stock', 'Spring Swapped'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -365,8 +240,8 @@ describe('SwitchesService', () => {
 
       const result = await service.getTags([1]);
 
-      expect(result).toEqual(expect.arrayContaining(['clicky', 'Cherry', 'Stock', 'RGB Compatible']));
-      expect(result.length).toBe(4);
+      expect(result).toEqual(expect.arrayContaining(['Clicky', 'Stock', 'Spring Swapped']));
+      expect(result.length).toBe(3);
     });
 
     it('should handle database errors gracefully', async () => {
@@ -375,55 +250,39 @@ describe('SwitchesService', () => {
       await expect(service.getTags([1])).rejects.toThrow('Database error');
     });
 
-    it('should handle different LED compatibility values correctly', async () => {
+    it('should handle various switch types and modifications', async () => {
       const mockSwitches = [
         {
           id: 1,
-          name: 'Linear Switch RGB',
+          name: 'Switch 1',
           brand: 'Test Brand',
-          switchType: 'linear',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'RGB',
+          tags: ['Linear', 'Stock'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
-          name: 'Linear Switch SMD',
+          name: 'Switch 2',
           brand: 'Test Brand',
-          switchType: 'linear',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'SMD',
+          tags: ['Tactile', 'Lubed', 'Filmed'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 3,
-          name: 'Linear Switch Through-hole',
+          name: 'Switch 3',
           brand: 'Test Brand',
-          switchType: 'linear',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'Through-hole',
+          tags: ['Clicky', 'Spring Swapped'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 4,
-          name: 'Linear Switch None',
+          name: 'Switch 4',
           brand: 'Test Brand',
-          switchType: 'linear',
-          stemType: 'MX',
-          mountingType: 'PCB Mount (3-pin)',
-          factoryLubed: false,
-          ledCompatibility: 'None',
+          tags: ['Silent', 'Frankenswitch', 'Lubed'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -431,10 +290,10 @@ describe('SwitchesService', () => {
 
       const result = await service.getTags([1, 2, 3, 4]);
 
-      // Only non-'None' values should add RGB Compatible tag
-      const rgbCompatibleCount = result.filter(tag => tag === 'RGB Compatible').length;
-      expect(rgbCompatibleCount).toBe(1); // Should only appear once despite multiple compatible switches
-      expect(result).not.toContain('None');
+      expect(result).toEqual(expect.arrayContaining([
+        'Linear', 'Tactile', 'Clicky', 'Silent',
+        'Stock', 'Lubed', 'Filmed', 'Spring Swapped', 'Frankenswitch'
+      ]));
     });
   });
 });

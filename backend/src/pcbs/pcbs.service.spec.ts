@@ -61,15 +61,7 @@ describe('PcbsService', () => {
         id: 1, 
         name: 'DZ60RGB V2', 
         brand: 'KBDfans',
-        layoutSize: '60%',
-        layoutStandard: 'ANSI',
-        layoutSupport: '[]',
-        switchPins: '3-pin',
-        encoderSupport: false,
-        firmware: 'QMK',
-        hotswap: true,
-        wirelessSupport: false,
-        rgbSupport: true,
+        tags: ['60%', 'ANSI Layout', 'Hotswap', 'QMK/VIA Compatible', 'Per-Key RGB'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -102,15 +94,7 @@ describe('PcbsService', () => {
         id: 1, 
         name: 'DZ60RGB V2', 
         brand: 'KBDfans',
-        layoutSize: '60%',
-        layoutStandard: 'ANSI',
-        layoutSupport: '[]',
-        switchPins: '3-pin',
-        encoderSupport: false,
-        firmware: 'QMK',
-        hotswap: true,
-        wirelessSupport: false,
-        rgbSupport: true,
+        tags: ['60%', 'ANSI Layout', 'Hotswap', 'QMK/VIA Compatible', 'Per-Key RGB'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -127,39 +111,23 @@ describe('PcbsService', () => {
   });
 
   describe('getTags', () => {
-    it('should return tags from pcb properties', async () => {
+    it('should return tags from pcb tags array', async () => {
       const mockPcbs = [
         {
           id: 1,
           name: 'PCB 1',
           brand: 'Test Brand',
-          layoutSize: '60%',
-          layoutStandard: 'ANSI',
-          layoutSupport: '["ANSI"]',
-          switchPins: '3-pin',
-          firmware: 'QMK',
-          hotswap: true,
-          wirelessSupport: false,
-          rgbSupport: true,
-          encoderSupport: false,
+          tags: ['60%', 'ANSI Layout', 'QMK/VIA Compatible', 'Hotswap', 'Per-Key RGB'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'PCB 2',
           brand: 'Test Brand',
-          layoutSize: '65%',
-          layoutStandard: 'ISO',
-          layoutSupport: '["ISO"]',
-          switchPins: '5-pin',
-          firmware: 'VIA',
-          hotswap: false,
-          wirelessSupport: true,
-          rgbSupport: false,
-          encoderSupport: true,
+          tags: ['65%', 'ISO Layout', 'Bluetooth / Wireless', 'Soldered', 'Flex Cuts'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -168,94 +136,13 @@ describe('PcbsService', () => {
       const result = await service.getTags([1, 2]);
 
       expect(result).toEqual(expect.arrayContaining([
-        '60%', 'ANSI Layout', 'QMK Compatible', 'Hotswap', 'Per-Key RGB',
-        '65%', 'ISO Layout', 'VIA Compatible', 'Soldered', 'Bluetooth / Wireless', 'Rotary Knob / Encoder'
+        '60%', 'ANSI Layout', 'QMK/VIA Compatible', 'Hotswap', 'Per-Key RGB',
+        '65%', 'ISO Layout', 'Bluetooth / Wireless', 'Soldered', 'Flex Cuts'
       ]));
       expect(prisma.pcb.findMany).toHaveBeenCalledWith({
         where: { id: { in: [1, 2] } },
-        select: { 
-          layoutSize: true, 
-          layoutStandard: true, 
-          firmware: true, 
-          hotswap: true, 
-          wirelessSupport: true, 
-          rgbSupport: true,
-          encoderSupport: true 
-        }
+        select: { tags: true }
       });
-    });
-
-    it('should handle hotswap vs soldered correctly', async () => {
-      const mockPcbs = [
-        {
-          id: 1,
-          name: 'PCB 1',
-          brand: 'Test Brand',
-          layoutSize: '60%',
-          layoutStandard: 'ANSI',
-          layoutSupport: '["ANSI"]',
-          switchPins: '3-pin',
-          firmware: 'QMK',
-          hotswap: true,
-          wirelessSupport: false,
-          rgbSupport: false,
-          encoderSupport: false,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 2,
-          name: 'PCB 2',
-          brand: 'Test Brand',
-          layoutSize: '60%',
-          layoutStandard: 'ANSI',
-          layoutSupport: '["ANSI"]',
-          switchPins: '3-pin',
-          firmware: 'QMK',
-          hotswap: false,
-          wirelessSupport: false,
-          rgbSupport: false,
-          encoderSupport: false,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.pcb.findMany.mockResolvedValue(mockPcbs);
-
-      const result = await service.getTags([1, 2]);
-
-      expect(result).toContain('Hotswap');
-      expect(result).toContain('Soldered');
-    });
-
-    it('should handle feature flags correctly', async () => {
-      const mockPcbs = [
-        {
-          id: 1,
-          name: 'PCB 1',
-          brand: 'Test Brand',
-          layoutSize: '60%',
-          layoutStandard: 'ANSI',
-          layoutSupport: '["ANSI"]',
-          switchPins: '3-pin',
-          firmware: 'QMK',
-          hotswap: true,
-          wirelessSupport: true,
-          rgbSupport: true,
-          encoderSupport: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.pcb.findMany.mockResolvedValue(mockPcbs);
-
-      const result = await service.getTags([1]);
-
-      expect(result).toContain('Bluetooth / Wireless');
-      expect(result).toContain('Per-Key RGB');
-      expect(result).toContain('Rotary Knob / Encoder');
     });
 
     it('should remove duplicate tags', async () => {
@@ -264,33 +151,17 @@ describe('PcbsService', () => {
           id: 1,
           name: 'PCB 1',
           brand: 'Test Brand',
-          layoutSize: '60%', // Duplicate
-          layoutStandard: 'ANSI', // Duplicate
-          layoutSupport: '["ANSI"]',
-          switchPins: '3-pin',
-          firmware: 'QMK', // Duplicate
-          hotswap: true,
-          wirelessSupport: false,
-          rgbSupport: true,
-          encoderSupport: false,
+          tags: ['60%', 'ANSI Layout', 'QMK/VIA Compatible', 'Hotswap'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'PCB 2',
           brand: 'Test Brand',
-          layoutSize: '60%', // Duplicate
-          layoutStandard: 'ANSI', // Duplicate
-          layoutSupport: '["ANSI"]',
-          switchPins: '3-pin',
-          firmware: 'QMK', // Duplicate
-          hotswap: true, // Will create 'Hotswap' tag again
-          wirelessSupport: false,
-          rgbSupport: false,
-          encoderSupport: false,
+          tags: ['60%', 'ANSI Layout', 'QMK/VIA Compatible', 'Soldered'], // Some duplicates
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -300,44 +171,28 @@ describe('PcbsService', () => {
 
       // Should only have unique tags
       expect(result).toEqual(expect.arrayContaining([
-        '60%', 'ANSI Layout', 'QMK Compatible', 'Hotswap', 'Per-Key RGB'
+        '60%', 'ANSI Layout', 'QMK/VIA Compatible', 'Hotswap', 'Soldered'
       ]));
       expect(result.length).toBe(5); // Should have exactly 5 unique tags
     });
 
-    it('should handle null/undefined properties', async () => {
+    it('should handle pcbs with empty tags arrays', async () => {
       const mockPcbs = [
         {
           id: 1,
           name: 'PCB 1',
           brand: 'Test Brand',
-          layoutSize: '60%',
-          layoutStandard: null,
-          layoutSupport: '[]',
-          switchPins: '3-pin',
-          firmware: null,
-          hotswap: true,
-          wirelessSupport: false,
-          rgbSupport: false,
-          encoderSupport: false,
+          tags: ['60%', 'Hotswap'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'PCB 2',
           brand: 'Test Brand',
-          layoutSize: null,
-          layoutStandard: 'ISO',
-          layoutSupport: '[]',
-          switchPins: '5-pin',
-          firmware: 'VIA',
-          hotswap: false,
-          wirelessSupport: true,
-          rgbSupport: false,
-          encoderSupport: false,
+          tags: [], // Empty tags array
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -345,11 +200,9 @@ describe('PcbsService', () => {
 
       const result = await service.getTags([1, 2]);
 
-      // Should only include non-null/undefined values
-      expect(result).toEqual(expect.arrayContaining([
-        '60%', 'Hotswap', 'ISO Layout', 'VIA Compatible', 'Soldered', 'Bluetooth / Wireless'
-      ]));
-      expect(result.length).toBe(6);
+      // Should only include tags from non-empty arrays
+      expect(result).toEqual(expect.arrayContaining(['60%', 'Hotswap']));
+      expect(result.length).toBe(2);
     });
 
     it('should handle empty pcb IDs array', async () => {
@@ -360,15 +213,7 @@ describe('PcbsService', () => {
       expect(result).toEqual([]);
       expect(prisma.pcb.findMany).toHaveBeenCalledWith({
         where: { id: { in: [] } },
-        select: { 
-          layoutSize: true, 
-          layoutStandard: true, 
-          firmware: true, 
-          hotswap: true, 
-          wirelessSupport: true, 
-          rgbSupport: true,
-          encoderSupport: true 
-        }
+        select: { tags: true }
       });
     });
 
@@ -386,17 +231,9 @@ describe('PcbsService', () => {
           id: 1,
           name: 'PCB 1',
           brand: 'Test Brand',
-          layoutSize: '75%',
-          layoutStandard: 'JIS',
-          layoutSupport: '[]',
-          switchPins: 'Both',
-          firmware: 'ZMK',
-          hotswap: false,
-          wirelessSupport: true,
-          rgbSupport: true,
-          encoderSupport: true,
+          tags: ['75%', 'HHKB Layout', 'QMK/VIA Compatible', 'Soldered', 'Bluetooth / Wireless', 'Per-Key RGB', 'Flex Cuts'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -405,7 +242,7 @@ describe('PcbsService', () => {
       const result = await service.getTags([1]);
 
       expect(result).toEqual(expect.arrayContaining([
-        '75%', 'JIS Layout', 'ZMK Compatible', 'Soldered', 'Bluetooth / Wireless', 'Per-Key RGB', 'Rotary Knob / Encoder'
+        '75%', 'HHKB Layout', 'QMK/VIA Compatible', 'Soldered', 'Bluetooth / Wireless', 'Per-Key RGB', 'Flex Cuts'
       ]));
       expect(result.length).toBe(7);
     });
@@ -414,6 +251,46 @@ describe('PcbsService', () => {
       prisma.pcb.findMany.mockRejectedValue(new Error('Database error'));
 
       await expect(service.getTags([1])).rejects.toThrow('Database error');
+    });
+
+    it('should handle various PCB feature combinations', async () => {
+      const mockPcbs = [
+        {
+          id: 1,
+          name: 'PCB 1',
+          brand: 'Test Brand',
+          tags: ['60%', 'ANSI Layout', 'Hotswap', 'QMK/VIA Compatible'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          id: 2,
+          name: 'PCB 2',
+          brand: 'Test Brand',
+          tags: ['65%', 'ISO Layout', 'Soldered', 'Bluetooth / Wireless', 'Per-Key RGB'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          id: 3,
+          name: 'PCB 3',
+          brand: 'Test Brand',
+          tags: ['75%', 'HHKB Layout', 'Hotswap', 'Flex Cuts', 'Split Spacebar'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
+      ];
+
+      prisma.pcb.findMany.mockResolvedValue(mockPcbs);
+
+      const result = await service.getTags([1, 2, 3]);
+
+      expect(result).toEqual(expect.arrayContaining([
+        '60%', '65%', '75%',
+        'ANSI Layout', 'ISO Layout', 'HHKB Layout',
+        'Hotswap', 'Soldered', 'QMK/VIA Compatible', 'Bluetooth / Wireless',
+        'Per-Key RGB', 'Flex Cuts', 'Split Spacebar'
+      ]));
     });
   });
 });

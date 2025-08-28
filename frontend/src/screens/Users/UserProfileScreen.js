@@ -103,10 +103,6 @@ export default function UserProfileScreen({ route, navigation }) {
   const handleBuildPress = (buildId) => {
     const { routes, index: currentIndex } = navigation.getState();
     
-    // Check if we came from BuildLogListScreen (this is the user's own profile)
-    const buildLogListRoute = routes.find(route => route.name === 'BuildLogList');
-    const isOwnProfile = !!buildLogListRoute;
-    
     // Check navigation stack for this specific build
     const buildLogRoutes = routes.filter(route => 
       route.name === 'BuildLogDetail' && 
@@ -171,21 +167,12 @@ export default function UserProfileScreen({ route, navigation }) {
       // Continue with navigation even if context update fails
     }
     
-    if (isOwnProfile) {
-      navigation.replace('BuildLogDetail', { 
-        buildId,
-        fromUserProfile: true,
-        sourceUserId: userId,
-        buildData: buildDataWithUser
-      });
-    } else {
-      navigation.push('BuildLogDetail', { 
-        buildId,
-        fromUserProfile: true,
-        sourceUserId: userId,
-        buildData: buildDataWithUser
-      });
-    }
+    navigation.push('BuildLogDetail', { 
+      buildId,
+      fromUserProfile: true,
+      sourceUserId: userId,
+      buildData: buildDataWithUser
+    });
   };
 
   const handleReportUser = async () => {

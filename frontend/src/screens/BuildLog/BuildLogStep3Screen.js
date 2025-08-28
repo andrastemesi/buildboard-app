@@ -58,13 +58,9 @@ export default function BuildLogStep3Screen({ navigation, route }) {
   const [submittingBuild, setSubmittingBuild] = useState(false);
 
   // Initialize all categories as collapsed except the first one
-  const [collapsedCategories, setCollapsedCategories] = useState(() => {
+  const [openCategory, setOpenCategory] = useState(() => {
     const categories = Object.keys(ORGANIZED_TAGS);
-    const initialState = {};
-    categories.forEach((category, index) => {
-      initialState[category] = index !== 0; // First category (index 0) is expanded
-    });
-    return initialState;
+    return categories[0]; // First category is expanded by default
   });
 
   // Set header title based on edit mode
@@ -337,23 +333,20 @@ export default function BuildLogStep3Screen({ navigation, route }) {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>👀 Browse Catalog</Text>
               {Object.entries(ORGANIZED_TAGS).map(([category, tags]) => {
-                const isCollapsed = collapsedCategories[category];
+                const isOpen = openCategory === category;
                 return (
                   <View key={category} style={styles.categoryContainer}>
                     <TouchableOpacity
                       style={styles.categoryHeader}
-                      onPress={() => setCollapsedCategories(prev => ({
-                        ...prev,
-                        [category]: !prev[category]
-                      }))}
+                      onPress={() => setOpenCategory(isOpen ? null : category)}
                       activeOpacity={0.7}
                     >
-                      <Text style={styles.categoryToggle}>{isCollapsed ? '►' : '▼'}</Text>
+                      <Text style={styles.categoryToggle}>{isOpen ? '▼' : '►'}</Text>
                       <Text style={styles.categoryTitle}>{category}</Text>
                     </TouchableOpacity>
-                    {!isCollapsed && (
+                    {isOpen && (
                       <View style={styles.tagsContainer}>
-                        {tags.filter(tag => !suggestedTags.includes(tag)).map((tag) => (
+                        {tags.map((tag) => (
                           <TagChip
                             key={tag}
                             tag={tag}
@@ -536,6 +529,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     backgroundColor: colors.surfaceTertiary,
     borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
   },
   categoryContainer: {
     marginBottom: spacing.sm,

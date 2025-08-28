@@ -61,10 +61,7 @@ describe('CasesService', () => {
         id: 1, 
         name: 'Tofu60', 
         brand: 'KBDfans',
-        layoutSize: '60%',
-        mountingStyle: 'Gasket Mount',
-        caseMaterial: 'Aluminum',
-        caseFinish: 'Anodized',
+        tags: ['60%', 'Gasket Mount', 'Aluminum', 'Anodized'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -97,10 +94,7 @@ describe('CasesService', () => {
         id: 1, 
         name: 'Tofu60', 
         brand: 'KBDfans',
-        layoutSize: '60%',
-        mountingStyle: 'Gasket Mount',
-        caseMaterial: 'Aluminum',
-        caseFinish: 'Anodized',
+        tags: ['60%', 'Gasket Mount', 'Aluminum', 'Anodized'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -117,29 +111,23 @@ describe('CasesService', () => {
   });
 
   describe('getTags', () => {
-    it('should return tags from case properties', async () => {
+    it('should return tags from case tags array', async () => {
       const mockCases = [
         {
           id: 1,
           name: 'Case 1',
           brand: 'Test Brand',
-          layoutSize: '65%',
-          mountingStyle: 'gasket-mount',
-          caseMaterial: 'aluminum',
-          caseFinish: 'anodized',
+          tags: ['65%', 'Gasket Mount', 'Aluminum', 'Anodized'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Case 2',
           brand: 'Test Brand',
-          layoutSize: '60%',
-          mountingStyle: 'tray-mount',
-          caseMaterial: 'plastic',
-          caseFinish: 'painted',
+          tags: ['60%', 'Tray Mount', 'Polycarbonate'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -148,12 +136,12 @@ describe('CasesService', () => {
       const result = await service.getTags([1, 2]);
 
       expect(result).toEqual(expect.arrayContaining([
-        '65%', 'gasket-mount', 'aluminum', 'anodized',
-        '60%', 'tray-mount', 'plastic', 'painted'
+        '65%', 'Gasket Mount', 'Aluminum', 'Anodized',
+        '60%', 'Tray Mount', 'Polycarbonate'
       ]));
       expect(prisma.case.findMany).toHaveBeenCalledWith({
         where: { id: { in: [1, 2] } },
-        select: { layoutSize: true, mountingStyle: true, caseMaterial: true, caseFinish: true }
+        select: { tags: true }
       });
     });
 
@@ -165,7 +153,7 @@ describe('CasesService', () => {
       expect(result).toEqual([]);
       expect(prisma.case.findMany).toHaveBeenCalledWith({
         where: { id: { in: [] } },
-        select: { layoutSize: true, mountingStyle: true, caseMaterial: true, caseFinish: true }
+        select: { tags: true }
       });
     });
 
@@ -175,23 +163,17 @@ describe('CasesService', () => {
           id: 1,
           name: 'Case 1',
           brand: 'Test Brand',
-          layoutSize: '60%',
-          mountingStyle: 'gasket-mount',
-          caseMaterial: 'aluminum',
-          caseFinish: 'anodized',
+          tags: ['60%', 'Gasket Mount', 'Aluminum', 'Anodized'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Case 2',
           brand: 'Test Brand',
-          layoutSize: '60%', // Duplicate
-          mountingStyle: 'gasket-mount', // Duplicate
-          caseMaterial: 'aluminum', // Duplicate
-          caseFinish: 'sandblasted',
+          tags: ['60%', 'Gasket Mount', 'Aluminum', 'E-Coated'], // Some duplicates
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -201,34 +183,28 @@ describe('CasesService', () => {
 
       // Should not contain duplicates
       expect(result).toEqual(expect.arrayContaining([
-        '60%', 'gasket-mount', 'aluminum', 'anodized', 'sandblasted'
+        '60%', 'Gasket Mount', 'Aluminum', 'Anodized', 'E-Coated'
       ]));
       expect(result.length).toBe(5); // Should have exactly 5 unique tags
     });
 
-    it('should handle cases with null/undefined properties', async () => {
+    it('should handle cases with empty tags arrays', async () => {
       const mockCases = [
         {
           id: 1,
           name: 'Case 1',
           brand: 'Test Brand',
-          layoutSize: '65%',
-          mountingStyle: null,
-          caseMaterial: null,
-          caseFinish: 'anodized',
+          tags: ['65%', 'Anodized'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Case 2',
           brand: 'Test Brand',
-          layoutSize: null,
-          mountingStyle: 'tray-mount',
-          caseMaterial: 'plastic',
-          caseFinish: null,
+          tags: [], // Empty tags array
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -236,9 +212,9 @@ describe('CasesService', () => {
 
       const result = await service.getTags([1, 2]);
 
-      // Should only include non-null/undefined values
-      expect(result).toEqual(expect.arrayContaining(['65%', 'anodized', 'tray-mount', 'plastic']));
-      expect(result.length).toBe(4);
+      // Should only include tags from non-empty arrays
+      expect(result).toEqual(expect.arrayContaining(['65%', 'Anodized']));
+      expect(result.length).toBe(2);
     });
 
     it('should handle cases not found', async () => {
@@ -255,12 +231,9 @@ describe('CasesService', () => {
           id: 1,
           name: 'Case 1',
           brand: 'Test Brand',
-          layoutSize: '75%',
-          mountingStyle: 'top-mount',
-          caseMaterial: 'brass',
-          caseFinish: 'polished',
+          tags: ['75%', 'Top Mount', 'Brass', 'Cerakoted'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -268,7 +241,7 @@ describe('CasesService', () => {
 
       const result = await service.getTags([1]);
 
-      expect(result).toEqual(expect.arrayContaining(['75%', 'top-mount', 'brass', 'polished']));
+      expect(result).toEqual(expect.arrayContaining(['75%', 'Top Mount', 'Brass', 'Cerakoted']));
       expect(result.length).toBe(4);
     });
 

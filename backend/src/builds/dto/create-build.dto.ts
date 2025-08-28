@@ -1,4 +1,5 @@
-import { IsString, IsInt, IsOptional, Length, ValidateIf, IsBoolean, IsArray, ArrayMaxSize } from 'class-validator';
+import { IsString, IsInt, IsOptional, Length, ValidateIf, IsBoolean, IsArray, ArrayMaxSize, IsIn } from 'class-validator';
+import { getAllTags } from '../../shared/constants/build-tags';
 
 export class CreateBuildDto {
   @IsString()
@@ -112,6 +113,8 @@ export class CreateBuildDto {
   // Tags (Step 3)
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(20, { message: 'Maximum 20 tags allowed' })
+  @IsIn(getAllTags(), { each: true, message: 'Each tag must be from the predefined list' })
   @IsOptional()
   tags?: string[];
 }

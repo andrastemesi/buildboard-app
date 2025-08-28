@@ -44,13 +44,13 @@ describe('StabilizersService', () => {
 
     it('should handle limit parameter', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
-      await service.findAll({ search: 'Durock', limit: 3 });
+      await service.findAll({ search: 'Cherry', limit: 3 });
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
 
     it('should trim search parameter', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
-      await service.findAll({ search: '  Durock  ' });
+      await service.findAll({ search: '  Cherry  ' });
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
   });
@@ -59,21 +59,19 @@ describe('StabilizersService', () => {
     it('should find stabilizer by exact name (case insensitive)', async () => {
       const mockStabilizer = { 
         id: 1, 
-        name: 'Durock V2', 
-        brand: 'Durock',
-        mountingStyle: 'Screw-in',
-        layoutSize: 'Universal',
-        material: 'Polycarbonate',
+        name: 'Cherry Stabilizers', 
+        brand: 'Cherry',
+        tags: ['Screw-in', 'Polycarbonate'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
       prisma.stabilizers.findFirst.mockResolvedValue(mockStabilizer);
 
-      const result = await service.findByName('durock v2');
+      const result = await service.findByName('cherry stabilizers');
       expect(result).toBe(1);
       expect(prisma.stabilizers.findFirst).toHaveBeenCalledWith({
         where: {
-          name: { equals: 'durock v2', mode: 'insensitive' }
+          name: { equals: 'cherry stabilizers', mode: 'insensitive' }
         }
       });
     });
@@ -94,48 +92,42 @@ describe('StabilizersService', () => {
     it('should trim whitespace from name', async () => {
       const mockStabilizer = { 
         id: 1, 
-        name: 'Durock V2', 
-        brand: 'Durock',
-        mountingStyle: 'Screw-in',
-        layoutSize: 'Universal',
-        material: 'Polycarbonate',
+        name: 'Cherry Stabilizers', 
+        brand: 'Cherry',
+        tags: ['Screw-in', 'Polycarbonate'],
         createdAt: new Date(),
         updatedAt: new Date()
       };
       prisma.stabilizers.findFirst.mockResolvedValue(mockStabilizer);
 
-      const result = await service.findByName('  Durock V2  ');
+      const result = await service.findByName('  Cherry Stabilizers  ');
       expect(result).toBe(1);
       expect(prisma.stabilizers.findFirst).toHaveBeenCalledWith({
         where: {
-          name: { equals: 'Durock V2', mode: 'insensitive' }
+          name: { equals: 'Cherry Stabilizers', mode: 'insensitive' }
         }
       });
     });
   });
 
   describe('getTags', () => {
-    it('should return tags from stabilizer properties', async () => {
+    it('should return tags from stabilizer tags array', async () => {
       const mockStabilizers = [
         {
           id: 1,
           name: 'Stabilizer 1',
           brand: 'Test Brand',
-          mountingStyle: 'Screw-in',
-          layoutSize: '60%',
-          material: 'Polycarbonate',
+          tags: ['Screw-in', 'Polycarbonate', '60%'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Stabilizer 2',
           brand: 'Test Brand',
-          mountingStyle: 'Clip-in',
-          layoutSize: '65%',
-          material: 'Nylon',
+          tags: ['Clip-in', 'Nylon', 'TKL / Tenkeyless / 80%'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -144,53 +136,12 @@ describe('StabilizersService', () => {
       const result = await service.getTags([1, 2]);
 
       expect(result).toEqual(expect.arrayContaining([
-        'Screw-in', '60%', 'Polycarbonate',
-        'Clip-in', '65%', 'Nylon'
+        'Screw-in', 'Polycarbonate', '60%', 'Clip-in', 'Nylon', 'TKL / Tenkeyless / 80%'
       ]));
       expect(prisma.stabilizers.findMany).toHaveBeenCalledWith({
         where: { id: { in: [1, 2] } },
-        select: { 
-          mountingStyle: true, 
-          layoutSize: true, 
-          material: true 
-        }
+        select: { tags: true }
       });
-    });
-
-    it('should exclude Universal layout size', async () => {
-      const mockStabilizers = [
-        {
-          id: 1,
-          name: 'Stabilizer 1',
-          brand: 'Test Brand',
-          mountingStyle: 'Screw-in',
-          layoutSize: 'Universal',
-          material: 'Polycarbonate',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          id: 2,
-          name: 'Stabilizer 2',
-          brand: 'Test Brand',
-          mountingStyle: 'Clip-in',
-          layoutSize: '60%',
-          material: 'Nylon',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }
-      ];
-
-      prisma.stabilizers.findMany.mockResolvedValue(mockStabilizers);
-
-      const result = await service.getTags([1, 2]);
-
-      expect(result).not.toContain('Universal');
-      expect(result).toContain('60%');
-      expect(result).toContain('Screw-in');
-      expect(result).toContain('Clip-in');
-      expect(result).toContain('Polycarbonate');
-      expect(result).toContain('Nylon');
     });
 
     it('should remove duplicate tags', async () => {
@@ -199,21 +150,17 @@ describe('StabilizersService', () => {
           id: 1,
           name: 'Stabilizer 1',
           brand: 'Test Brand',
-          mountingStyle: 'Screw-in', // Duplicate
-          layoutSize: '60%', // Duplicate
-          material: 'Polycarbonate', // Duplicate
+          tags: ['Screw-in', 'Polycarbonate', '60%'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Stabilizer 2',
           brand: 'Test Brand',
-          mountingStyle: 'Screw-in', // Duplicate
-          layoutSize: '60%', // Duplicate
-          material: 'Polycarbonate', // Duplicate
+          tags: ['Screw-in', 'POM', '60%'], // Some duplicates
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -222,31 +169,29 @@ describe('StabilizersService', () => {
       const result = await service.getTags([1, 2]);
 
       // Should only have unique tags
-      expect(result).toEqual(expect.arrayContaining(['Screw-in', '60%', 'Polycarbonate']));
-      expect(result.length).toBe(3); // Should have exactly 3 unique tags
+      expect(result).toEqual(expect.arrayContaining([
+        'Screw-in', 'Polycarbonate', '60%', 'POM'
+      ]));
+      expect(result.length).toBe(4); // Should have exactly 4 unique tags
     });
 
-    it('should handle null/undefined properties', async () => {
+    it('should handle stabilizers with empty tags arrays', async () => {
       const mockStabilizers = [
         {
           id: 1,
           name: 'Stabilizer 1',
           brand: 'Test Brand',
-          mountingStyle: 'Screw-in',
-          layoutSize: null,
-          material: null,
+          tags: ['Plate Mount', 'Steel'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Stabilizer 2',
           brand: 'Test Brand',
-          mountingStyle: null,
-          layoutSize: '65%',
-          material: 'Nylon',
+          tags: [], // Empty tags array
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -254,9 +199,9 @@ describe('StabilizersService', () => {
 
       const result = await service.getTags([1, 2]);
 
-      // Should only include non-null/undefined values
-      expect(result).toEqual(expect.arrayContaining(['Screw-in', '65%', 'Nylon']));
-      expect(result.length).toBe(3);
+      // Should only include tags from non-empty arrays
+      expect(result).toEqual(expect.arrayContaining(['Plate Mount', 'Steel']));
+      expect(result.length).toBe(2);
     });
 
     it('should handle empty stabilizer IDs array', async () => {
@@ -267,11 +212,7 @@ describe('StabilizersService', () => {
       expect(result).toEqual([]);
       expect(prisma.stabilizers.findMany).toHaveBeenCalledWith({
         where: { id: { in: [] } },
-        select: { 
-          mountingStyle: true, 
-          layoutSize: true, 
-          material: true 
-        }
+        select: { tags: true }
       });
     });
 
@@ -289,11 +230,9 @@ describe('StabilizersService', () => {
           id: 1,
           name: 'Stabilizer 1',
           brand: 'Test Brand',
-          mountingStyle: 'Plate-mount',
-          layoutSize: 'TKL',
-          material: 'ABS',
+          tags: ['Clip-in', 'Aluminum', 'Full-size / 100%'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
@@ -301,7 +240,7 @@ describe('StabilizersService', () => {
 
       const result = await service.getTags([1]);
 
-      expect(result).toEqual(expect.arrayContaining(['Plate-mount', 'TKL', 'ABS']));
+      expect(result).toEqual(expect.arrayContaining(['Clip-in', 'Aluminum', 'Full-size / 100%']));
       expect(result.length).toBe(3);
     });
 
@@ -311,53 +250,51 @@ describe('StabilizersService', () => {
       await expect(service.getTags([1])).rejects.toThrow('Database error');
     });
 
-    it('should handle mixed Universal and specific layout sizes', async () => {
+    it('should handle various stabilizer types and materials', async () => {
       const mockStabilizers = [
         {
           id: 1,
           name: 'Stabilizer 1',
           brand: 'Test Brand',
-          mountingStyle: 'Screw-in',
-          layoutSize: 'Universal', // Should be excluded
-          material: 'Polycarbonate',
+          tags: ['Screw-in', 'Polycarbonate'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
           name: 'Stabilizer 2',
           brand: 'Test Brand',
-          mountingStyle: 'Clip-in',
-          layoutSize: '75%', // Should be included
-          material: 'Nylon',
+          tags: ['Clip-in', 'Nylon', '65%'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 3,
           name: 'Stabilizer 3',
           brand: 'Test Brand',
-          mountingStyle: 'PCB-mount',
-          layoutSize: 'Full-size', // Should be included
-          material: 'POM',
+          tags: ['Plate Mount', 'POM', '75%'],
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          id: 4,
+          name: 'Stabilizer 4',
+          brand: 'Test Brand',
+          tags: ['Screw-in', 'Aluminum', 'TKL / Tenkeyless / 80%'],
+          createdAt: new Date(),
+          updatedAt: new Date()
         }
       ];
 
       prisma.stabilizers.findMany.mockResolvedValue(mockStabilizers);
 
-      const result = await service.getTags([1, 2, 3]);
+      const result = await service.getTags([1, 2, 3, 4]);
 
-      expect(result).not.toContain('Universal');
-      expect(result).toContain('75%');
-      expect(result).toContain('Full-size');
-      expect(result).toContain('Screw-in');
-      expect(result).toContain('Clip-in');
-      expect(result).toContain('PCB-mount');
-      expect(result).toContain('Polycarbonate');
-      expect(result).toContain('Nylon');
-      expect(result).toContain('POM');
+      expect(result).toEqual(expect.arrayContaining([
+        'Screw-in', 'Clip-in', 'Plate Mount',
+        'Polycarbonate', 'Nylon', 'POM', 'Aluminum',
+        '65%', '75%', 'TKL / Tenkeyless / 80%'
+      ]));
     });
   });
 });

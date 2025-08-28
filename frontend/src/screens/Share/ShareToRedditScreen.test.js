@@ -42,7 +42,7 @@ const sampleBuild = {
 
 const mockFormatBuildForReddit = {
   title: '[Build] Frost65 - Winter Edition - My latest mechanical keyboard build',
-  markdown: `# Frost65 - Winter Edition\n\nJust finished this build and wanted to share with the community! Here are the specs:\n\n| Component | Details |\n|---|---|\n| **Case** | Frost65 |\n| **PCB** | QMK PCB |\n| **Plate** | Aluminum |\n| **Switches** | Gateron Black Ink V2 |\n| **Keycaps** | GMK Minimal |\n| **Mods/Notes** | Lubed and filmed switches |\n\n---\n\n*Built and documented with [BuildBoard](https://buildboard.app) - the mechanical keyboard build companion app*`,
+  markdown: `# Frost65 - Winter Edition\n\nJust finished this build and wanted to share with the community! Here are the specs:\n\n| Component | Details |\n|---|---|\n| **Case / Kit** | Frost65 |\n| **PCB** | QMK PCB |\n| **Plate** | Aluminum |\n| **Switches** | Gateron Black Ink V2 |\n| **Keycaps** | GMK Minimal |\n| **Mods/Notes** | Lubed and filmed switches |\n\n---\n#tag1 #tag2\n\n*Documented and shared with Keebuilder - the mechanical keyboard build companion app*`,
 };
 
 const renderWithContext = (Component, contextValue = { buildLogs: [sampleBuild] }) => {
@@ -62,15 +62,16 @@ describe('ShareToRedditScreen', () => {
   });
 
   it('renders the screen with build content', () => {
-    const { getByText } = renderWithContext(ShareToRedditScreen);
+    const { getByText, getByTestId } = renderWithContext(ShareToRedditScreen);
     
     expect(getByText('Share to Reddit')).toBeTruthy();
-    expect(getByText('Copy the content below and paste it to r/MechanicalKeyboards')).toBeTruthy();
+    expect(getByText(/Copy and paste to/i)).toBeTruthy();
+    expect(getByText('r/MechanicalKeyboards')).toBeTruthy();
     expect(getByText('Post Title')).toBeTruthy();
     expect(getByText('Post Content')).toBeTruthy();
-    expect(getByText('Copy Title')).toBeTruthy();
-    expect(getByText('Copy Content')).toBeTruthy();
-    expect(getByText('Copy Full Post (Title + Content)')).toBeTruthy();
+    expect(getByTestId('copy-title-button')).toBeTruthy();
+    expect(getByTestId('copy-content-button')).toBeTruthy();
+    expect(getByText('Copy Full Post')).toBeTruthy();
   });
 
   it('displays formatted title and markdown content', () => {
@@ -90,16 +91,14 @@ describe('ShareToRedditScreen', () => {
   it('shows tips section', () => {
     const { getByText } = renderWithContext(ShareToRedditScreen);
     
-    expect(getByText('💡 Tips for Reddit:')).toBeTruthy();
-    expect(getByText('• Add your photos to the post')).toBeTruthy();
-    expect(getByText('• Include sound tests if you have them')).toBeTruthy();
-    expect(getByText('• Engage with comments to build community')).toBeTruthy();
+    expect(getByText('💡 Tips:')).toBeTruthy();
+    expect(getByText('• Add photos • Include sound tests')).toBeTruthy();
   });
 
   it('handles copy title button press', async () => {
-    const { getByText } = renderWithContext(ShareToRedditScreen);
+    const { getByTestId } = renderWithContext(ShareToRedditScreen);
     
-    const copyTitleButton = getByText('Copy Title');
+    const copyTitleButton = getByTestId('copy-title-button');
     await act(async () => {
       fireEvent.press(copyTitleButton);
     });
@@ -108,9 +107,9 @@ describe('ShareToRedditScreen', () => {
   });
 
   it('handles copy content button press', async () => {
-    const { getByText } = renderWithContext(ShareToRedditScreen);
+    const { getByTestId } = renderWithContext(ShareToRedditScreen);
     
-    const copyContentButton = getByText('Copy Content');
+    const copyContentButton = getByTestId('copy-content-button');
     await act(async () => {
       fireEvent.press(copyContentButton);
     });
@@ -121,7 +120,7 @@ describe('ShareToRedditScreen', () => {
   it('handles copy full post button press', async () => {
     const { getByText } = renderWithContext(ShareToRedditScreen);
     
-    const copyAllButton = getByText('Copy Full Post (Title + Content)');
+    const copyAllButton = getByText('Copy Full Post');
     await act(async () => {
       fireEvent.press(copyAllButton);
     });
@@ -167,7 +166,7 @@ describe('ShareToRedditScreen', () => {
 
     const differentMockFormat = {
       title: '[Build] Tofu65 - Black - My latest mechanical keyboard build',
-      markdown: `# Tofu65 - Black\n\nJust finished this build and wanted to share with the community! Here are the specs:\n\n| Component | Details |\n|---|---|\n| **Case** | Tofu65 |\n| **PCB** | QMK PCB |\n| **Plate** | Aluminum |\n| **Switches** | Cherry MX Red |\n| **Keycaps** | PBT Dye-Sub |\n| **Mods/Notes** | Stock build, no mods |\n\n---\n\n*Built and documented with [BuildBoard](https://buildboard.app) - the mechanical keyboard build companion app*`,
+      markdown: `# Tofu65 - Black\n\nJust finished this build and wanted to share with the community! Here are the specs:\n\n| Component | Details |\n|---|---|\n| **Case / Kit** | Tofu65 |\n| **PCB** | QMK PCB |\n| **Plate** | Aluminum |\n| **Switches** | Cherry MX Red |\n| **Keycaps** | PBT Dye-Sub |\n| **Mods/Notes** | Stock build, no mods |\n\n---\n\n*Documented and shared with Keebuilder - the mechanical keyboard build companion app*`,
     };
 
     formatBuildForReddit.mockReturnValue(differentMockFormat);
@@ -196,7 +195,7 @@ describe('ShareToRedditScreen', () => {
 
     const minimalMockFormat = {
       title: '[Build] Minimal Build - My latest mechanical keyboard build',
-      markdown: `# Minimal Build\n\nJust finished this build and wanted to share with the community! Here are the specs:\n\n| Component | Details |\n|---|---|\n| **Case** | Not specified |\n| **PCB** | Not specified |\n| **Plate** | Not specified |\n| **Switches** | Not specified |\n| **Keycaps** | Not specified |\n| **Mods/Notes** | Stock build |\n\n---\n\n*Built and documented with [BuildBoard](https://buildboard.app) - the mechanical keyboard build companion app*`,
+      markdown: `# Minimal Build\n\nJust finished this build and wanted to share with the community! Here are the specs:\n\n| Component | Details |\n|---|---|\n| **Case / Kit** | Not specified |\n| **PCB** | Not specified |\n| **Plate** | Not specified |\n| **Switches** | Not specified |\n| **Keycaps** | Not specified |\n| **Mods/Notes** | Stock build |\n\n---\n\n*Documented and shared with Keebuilder - the mechanical keyboard build companion app*`,
     };
 
     formatBuildForReddit.mockReturnValue(minimalMockFormat);

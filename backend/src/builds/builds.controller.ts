@@ -4,6 +4,7 @@ import { CreateBuildDto } from './dto/create-build.dto';
 import { UpdateBuildDto } from './dto/update-build.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
+import { ORGANIZED_TAGS } from '../shared/constants/build-tags';
 
 @Controller('builds')
 export class BuildsController {
@@ -27,6 +28,15 @@ export class BuildsController {
     return this.buildsService.findAllPublic(userId, sortBy, limitNum, cursor);
   }
 
+  @Get('tags')
+  getTags() {
+    return {
+      organizedTags: ORGANIZED_TAGS,
+      categories: Object.keys(ORGANIZED_TAGS),
+      allTags: Object.values(ORGANIZED_TAGS).flat()
+    };
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post()
   create(@Body() createBuildDto: CreateBuildDto, @Request() req) {
@@ -41,10 +51,10 @@ export class BuildsController {
     return this.buildsService.findAll(userId);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Get(':id')
   async findOne(@Param('id') id: string, @Request() req) {
-    const userId = req.user.userId;
+    const userId = req.user?.userId;
     const build = await this.buildsService.findOne(+id, userId);
     if (!build) {
       throw new NotFoundException('Build not found');
@@ -54,7 +64,7 @@ export class BuildsController {
 
   @UseGuards(JwtAuthGuard)
   @Patch(':id')
-  update(@Param('id') id: string, @Request() req, @Body() updateBuildDto: UpdateBuildDto) {
+  update(@Param('id') id: string, @Body() updateBuildDto: UpdateBuildDto, @Request() req) {
     const userId = req.user.userId;
     return this.buildsService.update(+id, userId, updateBuildDto);
   }

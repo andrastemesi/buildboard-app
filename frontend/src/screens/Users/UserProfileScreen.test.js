@@ -379,32 +379,6 @@ describe('UserProfileScreen', () => {
       });
     });
 
-    it('should replace screen when navigating from own profile', async () => {
-      // Mock own profile navigation state (has BuildLogList)
-      mockNavigation.getState.mockReturnValue({
-        routes: [
-          { name: 'BuildLogList' },
-          { name: 'UserProfile', params: { userId: 2 } }
-        ],
-        index: 1
-      });
-
-      const { getByTestId } = renderComponent();
-      
-      await waitFor(() => {
-        expect(getByTestId('user-build-item-1')).toBeTruthy();
-      });
-      
-      fireEvent.press(getByTestId('user-build-item-1'));
-      
-      expect(mockNavigation.replace).toHaveBeenCalledWith('BuildLogDetail', {
-        buildId: 1,
-        fromUserProfile: true,
-        sourceUserId: 2,
-        buildData: mockBuilds[0]
-      });
-    });
-
     it('should handle duplicate build navigation by popping back', async () => {
       // Mock navigation state with existing BuildLogDetail
       mockNavigation.getState.mockReturnValue({
