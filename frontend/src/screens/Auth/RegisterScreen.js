@@ -123,6 +123,7 @@ const RegisterScreen = ({ navigation }) => {
             onChangeText={setPassword}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
+            keyboardType="default"
             editable={!isLoading}
             maxLength={128}
           />

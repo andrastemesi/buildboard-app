@@ -75,6 +75,7 @@ const LoginScreen = ({ navigation }) => {
           onChangeText={setPassword}
           secureTextEntry
           autoCapitalize="none"
+          keyboardType="default"
           disabled={isLoading}
           maxLength={128}
         />
