@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Request } from 'express';
+import { RedisService } from '../../redis/redis.service';
 
 interface RateLimitInfo {
   count: number;
@@ -11,22 +12,18 @@ interface RateLimitInfo {
 @Injectable()
 export class AntiAbuseService {
   private readonly logger = new Logger(AntiAbuseService.name);
-  private readonly attempts = new Map<string, RateLimitInfo>();
-  private readonly suspiciousIPs = new Set<string>();
-  
-  // Clean up old entries every 5 minutes
-  private readonly cleanupInterval = setInterval(() => {
-    this.cleanup();
-  }, 5 * 60 * 1000);
+
+  constructor(private readonly redisService: RedisService) {}
 
   /**
    * Check if an IP has created too many successful accounts
+   * This atomically checks the limit AND increments the counter to record the attempt
    */
-  checkSuccessfulRegistrations(req: Request): boolean {
+  async checkSuccessfulRegistrations(req: Request): Promise<boolean> {
     const ip = this.getClientIP(req);
     const key = `successful_reg:${ip}`;
     
-    return this.checkRateLimit(key, {
+    return await this.checkAndIncrementRateLimit(key, {
       maxAttempts: 3,
       windowMs: 10 * 60 * 1000, // 10 minute
       blockDurationMs: 3 * 60 * 60 * 1000, // 3 hour block for account creation spam
@@ -35,40 +32,24 @@ export class AntiAbuseService {
 
   /**
    * Record a successful registration
+   * Note: The counter increment now happens in checkSuccessfulRegistrations()
    */
-  recordSuccessfulRegistration(req: Request, email: string): void {
+  async recordSuccessfulRegistration(req: Request, email: string): Promise<void> {
     const ip = this.getClientIP(req);
     this.logger.log(`Successful registration from ${ip} for email ${email}`);
     
-    // This will count against the successful registration limit
-    const key = `successful_reg:${ip}`;
-    const now = Date.now();
-    const info = this.attempts.get(key);
-
-    if (!info) {
-      this.attempts.set(key, {
-        count: 1,
-        resetTime: now + 10 * 60 * 1000, // 10 minute window
-        blocked: false,
-      });
-    } else if (now < info.resetTime) {
-      info.count++;
-    } else {
-      // Reset window
-      this.attempts.set(key, {
-        count: 1,
-        resetTime: now + 10 * 60 * 1000,
-        blocked: false,
-      });
-    }
+    // Counter increment now happens in checkSuccessfulRegistrations()
+    // This method now just logs the successful registration
   }
 
   /**
    * Check email-based login rate limit (more restrictive per email)
+   * This atomically checks the limit AND increments the counter to record the attempt
    */
-  checkEmailLoginAttempt(email: string): boolean {
+  async checkEmailLoginAttempt(email: string): Promise<boolean> {
     const emailKey = `login:email:${email.toLowerCase()}`;
-    return this.checkRateLimit(emailKey, {
+    
+    return await this.checkAndIncrementRateLimit(emailKey, {
       maxAttempts: 20,
       windowMs: 60 * 60 * 1000, // 1 hour
       blockDurationMs: 30 * 60 * 1000, // 30 minutes brute force block
@@ -78,121 +59,110 @@ export class AntiAbuseService {
   /**
    * Mark an IP as suspicious after failed attempts
    */
-  markSuspicious(req: Request, reason: string): void {
-    const ip = this.getClientIP(req);
-    this.suspiciousIPs.add(ip);
-    this.logger.warn(`Marked IP ${ip} as suspicious: ${reason}`);
-    
-    // Auto-remove after 30 minutes
-    setTimeout(() => {
-      this.suspiciousIPs.delete(ip);
-    }, 30 * 60 * 1000);
+  async markSuspicious(req: Request, reason: string): Promise<void> {
+    try {
+      const ip = this.getClientIP(req);
+      const key = `suspicious:${ip}`;
+      await this.redisService.set(key, reason, 30 * 60); // 30 minutes TTL
+      this.logger.warn(`Marked IP ${ip} as suspicious: ${reason}`);
+    } catch (error) {
+      this.logger.error(`Redis error in markSuspicious:`, error);
+    }
   }
 
   /**
    * Check if an IP is marked as suspicious
    */
-  isSuspicious(req: Request): boolean {
-    const ip = this.getClientIP(req);
-    return this.suspiciousIPs.has(ip);
+  async isSuspicious(req: Request): Promise<boolean> {
+    try {
+      const ip = this.getClientIP(req);
+      const key = `suspicious:${ip}`;
+      const result = await this.redisService.exists(key);
+      return result === 1;
+    } catch (error) {
+      this.logger.error(`Redis error in isSuspicious:`, error);
+      // Fail open - don't block if Redis is unavailable
+      return false;
+    }
   }
 
   /**
    * Log failed registration attempts for monitoring
    */
-  logFailedRegistration(req: Request, email: string, reason: string): void {
+  async logFailedRegistration(req: Request, email: string, reason: string): Promise<void> {
     const ip = this.getClientIP(req);
     this.logger.warn(`Failed registration attempt from ${ip} for email ${email}: ${reason}`);
     
     // Track failed attempts for suspicious detection
     const key = `failed_reg:${ip}`;
-    const now = Date.now();
-    const attempts = this.attempts.get(key);
-    
-    if (!attempts) {
-      this.attempts.set(key, {
-        count: 1,
-        resetTime: now + 60 * 60 * 1000, // 1 hour window for failed attempts
-        blocked: false,
-      });
-    } else {
-      attempts.count++;
-    }
+    const count = await this.incrementCounter(key, 60 * 60); // 1 hour window
     
     // After 20 failed registrations in 1 hour, mark as suspicious
-    const currentAttempts = this.attempts.get(key);
-    if (currentAttempts && currentAttempts.count >= 20) {
-      this.markSuspicious(req, 'Multiple failed registration attempts');
+    if (count >= 20) {
+      await this.markSuspicious(req, 'Multiple failed registration attempts');
     }
   }
 
   /**
    * Log failed login attempts for monitoring
    */
-  logFailedLogin(req: Request, email: string, reason: string): void {
+  async logFailedLogin(req: Request, email: string, reason: string): Promise<void> {
     const ip = this.getClientIP(req);
     this.logger.warn(`Failed login attempt from ${ip} for email ${email}: ${reason}`);
   }
 
   /**
-   * Check if user can upload images (rate limiting)
+   * Check long-term image upload limits (complementing NestJS throttler for burst protection)
+   * NestJS handles: burst protection (2/sec, 10/10sec, 30/min)
+   * Anti-abuse handles: long-term quotas and abuse detection
    */
-  checkImageUpload(userId: number, req: Request): boolean {
+  async checkImageUpload(userId: number, req: Request): Promise<boolean> {
     const ip = this.getClientIP(req);
-    const userKey = `image_upload:user:${userId}`;
-    const ipKey = `image_upload:ip:${ip}`;
-    const userMonthlyKey = `image_upload_monthly:user:${userId}`;
-    const ipMonthlyKey = `image_upload_monthly:ip:${ip}`;
     
-    // Per-user limit: 200 upload attempts per 3 hours → 24 hour ban if violated
-    const userAllowed = this.checkRateLimit(userKey, {
-      maxAttempts: 200,
-      windowMs: 3 * 60 * 60 * 1000, // 3 hours
-      blockDurationMs: 24 * 60 * 60 * 1000, // 24 hour ban
-    });
+    // Long-term quota limits only (burst protection handled by NestJS throttler)
+    const checks = await Promise.all([
+      // Per-user limit: 200 upload attempts per 3 hours → 24 hour ban if violated
+      this.checkAndIncrementRateLimit(`image_upload:user:${userId}`, {
+        maxAttempts: 200,
+        windowMs: 3 * 60 * 60 * 1000, // 3 hours
+        blockDurationMs: 24 * 60 * 60 * 1000, // 24 hour ban
+      }),
+      // Per-IP limit: 300 upload attempts per 3 hours → 24 hour ban if violated
+      this.checkAndIncrementRateLimit(`image_upload:ip:${ip}`, {
+        maxAttempts: 300,
+        windowMs: 3 * 60 * 60 * 1000, // 3 hours
+        blockDurationMs: 24 * 60 * 60 * 1000, // 24 hour ban
+      }),
+      // Per-user monthly limit: 1000 upload attempts per month → 7 day ban if violated
+      this.checkAndIncrementRateLimit(`image_upload_monthly:user:${userId}`, {
+        maxAttempts: 1000,
+        windowMs: 30 * 24 * 60 * 60 * 1000, // 30 days
+        blockDurationMs: 7 * 24 * 60 * 60 * 1000, // 7 day ban
+      }),
+    ]);
     
-    // Per-IP limit: 300 upload attempts per 3 hours → 24 hour ban if violated
-    const ipAllowed = this.checkRateLimit(ipKey, {
-      maxAttempts: 300,
-      windowMs: 3 * 60 * 60 * 1000, // 3 hours
-      blockDurationMs: 24 * 60 * 60 * 1000, // 24 hour ban
-    });
-    
-    // Monthly limits with longer bans
-    // Per-user monthly limit: 1000 upload attempts per month → 7 day ban if violated
-    const userMonthlyAllowed = this.checkRateLimit(userMonthlyKey, {
-      maxAttempts: 1000,
-      windowMs: 30 * 24 * 60 * 60 * 1000, // 30 days
-      blockDurationMs: 7 * 24 * 60 * 60 * 1000, // 7 day ban
-    });
-    
-    // Per-IP monthly limit: 1500 upload attempts per month → 7 day ban if violated
-    const ipMonthlyAllowed = this.checkRateLimit(ipMonthlyKey, {
-      maxAttempts: 1500,
-      windowMs: 30 * 24 * 60 * 60 * 1000, // 30 days
-      blockDurationMs: 7 * 24 * 60 * 60 * 1000, // 7 day ban
-    });
-    
-    return userAllowed && ipAllowed && userMonthlyAllowed && ipMonthlyAllowed;
+    return checks.every(check => check);
   }
 
   /**
-   * Record a successful image upload
+   * Record a successful image upload (counters already incremented in checkImageUpload)
    */
-  recordImageUpload(userId: number, req: Request, imageCount: number): void {
+  async recordImageUpload(userId: number, req: Request, imageCount: number): Promise<void> {
     const ip = this.getClientIP(req);
     this.logger.log(`User ${userId} uploaded ${imageCount} images from ${ip}`);
+    // Note: Counters are already incremented atomically in checkImageUpload()
   }
 
   /**
-   * NEW: Email verification - IP-only rate limiting
+   * Email verification - IP-only rate limiting
    * More than 5 attempts per minute from any IP → 12 hour ban
+   * This atomically checks the limit AND increments the counter
    */
-  checkEmailVerification(req: Request): boolean {
+  async checkEmailVerification(req: Request): Promise<boolean> {
     const ip = this.getClientIP(req);
     const ipKey = `email_verify:ip:${ip}`;
     
-    return this.checkRateLimit(ipKey, {
+    return await this.checkAndIncrementRateLimit(ipKey, {
       maxAttempts: 5,
       windowMs: 60 * 1000, // 1 minute
       blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
@@ -200,156 +170,182 @@ export class AntiAbuseService {
   }
 
   /**
-   * Record email verification attempt
+   * Record email verification attempt (counter already incremented in checkEmailVerification)
    */
-  recordEmailVerification(req: Request, email: string): void {
+  async recordEmailVerification(req: Request, email: string): Promise<void> {
     const ip = this.getClientIP(req);
     this.logger.log(`Email verification attempt for ${email} from ${ip}`);
+    // Note: Counter is already incremented atomically in checkEmailVerification()
   }
 
   /**
-   * NEW: Comment creation - Dual IP+User rate limiting
+   * Comment creation - Dual IP+User rate limiting
    * More than 10/minute OR 100/2hours OR 500/day → 12 hour ban
+   * This atomically checks all limits AND increments counters
    */
-  checkCommentCreation(userId: number, req: Request): boolean {
+  async checkCommentCreation(userId: number, req: Request): Promise<boolean> {
     const ip = this.getClientIP(req);
     
-    // Check all limits for both user and IP
-    const checks = [
+    // Check all limits atomically
+    const checks = await Promise.all([
       // User limits
-      this.checkRateLimit(`comment_user_1min:${userId}`, {
+      this.checkAndIncrementRateLimit(`comment_user_1min:${userId}`, {
         maxAttempts: 10,
         windowMs: 60 * 1000, // 1 minute
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
-      this.checkRateLimit(`comment_user_2hr:${userId}`, {
+      this.checkAndIncrementRateLimit(`comment_user_2hr:${userId}`, {
         maxAttempts: 100,
         windowMs: 2 * 60 * 60 * 1000, // 2 hours
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
-      this.checkRateLimit(`comment_user_1day:${userId}`, {
+      this.checkAndIncrementRateLimit(`comment_user_1day:${userId}`, {
         maxAttempts: 500,
         windowMs: 24 * 60 * 60 * 1000, // 1 day
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
       // IP limits  
-      this.checkRateLimit(`comment_ip_1min:${ip}`, {
+      this.checkAndIncrementRateLimit(`comment_ip_1min:${ip}`, {
         maxAttempts: 10,
         windowMs: 60 * 1000, // 1 minute
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
-      this.checkRateLimit(`comment_ip_2hr:${ip}`, {
+      this.checkAndIncrementRateLimit(`comment_ip_2hr:${ip}`, {
         maxAttempts: 100,
         windowMs: 2 * 60 * 60 * 1000, // 2 hours
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
-      this.checkRateLimit(`comment_ip_1day:${ip}`, {
+      this.checkAndIncrementRateLimit(`comment_ip_1day:${ip}`, {
         maxAttempts: 500,
         windowMs: 24 * 60 * 60 * 1000, // 1 day
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
-    ];
+    ]);
     
     return checks.every(check => check);
   }
 
   /**
-   * Record comment creation
+   * Record comment creation (counters already incremented in checkCommentCreation)
    */
-  recordCommentCreation(userId: number, req: Request, content: string): void {
+  async recordCommentCreation(userId: number, req: Request, content: string): Promise<void> {
     const ip = this.getClientIP(req);
     this.logger.log(`User ${userId} created comment from ${ip} (length: ${content.length})`);
+    // Note: Counters are already incremented atomically in checkCommentCreation()
   }
 
   /**
-   * NEW: Reporting - Dual IP+User aggregate rate limiting  
+   * Reporting - Dual IP+User aggregate rate limiting  
    * More than 15/minute OR 100/hour → 12 hour ban
+   * This atomically checks all limits AND increments counters
    */
-  checkReporting(userId: number, req: Request): boolean {
+  async checkReporting(userId: number, req: Request): Promise<boolean> {
     const ip = this.getClientIP(req);
     
-    // Check all limits for both user and IP
-    const checks = [
+    // Check all limits atomically
+    const checks = await Promise.all([
       // User limits
-      this.checkRateLimit(`report_user_1min:${userId}`, {
+      this.checkAndIncrementRateLimit(`report_user_1min:${userId}`, {
         maxAttempts: 15,
         windowMs: 60 * 1000, // 1 minute
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
-      this.checkRateLimit(`report_user_1hr:${userId}`, {
+      this.checkAndIncrementRateLimit(`report_user_1hr:${userId}`, {
         maxAttempts: 100,
         windowMs: 60 * 60 * 1000, // 1 hour
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
       // IP limits
-      this.checkRateLimit(`report_ip_1min:${ip}`, {
+      this.checkAndIncrementRateLimit(`report_ip_1min:${ip}`, {
         maxAttempts: 15,
         windowMs: 60 * 1000, // 1 minute
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
-      this.checkRateLimit(`report_ip_1hr:${ip}`, {
+      this.checkAndIncrementRateLimit(`report_ip_1hr:${ip}`, {
         maxAttempts: 100,
         windowMs: 60 * 60 * 1000, // 1 hour
         blockDurationMs: 12 * 60 * 60 * 1000, // 12 hour ban
       }),
-    ];
+    ]);
     
     return checks.every(check => check);
   }
 
   /**
-   * Record report action (aggregate - doesn't distinguish between comment/user reports)
+   * Record report action (counters already incremented in checkReporting)
    */
-  recordReport(userId: number, req: Request, targetType: 'comment' | 'user', targetId: number): void {
+  async recordReport(userId: number, req: Request, targetType: 'comment' | 'user', targetId: number): Promise<void> {
     const ip = this.getClientIP(req);
     this.logger.log(`User ${userId} reported ${targetType} ${targetId} from ${ip}`);
+    // Note: Counters are already incremented atomically in checkReporting()
   }
 
-  private checkRateLimit(key: string, options: {
+  /**
+   * Atomically check rate limit and increment counter if allowed
+   * This prevents race conditions by combining check and increment in a single Redis operation
+   */
+  private async checkAndIncrementRateLimit(key: string, options: {
     maxAttempts: number;
     windowMs: number;
     blockDurationMs: number;
-  }): boolean {
-    const now = Date.now();
-    const info = this.attempts.get(key);
+  }): Promise<boolean> {
+    try {
+      const client = await this.redisService.getClient();
+      const windowSeconds = Math.floor(options.windowMs / 1000);
+      const blockDurationSeconds = Math.floor(options.blockDurationMs / 1000);
+      const blockKey = `block:${key}`;
 
-    if (!info) {
-      // First attempt
-      this.attempts.set(key, {
-        count: 1,
-        resetTime: now + options.windowMs,
-        blocked: false,
-      });
+      // Lua script for atomic check and increment
+      // This prevents race conditions by doing everything in one atomic operation
+      const luaScript = `
+        local key = KEYS[1]
+        local blockKey = KEYS[2]
+        local maxAttempts = tonumber(ARGV[1])
+        local windowSeconds = tonumber(ARGV[2])
+        local blockDurationSeconds = tonumber(ARGV[3])
+        
+        -- Check if currently blocked
+        if redis.call('EXISTS', blockKey) == 1 then
+          return 0  -- blocked
+        end
+        
+        -- Get current count
+        local current = redis.call('GET', key)
+        if current == false then
+          current = 0
+        else
+          current = tonumber(current)
+        end
+        
+        -- If at or over limit, set block and return blocked
+        if current >= maxAttempts then
+          redis.call('SETEX', blockKey, blockDurationSeconds, '1')
+          return 0  -- blocked
+        end
+        
+        -- Increment counter with TTL (only set TTL if key doesn't exist)
+        if redis.call('EXISTS', key) == 0 then
+          redis.call('SETEX', key, windowSeconds, 1)
+        else
+          redis.call('INCR', key)
+        end
+        
+        return 1  -- allowed
+      `;
+
+      const result = await client.eval(luaScript, 2, key, blockKey, options.maxAttempts, windowSeconds, blockDurationSeconds) as number;
+      
+      if (result === 0) {
+        this.logger.warn(`Rate limit exceeded for key: ${key}. Blocked for ${blockDurationSeconds} seconds.`);
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      this.logger.error(`Redis error in checkAndIncrementRateLimit for key ${key}:`, error);
+      // Fail open - allow the request if Redis is unavailable
       return true;
     }
-
-    // Check if we're in a blocked state
-    if (info.blocked && now < info.resetTime) {
-      return false;
-    }
-
-    // Reset if window has expired
-    if (now >= info.resetTime) {
-      this.attempts.set(key, {
-        count: 1,
-        resetTime: now + options.windowMs,
-        blocked: false,
-      });
-      return true;
-    }
-
-    // Increment count
-    info.count++;
-
-    // Check if we've exceeded the limit
-    if (info.count > options.maxAttempts) {
-      info.blocked = true;
-      info.resetTime = now + options.blockDurationMs;
-      this.logger.warn(`Rate limit exceeded for key: ${key}. Blocked for ${options.blockDurationMs / 1000} seconds.`);
-      return false;
-    }
-
-    return true;
   }
 
   private getClientIP(req: Request): string {
@@ -372,25 +368,30 @@ export class AntiAbuseService {
     );
   }
 
-  private cleanup(): void {
-    const now = Date.now();
-    let cleaned = 0;
-
-    for (const [key, info] of this.attempts.entries()) {
-      if (now >= info.resetTime && !info.blocked) {
-        this.attempts.delete(key);
-        cleaned++;
-      }
-    }
-
-    if (cleaned > 0) {
-      this.logger.debug(`Cleaned up ${cleaned} expired rate limit entries`);
-    }
-  }
-
-  onModuleDestroy(): void {
-    if (this.cleanupInterval) {
-      clearInterval(this.cleanupInterval);
+  /**
+   * Simple increment for failed attempt logging (doesn't need rate limiting logic)
+   */
+  private async incrementCounter(key: string, windowSeconds: number): Promise<number> {
+    try {
+      const client = await this.redisService.getClient();
+      
+      // Lua script to increment without resetting TTL
+      const luaScript = `
+        local key = KEYS[1]
+        local windowSeconds = tonumber(ARGV[1])
+        
+        if redis.call('EXISTS', key) == 0 then
+          return redis.call('SETEX', key, windowSeconds, 1)
+        else
+          return redis.call('INCR', key)
+        end
+      `;
+      
+      const count = await client.eval(luaScript, 1, key, windowSeconds) as number;
+      return count || 1;
+    } catch (error) {
+      this.logger.error(`Redis error in incrementCounter for key ${key}:`, error);
+      return 1;
     }
   }
 }

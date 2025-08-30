@@ -10,26 +10,27 @@ import { UsernameGeneratorService } from '../utils/username-generator.service';
 import { AntiAbuseService } from './services/anti-abuse.service';
 import { EmailModule } from '../email/email.module';
 import { EmailNormalizerService } from '../utils/email-normalizer.service';
+import { RedisModule } from '../redis/redis.module';
 
 // Mock AntiAbuseService for testing environment
 const mockAntiAbuseService = {
   provide: AntiAbuseService,
   useValue: {
-    checkSuccessfulRegistrations: () => true,
-    recordSuccessfulRegistration: () => {},
-    checkEmailLoginAttempt: () => true,
-    markSuspicious: () => {},
-    isSuspicious: () => false,
-    logFailedRegistration: () => {},
-    logFailedLogin: () => {},
-    checkImageUpload: () => true,
-    recordImageUpload: () => {},
-    checkEmailVerification: () => true,
-    recordEmailVerification: () => {},
-    checkCommentCreation: () => true,
-    recordCommentCreation: () => {},
-    checkReporting: () => true,
-    recordReport: () => {},
+    checkSuccessfulRegistrations: () => Promise.resolve(true),
+    recordSuccessfulRegistration: () => Promise.resolve(),
+    checkEmailLoginAttempt: () => Promise.resolve(true),
+    markSuspicious: () => Promise.resolve(),
+    isSuspicious: () => Promise.resolve(false),
+    logFailedRegistration: () => Promise.resolve(),
+    logFailedLogin: () => Promise.resolve(),
+    checkImageUpload: () => Promise.resolve(true),
+    recordImageUpload: () => Promise.resolve(),
+    checkEmailVerification: () => Promise.resolve(true),
+    recordEmailVerification: () => Promise.resolve(),
+    checkCommentCreation: () => Promise.resolve(true),
+    recordCommentCreation: () => Promise.resolve(),
+    checkReporting: () => Promise.resolve(true),
+    recordReport: () => Promise.resolve(),
   },
 };
 
@@ -39,6 +40,7 @@ const mockAntiAbuseService = {
     PassportModule,
     ConfigModule,
     EmailModule,
+    RedisModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

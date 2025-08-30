@@ -17,12 +17,14 @@ import { NewsModule } from './news/news.module';
 import { ImagesModule } from './images/images.module';
 import { CommentsModule } from './comments/comments.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { RedisModule } from './redis/redis.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    RedisModule,
     // Reasonable global rate limiting
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],

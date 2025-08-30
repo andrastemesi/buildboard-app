@@ -91,8 +91,8 @@ describe('AuthService', () => {
       } as any;
 
       beforeEach(() => {
-        antiAbuse.isSuspicious.mockReturnValue(false);
-        antiAbuse.checkSuccessfulRegistrations.mockReturnValue(true);
+        antiAbuse.isSuspicious.mockResolvedValue(false);
+        antiAbuse.checkSuccessfulRegistrations.mockResolvedValue(true);
         usernameGenerator.generateUniqueUsername.mockResolvedValue('testuser123');
         mockBcrypt.hash.mockResolvedValue('hashedpassword' as never);
         emailService.sendVerificationEmail.mockResolvedValue();
@@ -165,7 +165,7 @@ describe('AuthService', () => {
       } as any;
 
       beforeEach(() => {
-        antiAbuse.checkEmailLoginAttempt.mockReturnValue(true);
+        antiAbuse.checkEmailLoginAttempt.mockResolvedValue(true);
         mockBcrypt.compare.mockResolvedValue(true as never);
         jwtService.signAsync.mockResolvedValue('jwt-token');
       });
@@ -272,8 +272,8 @@ describe('AuthService', () => {
     } as any;
 
     beforeEach(() => {
-      antiAbuse.isSuspicious.mockReturnValue(false);
-      antiAbuse.checkSuccessfulRegistrations.mockReturnValue(true);
+      antiAbuse.isSuspicious.mockResolvedValue(false);
+      antiAbuse.checkSuccessfulRegistrations.mockResolvedValue(true);
       usernameGenerator.generateUniqueUsername.mockResolvedValue('testuser123');
       mockBcrypt.hash.mockResolvedValue('hashedpassword' as never);
       emailService.sendVerificationEmail.mockResolvedValue();
@@ -370,14 +370,14 @@ describe('AuthService', () => {
     });
 
     it('should throw BadRequestException if IP is suspicious', async () => {
-      antiAbuse.isSuspicious.mockReturnValue(true);
+      antiAbuse.isSuspicious.mockResolvedValue(true);
 
       await expect(service.register(registerDto, mockRequest)).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException if too many successful registrations', async () => {
       (prismaService.user.findUnique as any).mockResolvedValue(null);
-      antiAbuse.checkSuccessfulRegistrations.mockReturnValue(false);
+      antiAbuse.checkSuccessfulRegistrations.mockResolvedValue(false);
 
       await expect(service.register(registerDto, mockRequest)).rejects.toThrow(BadRequestException);
     });
@@ -395,7 +395,7 @@ describe('AuthService', () => {
     } as any;
 
     beforeEach(() => {
-      antiAbuse.checkEmailLoginAttempt.mockReturnValue(true);
+      antiAbuse.checkEmailLoginAttempt.mockResolvedValue(true);
       mockBcrypt.compare.mockResolvedValue(true as never);
       jwtService.signAsync.mockResolvedValue('jwt-token');
     });
@@ -448,7 +448,7 @@ describe('AuthService', () => {
     });
 
     it('should throw BadRequestException if too many login attempts', async () => {
-      antiAbuse.checkEmailLoginAttempt.mockReturnValue(false);
+      antiAbuse.checkEmailLoginAttempt.mockResolvedValue(false);
 
       await expect(service.login(loginDto, mockRequest)).rejects.toThrow(BadRequestException);
     });

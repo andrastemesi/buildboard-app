@@ -63,7 +63,7 @@ describe('ImagesController', () => {
   describe('uploadBuildImages', () => {
     it('should upload single image successfully', async () => {
       const mockUrl = 'https://storage.googleapis.com/bucket/image1.webp';
-      antiAbuseService.checkImageUpload.mockReturnValue(true);
+      antiAbuseService.checkImageUpload.mockResolvedValue(true);
       gcsImageService.uploadBuildImage.mockResolvedValue(mockUrl);
 
       const result = await controller.uploadBuildImages([mockFile], mockRequest);
@@ -97,7 +97,7 @@ describe('ImagesController', () => {
     });
 
     it('should throw forbidden error when rate limit is exceeded', async () => {
-      antiAbuseService.checkImageUpload.mockReturnValue(false);
+      antiAbuseService.checkImageUpload.mockResolvedValue(false);
 
       await expect(controller.uploadBuildImages([mockFile], mockRequest))
         .rejects
@@ -113,7 +113,7 @@ describe('ImagesController', () => {
     });
 
     it('should check rate limits before processing files', async () => {
-      antiAbuseService.checkImageUpload.mockReturnValue(false);
+      antiAbuseService.checkImageUpload.mockResolvedValue(false);
 
       await expect(controller.uploadBuildImages([mockFile], mockRequest))
         .rejects
@@ -125,7 +125,7 @@ describe('ImagesController', () => {
     });
 
     it('should clean up uploaded image on failure', async () => {
-      antiAbuseService.checkImageUpload.mockReturnValue(true);
+      antiAbuseService.checkImageUpload.mockResolvedValue(true);
       gcsImageService.uploadBuildImage.mockRejectedValue(new Error('Upload failed'));
 
       await expect(controller.uploadBuildImages([mockFile], mockRequest))
@@ -137,7 +137,7 @@ describe('ImagesController', () => {
     });
 
     it('should handle service errors properly', async () => {
-      antiAbuseService.checkImageUpload.mockReturnValue(true);
+      antiAbuseService.checkImageUpload.mockResolvedValue(true);
       gcsImageService.uploadBuildImage.mockRejectedValue(
         new BadRequestException('Invalid aspect ratio')
       );
@@ -148,7 +148,7 @@ describe('ImagesController', () => {
     });
 
     it('should preserve original error messages', async () => {
-      antiAbuseService.checkImageUpload.mockReturnValue(true);
+      antiAbuseService.checkImageUpload.mockResolvedValue(true);
       const originalError = new Error('Custom error message');
       gcsImageService.uploadBuildImage.mockRejectedValue(originalError);
 
@@ -158,7 +158,7 @@ describe('ImagesController', () => {
     });
 
     it('should not record upload on rate limit failure', async () => {
-      antiAbuseService.checkImageUpload.mockReturnValue(false);
+      antiAbuseService.checkImageUpload.mockResolvedValue(false);
 
       await expect(controller.uploadBuildImages([mockFile], mockRequest))
         .rejects
@@ -181,7 +181,7 @@ describe('ImagesController', () => {
     });
 
     it('should record upload count correctly for single file', async () => {
-      antiAbuseService.checkImageUpload.mockReturnValue(true);
+      antiAbuseService.checkImageUpload.mockResolvedValue(true);
       const mockUrl = 'https://storage.googleapis.com/bucket/image1.webp';
       gcsImageService.uploadBuildImage.mockResolvedValue(mockUrl);
 

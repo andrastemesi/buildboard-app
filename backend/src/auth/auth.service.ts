@@ -37,7 +37,7 @@ export class AuthService {
     if (req) {
       try {
         // Check for suspicious IPs
-        if (this.antiAbuse.isSuspicious(req)) {
+        if (await this.antiAbuse.isSuspicious(req)) {
           throw new BadRequestException('Registration temporarily blocked due to suspicious activity.');
         }
       } catch (error) {
@@ -53,14 +53,15 @@ export class AuthService {
       const existingUser = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
       if (existingUser) {
         if (req) {
-          this.antiAbuse.logFailedRegistration(req, email, 'Email already exists');
+          await this.antiAbuse.logFailedRegistration(req, email, 'Email already exists');
         }
         throw new ConflictException('User with this email already exists');
       }
 
-      // Check successful registration limit only after validating the request can succeed
+      // Check successful registration limit only after validating the request will succeed
+      // This prevents counting failed attempts (duplicate emails) as successful registrations
       if (req) {
-        if (!this.antiAbuse.checkSuccessfulRegistrations(req)) {
+        if (!(await this.antiAbuse.checkSuccessfulRegistrations(req))) {
           throw new BadRequestException('Too many accounts created recently. Please try again later.');
         }
       }
@@ -79,7 +80,7 @@ export class AuthService {
       // Record successful registration
       if (req) {
         try {
-          this.antiAbuse.recordSuccessfulRegistration(req, email);
+          await this.antiAbuse.recordSuccessfulRegistration(req, email);
         } catch (error) {
           // Log but don't fail the registration if recording fails
           console.error('Failed to record successful registration:', error);
@@ -98,7 +99,7 @@ export class AuthService {
     } catch (error) {
       if (req && !(error instanceof ConflictException) && !(error instanceof BadRequestException)) {
         try {
-          this.antiAbuse.logFailedRegistration(req, email, error.message || 'Unknown error');
+          await this.antiAbuse.logFailedRegistration(req, email, error.message || 'Unknown error');
         } catch (loggingError) {
           // Don't let logging errors affect the main error
           console.error('Failed to log registration attempt:', loggingError);
@@ -116,7 +117,7 @@ export class AuthService {
 
     // Email-based anti-abuse check (more restrictive per email)
     try {
-      if (!this.antiAbuse.checkEmailLoginAttempt(email)) {
+      if (!(await this.antiAbuse.checkEmailLoginAttempt(email))) {
         throw new BadRequestException('Too many login attempts for this email. Please try again later.');
       }
     } catch (error) {
@@ -132,7 +133,7 @@ export class AuthService {
       if (!user) {
         if (req) {
           try {
-            this.antiAbuse.logFailedLogin(req, email, 'User not found');
+            await this.antiAbuse.logFailedLogin(req, email, 'User not found');
           } catch (loggingError) {
             console.error('Failed to log login attempt:', loggingError);
           }
@@ -144,7 +145,7 @@ export class AuthService {
       if (!isPasswordValid) {
         if (req) {
           try {
-            this.antiAbuse.logFailedLogin(req, email, 'Invalid password');
+            await this.antiAbuse.logFailedLogin(req, email, 'Invalid password');
           } catch (loggingError) {
             console.error('Failed to log login attempt:', loggingError);
           }
@@ -159,7 +160,7 @@ export class AuthService {
     } catch (error) {
       if (req && !(error instanceof UnauthorizedException) && !(error instanceof BadRequestException)) {
         try {
-          this.antiAbuse.logFailedLogin(req, email, error.message || 'Unknown error');
+          await this.antiAbuse.logFailedLogin(req, email, error.message || 'Unknown error');
         } catch (loggingError) {
           console.error('Failed to log login attempt:', loggingError);
         }

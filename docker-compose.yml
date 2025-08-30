@@ -9,7 +9,8 @@ services:
       POSTGRES_PASSWORD: password
       POSTGRES_DB: buildboard
     ports:
-      - '5432:5432'
+      # - '5432:5432'
+      - '5433:5433'
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -19,6 +20,7 @@ services:
       dockerfile: Dockerfile
     container_name: buildboard_backend
     restart: always
+    network_mode: "host"
     depends_on:
       - db
     ports:

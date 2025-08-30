@@ -23,11 +23,10 @@ export class ImagesController {
   ) {}
 
   @Post('upload-build-images')
-  @SkipThrottle()
   @Throttle({ 
-    short: { limit: 3, ttl: 1000 },    // 2 image uploads per second
+    short: { limit: 2, ttl: 1000 },    // 2 image uploads per second
     medium: { limit: 10, ttl: 10000 }, // 10 image uploads per 10 seconds
-    long: { limit: 15, ttl: 60000 }    // 5150 image uploads per minute
+    long: { limit: 30, ttl: 60000 }    // 30 image uploads per minute
   })
   @UseInterceptors(FilesInterceptor('images', 1, {
     limits: {
@@ -57,7 +56,7 @@ export class ImagesController {
     const userId = req.user.userId;
     
     // Check rate limits before processing
-    if (!this.antiAbuseService.checkImageUpload(userId, req)) {
+    if (!(await this.antiAbuseService.checkImageUpload(userId, req))) {
       throw new ForbiddenException('Rate limit exceeded. You have been temporarily banned from uploading images.');
     }
     
@@ -71,7 +70,7 @@ export class ImagesController {
       }
       
       // Record successful upload
-      this.antiAbuseService.recordImageUpload(userId, req, files.length);
+      await this.antiAbuseService.recordImageUpload(userId, req, files.length);
       
       return { urls };
     } catch (error) {
