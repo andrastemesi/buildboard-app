@@ -9,7 +9,7 @@ import UserChip from '../../components/Shared/UserChip';
 
 const numColumns = 2;
 const screenWidth = Dimensions.get('window').width;
-const imageWidth = (screenWidth - 24) / numColumns; // 24 = padding + margins
+const imageWidth = (screenWidth - (spacing.sm * 2) - (spacing.xs * 4)) / numColumns;
 const imageHeight = (imageWidth * 3) / 4; // 4:3 aspect ratio
 
 export default function GalleryScreen({ navigation }) {
@@ -77,7 +77,7 @@ export default function GalleryScreen({ navigation }) {
 
   const renderBuildItem = ({ item }) => (
     <TouchableOpacity
-      style={styles.item}
+      style={[styles.item, { maxWidth: imageWidth }]}
       onPress={() => navigation.navigate('BuildLogDetail', { buildId: item.id })}
       activeOpacity={0.8}
       testID={`gallery-build-item-${item.id}`}
