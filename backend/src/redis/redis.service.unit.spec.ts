@@ -1,33 +1,50 @@
 import { RedisService } from './redis.service';
+import Redis from 'ioredis';
+
+const mockRedisInstance = {
+  on: jest.fn().mockReturnThis(),
+  connect: jest.fn().mockResolvedValue(undefined),
+  quit: jest.fn().mockResolvedValue('OK'),
+  set: jest.fn().mockResolvedValue('OK'),
+  setex: jest.fn().mockResolvedValue('OK'),
+  get: jest.fn().mockResolvedValue(null),
+  del: jest.fn().mockResolvedValue(0),
+  exists: jest.fn().mockResolvedValue(0),
+  ttl: jest.fn().mockResolvedValue(-2),
+  incr: jest.fn().mockResolvedValue(1),
+  expire: jest.fn().mockResolvedValue(1),
+  status: 'ready',
+};
+
+jest.mock('ioredis', () => {
+  const mockConstructor = jest.fn().mockImplementation(() => mockRedisInstance);
+  return {
+    __esModule: true,
+    default: mockConstructor,
+  };
+});
 
 describe('RedisService Unit Tests', () => {
   let service: RedisService;
   let mockRedisClient: any;
 
   beforeEach(() => {
-    // Create a mock Redis client
-    mockRedisClient = {
-      on: jest.fn().mockReturnThis(),
-      connect: jest.fn().mockResolvedValue(undefined),
-      quit: jest.fn().mockResolvedValue('OK'),
-      set: jest.fn().mockResolvedValue('OK'),
-      setex: jest.fn().mockResolvedValue('OK'),
-      get: jest.fn().mockResolvedValue(null),
-      del: jest.fn().mockResolvedValue(0),
-      exists: jest.fn().mockResolvedValue(0),
-      ttl: jest.fn().mockResolvedValue(-2),
-      incr: jest.fn().mockResolvedValue(1),
-      expire: jest.fn().mockResolvedValue(1),
-      status: 'ready',
-    };
-
-    // Create service instance
+    // Reset mocks
+    jest.clearAllMocks();
+    
+    // Create service instance (Redis is already mocked)
     service = new RedisService();
     
-    // Replace the actual Redis client with our mock using type assertion
-    (service as any).client = mockRedisClient;
+    // Get reference to the mocked client
+    mockRedisClient = mockRedisInstance;
+    
+    // Set up the service state to bypass connection logic
     (service as any).isReady = true;
     (service as any).readyPromise = Promise.resolve();
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
   });
 
   describe('Basic Operations', () => {
@@ -189,15 +206,23 @@ describe('RedisService Unit Tests', () => {
     it('should create with default configuration', () => {
       const defaultService = new RedisService();
       expect(defaultService).toBeDefined();
-      // Immediately destroy to prevent connection attempts
-      defaultService.onModuleDestroy().catch(() => {});
+      expect(Redis).toHaveBeenCalledWith({
+        host: 'localhost',
+        port: 6379,
+        maxRetriesPerRequest: 3,
+        enableOfflineQueue: false,
+        lazyConnect: true,
+      });
     });
 
     it('should create with custom Redis URL', () => {
       const customService = new RedisService('redis://localhost:6380');
       expect(customService).toBeDefined();
-      // Immediately destroy to prevent connection attempts
-      customService.onModuleDestroy().catch(() => {});
+      expect(Redis).toHaveBeenCalledWith('redis://localhost:6380', {
+        maxRetriesPerRequest: 3,
+        enableOfflineQueue: false,
+        lazyConnect: true,
+      });
     });
   });
 
@@ -205,11 +230,9 @@ describe('RedisService Unit Tests', () => {
     it('should create service without errors', () => {
       const service1 = new RedisService();
       expect(service1).toBeDefined();
-      service1.onModuleDestroy().catch(() => {});
       
       const service2 = new RedisService('redis://localhost:6380');
       expect(service2).toBeDefined();
-      service2.onModuleDestroy().catch(() => {});
     });
   });
 

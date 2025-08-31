@@ -25,7 +25,6 @@ describe('GcsImageService', () => {
     // Setup mocks
     mockFile = {
       save: jest.fn().mockResolvedValue(undefined),
-      makePublic: jest.fn().mockResolvedValue(undefined),
       delete: jest.fn().mockResolvedValue(undefined),
     };
 
@@ -118,7 +117,7 @@ describe('GcsImageService', () => {
     it('should successfully upload a valid image', async () => {
       const result = await service.uploadBuildImage(mockValidFile, 123);
 
-      expect(result).toBe('https://storage.googleapis.com/test-bucket/builds/123/test-uuid-123.webp');
+      expect(result).toBe('https://images.keebuilder.com/builds/123/test-uuid-123.webp');
       expect(mockBucket.file).toHaveBeenCalledWith('builds/123/test-uuid-123.webp');
       expect(mockFile.save).toHaveBeenCalledWith(Buffer.from('processed-image'), {
         metadata: {
@@ -126,7 +125,6 @@ describe('GcsImageService', () => {
           cacheControl: 'public, max-age=31536000',
         },
       });
-      expect(mockFile.makePublic).toHaveBeenCalled();
     });
 
     it('should reject invalid file types', async () => {
@@ -163,7 +161,7 @@ describe('GcsImageService', () => {
       });
 
       const result = await service.uploadBuildImage(mockValidFile, 123);
-      expect(result).toBe('https://storage.googleapis.com/test-bucket/builds/123/test-uuid-123.webp');
+      expect(result).toBe('https://images.keebuilder.com/builds/123/test-uuid-123.webp');
     });
 
     it('should handle image processing errors', async () => {
@@ -185,7 +183,7 @@ describe('GcsImageService', () => {
 
   describe('deleteBuildImage', () => {
     it('should delete image successfully', async () => {
-      const imageUrl = 'https://storage.googleapis.com/test-bucket/builds/123/image.webp';
+      const imageUrl = 'https://images.keebuilder.com/builds/123/image.webp';
 
       await service.deleteBuildImage(imageUrl);
 
@@ -209,7 +207,7 @@ describe('GcsImageService', () => {
 
     it('should extract filename correctly from various URL formats', async () => {
       const testCases = [
-        'https://storage.googleapis.com/bucket/builds/123/image.webp',
+        'https://images.keebuilder.com/builds/123/image.webp',
         'https://storage.cloud.google.com/bucket/builds/456/photo.webp',
       ];
 

@@ -62,7 +62,7 @@ describe('ImagesController', () => {
 
   describe('uploadBuildImages', () => {
     it('should upload single image successfully', async () => {
-      const mockUrl = 'https://storage.googleapis.com/bucket/image1.webp';
+      const mockUrl = 'https://images.keebuilder.com/image1.webp';
       antiAbuseService.checkImageUpload.mockResolvedValue(true);
       gcsImageService.uploadBuildImage.mockResolvedValue(mockUrl);
 
@@ -182,7 +182,7 @@ describe('ImagesController', () => {
 
     it('should record upload count correctly for single file', async () => {
       antiAbuseService.checkImageUpload.mockResolvedValue(true);
-      const mockUrl = 'https://storage.googleapis.com/bucket/image1.webp';
+      const mockUrl = 'https://images.keebuilder.com/image1.webp';
       gcsImageService.uploadBuildImage.mockResolvedValue(mockUrl);
 
       await controller.uploadBuildImages([mockFile], mockRequest);

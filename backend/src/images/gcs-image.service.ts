@@ -59,11 +59,10 @@ export class GcsImageService {
       },
     });
 
-    // Make file publicly readable
-    await gcsFile.makePublic();
+    // Files will be accessed through Cloudflare proxy only
 
-    // Return public URL
-    return `https://storage.googleapis.com/${this.bucket.name}/${fileName}`;
+    // Return Cloudflare-proxied URL
+    return `https://images.keebuilder.com/${fileName}`;
   }
 
   async deleteBuildImage(imageUrl: string): Promise<void> {
