@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Keyboard, View, StyleSheet } from 'react-native';
+import { Keyboard, View, StyleSheet, Dimensions } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthScreen from '../../components/Auth/AuthScreen';
@@ -7,6 +7,8 @@ import AuthTextInput from '../../components/Auth/AuthTextInput';
 import AuthButton from '../../components/Auth/AuthButton';
 import AuthSwitchButton from '../../components/Auth/AuthSwitchButton';
 import { spacing } from '../../constants/theme';
+
+const { height: screenHeight } = Dimensions.get('window');
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -104,7 +106,7 @@ const styles = StyleSheet.create({
   },
   switchButtonContainer: {
     position: 'absolute',
-    bottom: 150,
+    bottom: screenHeight * 0.27,
     left: spacing.lg,
     right: spacing.lg,
   },

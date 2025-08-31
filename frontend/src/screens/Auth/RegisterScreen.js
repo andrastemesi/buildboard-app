@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Linking, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Linking, TouchableOpacity, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -9,6 +9,8 @@ import AuthButton from '../../components/Auth/AuthButton';
 import AuthSwitchButton from '../../components/Auth/AuthSwitchButton';
 import { Keyboard } from 'react-native';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
+
+const { height: screenHeight } = Dimensions.get('window');
 
 const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -157,7 +159,7 @@ const styles = StyleSheet.create({
   },
   switchButtonContainer: {
     position: 'absolute',
-    bottom: 150,
+    bottom: screenHeight * 0.27,
     left: spacing.lg,
     right: spacing.lg,
   },

@@ -1,8 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, Image } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, Image, Dimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing } from '../../constants/theme';
+
+const { height: screenHeight } = Dimensions.get('window');
 
 const AuthScreen = ({ title, children }) => {
   return (
@@ -37,7 +39,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,
-    paddingBottom: 160,
+    paddingBottom: screenHeight * 0.28,
   },
   title: {
     ...typography.h1,
@@ -47,10 +49,10 @@ const styles = StyleSheet.create({
   },
   logo: {
     position: 'absolute',
-    bottom: spacing.md,
+    bottom: screenHeight * 0.09,
     alignSelf: 'center',
-    width: 180,
-    height: 180,
+    width: screenHeight * 0.24,
+    height: screenHeight * 0.24,
     resizeMode: 'contain',
   },
 });
