@@ -7,3 +7,8 @@ node_modules
 
 # Coverage reports
 coverage/
+
+# GCP credentials and secrets
+credentials/
+setup-gcp-resources.sh
+cloud-run.yaml

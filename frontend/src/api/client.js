@@ -4,7 +4,7 @@ import authStorage from '../utils/authStorage';
 import { handleTokenExpiry } from '../utils/authEvents';
 
 const apiClient = axios.create({
-  baseURL: 'http://192.168.15.107:3000',
+  baseURL: 'https://api.keebuilder.com',
 });
 
 apiClient.interceptors.request.use(

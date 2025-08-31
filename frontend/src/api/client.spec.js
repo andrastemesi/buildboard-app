@@ -27,7 +27,7 @@ describe('apiClient', () => {
   });
 
   it('should have the correct baseURL', () => {
-    expect(apiClient.defaults.baseURL).toBe('http://192.168.15.107:3000');
+    expect(apiClient.defaults.baseURL).toBe('https://api.keebuilder.com');
   });
 
   describe('request interceptor', () => {
