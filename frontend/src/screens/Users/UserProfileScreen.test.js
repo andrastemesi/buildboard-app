@@ -2,10 +2,12 @@ import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import UserProfileScreen from './UserProfileScreen';
 import { useBuildLogs } from '../../context/BuildLogContext';
+import { useAuth } from '../../context/AuthContext';
 import { getUserBuilds } from '../../api/users';
 
 // Mock the context
 jest.mock('../../context/BuildLogContext');
+jest.mock('../../context/AuthContext');
 jest.mock('../../api/users');
 
 // Mock dependencies
@@ -131,10 +133,17 @@ const mockUseBuildLogs = {
   galleryBuilds: [],
 };
 
+const mockUseAuth = {
+  user: { id: 1, username: 'currentuser' },
+  token: 'mock-token',
+  isAuthenticated: true,
+};
+
 describe('UserProfileScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useBuildLogs.mockReturnValue(mockUseBuildLogs);
+    useAuth.mockReturnValue(mockUseAuth);
     getUserBuilds.mockResolvedValue({
       data: {
         user: mockUserProfile,
@@ -187,7 +196,7 @@ describe('UserProfileScreen', () => {
         <>
           <UserProfileScreen
             navigation={mockNavigation}
-            route={mockRoute}
+            route={props.route || mockRoute}
             {...props}
           />
           {header}
@@ -232,6 +241,30 @@ describe('UserProfileScreen', () => {
             headerRight: expect.any(Function)
           })
         );
+      });
+    });
+
+    it('should hide report button when viewing own profile', async () => {
+      // Mock viewing own profile (currentUser.id = 1, viewing userId = 1)
+      const ownProfileRoute = {
+        params: {
+          userId: 1,
+        },
+      };
+      
+      getUserBuilds.mockResolvedValue({
+        data: {
+          user: { ...mockUserProfile, id: 1 },
+          builds: mockBuilds,
+        },
+      });
+
+      renderComponent({ route: ownProfileRoute });
+      
+      await waitFor(() => {
+        expect(mockNavigation.setOptions).toHaveBeenCalledWith({
+          headerRight: undefined,
+        });
       });
     });
   });

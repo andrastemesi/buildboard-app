@@ -8,6 +8,7 @@ import { colors, typography, spacing, borderRadius } from '../../constants/theme
 import { getUserBadges } from '../../utils/userBadges';
 import { getUserBuilds } from '../../api/users';
 import { useBuildLogs } from '../../context/BuildLogContext';
+import { useAuth } from '../../context/AuthContext';
 import CustomModal from '../../components/Shared/CustomModal';
 
 const numColumns = 2;
@@ -18,6 +19,7 @@ const imageHeight = (imageWidth * 3) / 4;
 export default function UserProfileScreen({ route, navigation }) {
   const { userId } = route.params;
   const { reportUser, addUserBuild, removeUserBuilds, galleryBuilds } = useBuildLogs();
+  const { user: currentUser } = useAuth();
   
   const [userProfile, setUserProfile] = useState(null);
   const [builds, setBuilds] = useState([]);
@@ -76,7 +78,9 @@ export default function UserProfileScreen({ route, navigation }) {
 
   // Set header right button for report
   useEffect(() => {
-    if (userProfile) {
+    const isOwnProfile = currentUser && userProfile && currentUser.id === userProfile.id;
+    
+    if (userProfile && !isOwnProfile) {
       navigation.setOptions({
         headerRight: () => (
           <TouchableOpacity
@@ -94,7 +98,7 @@ export default function UserProfileScreen({ route, navigation }) {
         headerRight: undefined,
       });
     }
-  }, [navigation, userProfile]);
+  }, [navigation, userProfile, currentUser]);
 
   const handleRefresh = () => {
     fetchUserProfile(true);
