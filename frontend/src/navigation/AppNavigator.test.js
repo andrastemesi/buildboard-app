@@ -73,11 +73,6 @@ jest.mock('../screens/BuildLog/BuildLogDetailScreen', () => {
   return () => <Text testID="build-log-detail-screen">BuildLogDetailScreen</Text>;
 });
 
-jest.mock('../screens/BuildLog/BuildLogEditScreen', () => {
-  const { Text } = require('react-native');
-  return () => <Text testID="build-log-edit-screen">BuildLogEditScreen</Text>;
-});
-
 jest.mock('../screens/BuildLog/BuildLogStep1Screen', () => {
   const { Text } = require('react-native');
   return () => <Text testID="build-log-step1-screen">BuildLogStep1Screen</Text>;
