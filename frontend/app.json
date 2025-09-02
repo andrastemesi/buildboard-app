@@ -1,20 +1,30 @@
 {
   "expo": {
-    "name": "buildboard-frontend",
+    "name": "Keebuilder",
     "slug": "buildboard-frontend",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "description": "Keebuilder - The ultimate companion app for mechanical keyboard enthusiasts",
+    "primaryColor": "#000000",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#000000"
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.buildboard.frontend"
+      "bundleIdentifier": "com.buildboard.keebuilder",
+      "buildNumber": "2",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "This app accesses your photo library to select keyboard images",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,7 +32,10 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.buildboard.frontend"
+      "package": "com.buildboard.keebuilder",
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -31,6 +44,16 @@
       "eas": {
         "projectId": "a9270e83-80bb-46fa-9d74-1c629c89b814"
       }
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "This app uses your photos to add images to your keyboards"
+        }
+      ],
+      "expo-font",
+      "expo-secure-store"
+    ]
   }
 }

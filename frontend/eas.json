@@ -3,6 +3,15 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "production": {
+      "distribution": "store"
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "e2e-test": {
       "developmentClient": true,
       "distribution": "internal",
@@ -13,6 +22,9 @@
         "simulator": true
       }
     }
+  },
+  "submit": {
+    "production": {}
   }
 }
 
