@@ -12,10 +12,11 @@ jest.mock('../../context/ToastContext');
 // Mock the Auth components
 jest.mock('../../components/Auth/AuthScreen', () => {
   const { View, Text } = require('react-native');
-  return ({ title, children }) => (
+  return ({ title, children, bottomContent }) => (
     <View testID="auth-screen">
       <Text testID="auth-screen-title">{title}</Text>
       {children}
+      <View>{bottomContent}</View>
     </View>
   );
 });

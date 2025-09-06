@@ -327,8 +327,17 @@ function PhotoSection({ photos, setPhotos, onUploadingChange }) {
         setUploadingState(true);
         
         try {
+          // Validate image dimensions
+          const { width, height } = result.assets[0];
+          if (!width || !height || width <= 0 || height <= 0) {
+            throw new Error('Could not read valid image dimensions');
+          }
+          
+          // Ensure 4:3 aspect ratio with auto-cropping fallback
+          const croppedUri = await ensureAspectRatio(result.assets[0].uri, width, height);
+          
           // Compress image if needed before upload
-          const processedUri = await compressImageIfNeeded(result.assets[0].uri);
+          const processedUri = await compressImageIfNeeded(croppedUri);
           
           // Upload to cloud storage
           const cloudUrl = await uploadImageToCloud(processedUri);
@@ -358,6 +367,57 @@ function PhotoSection({ photos, setPhotos, onUploadingChange }) {
     } catch (error) {
       Alert.alert('Error', `Unable to select photo: ${error.message}`);
       setUploadingState(false);
+    }
+  };
+
+  const ensureAspectRatio = async (uri, width, height) => {
+    try {
+      const targetAspectRatio = 4 / 3; // 4:3 aspect ratio
+      const currentAspectRatio = width / height;
+      
+      // If already 4:3 (with tolerance matching backend), return as-is
+      if (Math.abs(currentAspectRatio - targetAspectRatio) < 0.05) {
+        return uri;
+      }
+      
+      let cropWidth, cropHeight, originX, originY;
+      
+      if (currentAspectRatio > targetAspectRatio) {
+        // Image is wider than 4:3, crop width
+        cropHeight = height;
+        cropWidth = height * targetAspectRatio;
+        originX = (width - cropWidth) / 2; // Center horizontally
+        originY = 0;
+      } else {
+        // Image is taller than 4:3, crop height
+        cropWidth = width;
+        cropHeight = width / targetAspectRatio;
+        originX = 0;
+        originY = (height - cropHeight) / 2; // Center vertically
+      }
+      
+      const croppedImage = await ImageManipulator.manipulateAsync(
+        uri,
+        [
+          {
+            crop: {
+              originX: Math.round(originX),
+              originY: Math.round(originY),
+              width: Math.round(cropWidth),
+              height: Math.round(cropHeight),
+            },
+          },
+        ],
+        {
+          compress: 1.0,
+          format: ImageManipulator.SaveFormat.JPEG,
+        }
+      );
+      
+      return croppedImage.uri;
+    } catch (error) {
+      // If cropping fails, return original
+      return uri;
     }
   };
 

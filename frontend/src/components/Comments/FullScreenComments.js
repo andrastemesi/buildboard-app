@@ -12,7 +12,7 @@ import {
   Keyboard,
   Pressable
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
@@ -133,6 +133,7 @@ const CommentItem = ({ comment, onDelete, onReport, onReportUser, currentUserId,
       {/* Options Dropdown */}
       {isOpen && (
         <>
+          <Pressable style={styles.globalDropdownOverlay} onPress={() => handleToggleOptions(false)} />
           <View style={styles.optionsDropdown}>
             <LinearGradient
               colors={[colors.surface, colors.surfaceSecondary]}
@@ -490,78 +491,81 @@ export default function FullScreenComments({
       visible={visible}
       animationType="slide"
       presentationStyle="fullScreen"
-      statusBarTranslucent={true}
+      transparent={false}
+      statusBarTranslucent={false}
       onRequestClose={onClose}
     >
-      <LinearGradient
-        colors={colors.gradientBackground}
-        style={styles.container}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-      >
-        <StatusBar style="light" translucent={true} />
-        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-            <View style={styles.container}>
+      <SafeAreaProvider>
+        <LinearGradient
+          colors={colors.gradientBackground}
+          style={styles.container}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+        >
+          <StatusBar style="light" />
+          <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+              <View style={styles.container}>
+                <LinearGradient
+                  colors={[colors.surface, colors.surfaceSecondary]}
+                  style={styles.header}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <TouchableOpacity
+                    style={styles.closeButton}
+                    onPress={() => {
+                      setOpenDropdownId(null);
+                      onClose();
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="close" size={24} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                  <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail">
+                    {buildName || 'Comments'}
+                  </Text>
+                  <View style={styles.headerSpacer} />
+                </LinearGradient>
+
+                {renderHeader()}
+
+                <FlatList
+                  ref={flatListRef}
+                  data={displayedComments}
+                  renderItem={renderCommentItem}
+                  keyExtractor={(item) => item.id.toString()}
+                  ListFooterComponent={renderFooter}
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={[styles.flatListContent, keyboardVisible ? { paddingBottom: 0 } : null]}
+                  onEndReachedThreshold={0.1}
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="none"
+                  style={styles.commentsList}
+                />
+              </View>
+          </SafeAreaView>
+
+          {localToast.visible && (
+            <View style={styles.localToastContainer}>
               <LinearGradient
-                colors={[colors.surface, colors.surfaceSecondary]}
-                style={styles.header}
+                colors={localToast.type === 'error' ? [colors.error, colors.error + '90'] : [colors.success, colors.success + '90']}
+                style={styles.localToast}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                <TouchableOpacity
-                  style={styles.closeButton}
-                  onPress={() => {
-                    setOpenDropdownId(null);
-                    onClose();
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="close" size={24} color={colors.textPrimary} />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail">
-                  {buildName || 'Comments'}
-                </Text>
-                <View style={styles.headerSpacer} />
+                <Ionicons 
+                  name={localToast.type === 'error' ? 'alert-circle-outline' : 'checkmark-circle-outline'} 
+                  size={20} 
+                  color={colors.textPrimary} 
+                  style={styles.localToastIcon}
+                />
+                <Text style={styles.localToastText}>{localToast.message}</Text>
               </LinearGradient>
-
-              {renderHeader()}
-
-              <FlatList
-                ref={flatListRef}
-                data={displayedComments}
-                renderItem={renderCommentItem}
-                keyExtractor={(item) => item.id.toString()}
-                ListFooterComponent={renderFooter}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={[styles.flatListContent, keyboardVisible ? { paddingBottom: 0 } : null]}
-                onEndReachedThreshold={0.1}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="none"
-                style={styles.commentsList}
-              />
             </View>
-        </SafeAreaView>
+          )}
 
-        {localToast.visible && (
-          <View style={styles.localToastContainer}>
-            <LinearGradient
-              colors={localToast.type === 'error' ? [colors.error, colors.error + '90'] : [colors.success, colors.success + '90']}
-              style={styles.localToast}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
-              <Ionicons 
-                name={localToast.type === 'error' ? 'alert-circle-outline' : 'checkmark-circle-outline'} 
-                size={20} 
-                color={colors.textPrimary} 
-                style={styles.localToastIcon}
-              />
-              <Text style={styles.localToastText}>{localToast.message}</Text>
-            </LinearGradient>
-          </View>
-        )}
-
-      </LinearGradient>
+        </LinearGradient>
+      </SafeAreaProvider>
     </Modal>
   );
 }
@@ -569,6 +573,7 @@ export default function FullScreenComments({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -849,7 +854,7 @@ const styles = StyleSheet.create({
   },
   optionsDropdown: {
     position: 'absolute',
-    top: 35,
+    top: 44,
     right: 8,
     width: 190,
     borderRadius: borderRadius.md,

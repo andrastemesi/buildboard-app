@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator, RefreshControl, ScrollView } from 'react-native';
+import { View, Text, FlatList, Image, TouchableOpacity, StyleSheet, Dimensions, ActivityIndicator, RefreshControl, ScrollView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -164,7 +164,7 @@ export default function GalleryScreen({ navigation }) {
         </TouchableOpacity>
         
         {sortDropdownVisible && (
-        <View style={styles.dropdown}>
+        <View style={styles.dropdown} pointerEvents="box-none">
           <LinearGradient
             colors={[colors.surface, colors.surfaceSecondary]}
             style={styles.dropdownGradient}
@@ -330,7 +330,7 @@ export default function GalleryScreen({ navigation }) {
         {sortDropdownVisible && (
           <TouchableOpacity 
             style={styles.dropdownOverlay}
-            activeOpacity={1} 
+            activeOpacity={1}
             onPress={() => setSortDropdownVisible(false)}
           />
         )}
@@ -432,6 +432,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
+    position: 'relative',
+    zIndex: 10,
+    elevation: Platform.OS === 'android' ? 16 : 0,
+    overflow: 'visible',
   },
   headerTitle: {
     ...typography.h1,
@@ -446,6 +450,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     width: '100%',
+    overflow: 'visible',
   },
   listContainer: {
     padding: spacing.sm,
@@ -616,6 +621,7 @@ const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
     zIndex: 1000,
+    elevation: Platform.OS === 'android' ? 20 : 0,
   },
   sortChip: {
     borderRadius: borderRadius.md,
@@ -662,8 +668,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 8,
-    zIndex: 1001,
+    elevation: Platform.OS === 'android' ? 24 : 8,
+    zIndex: 2000,
   },
   dropdownGradient: {
     padding: spacing.sm,
@@ -740,10 +746,13 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    zIndex: 999, // Below dropdown (1001) but above everything else
+    zIndex: 5, // Below header (10) and dropdown (2000), above grid (0)
     backgroundColor: 'transparent',
+    elevation: Platform.OS === 'android' ? 2 : 0,
   },
   listWrapper: {
     flex: 1,
+    position: 'relative',
+    zIndex: 0,
   },
 });

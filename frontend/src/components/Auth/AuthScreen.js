@@ -6,7 +6,7 @@ import { colors, typography, spacing } from '../../constants/theme';
 
 const { height: screenHeight } = Dimensions.get('window');
 
-const AuthScreen = ({ title, children }) => {
+const AuthScreen = ({ title, children, bottomContent }) => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="light" />
@@ -14,14 +14,20 @@ const AuthScreen = ({ title, children }) => {
         colors={colors.gradientBackground}
         style={styles.gradient}
       >
-        <View style={styles.container}>
-          <Text style={styles.title}>{title}</Text>
-          {children}
+        <View style={styles.container} testID="auth-screen">
+          <View style={styles.content}>
+            <Text style={styles.title} testID="auth-screen-title">{title}</Text>
+            {children}
+          </View>
+          <View style={styles.bottomSection} testID="auth-bottom-section">
+            {bottomContent}
+            <Image
+              source={require('../../../assets/login_logo.png')}
+              style={styles.logo}
+              testID="auth-logo"
+            />
+          </View>
         </View>
-        <Image
-          source={require('../../../assets/login_logo.png')}
-          style={styles.logo}
-        />
       </LinearGradient>
     </SafeAreaView>
   );
@@ -37,9 +43,11 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    justifyContent: 'center',
     padding: spacing.lg,
-    paddingBottom: screenHeight * 0.28,
+  },
+  content: {
+    flex: 1,
+    justifyContent: 'center',
   },
   title: {
     ...typography.h1,
@@ -47,12 +55,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.xxl,
   },
+  bottomSection: {
+    alignItems: 'center',
+    paddingBottom: spacing.xxl,
+    gap: spacing.xs,
+  },
   logo: {
-    position: 'absolute',
-    bottom: screenHeight * 0.09,
-    alignSelf: 'center',
-    width: screenHeight * 0.24,
-    height: screenHeight * 0.24,
+    height: Math.max(screenHeight * 0.12, 30),
     resizeMode: 'contain',
   },
 });

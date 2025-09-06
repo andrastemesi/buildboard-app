@@ -7,6 +7,7 @@ const AuthSwitchButton = ({ title, onPress, disabled = false }) => {
   
   return (
     <TouchableOpacity 
+      testID="auth-switch-button"
       onPress={disabled ? null : onPress} 
       style={[styles.button, disabled && styles.disabled]} 
       disabled={disabled}

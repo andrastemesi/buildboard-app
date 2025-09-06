@@ -2,6 +2,7 @@ import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import apiClient from '../../api/client';
 
 // Mock all external dependencies before importing the component
@@ -116,6 +117,11 @@ jest.mock('expo-linear-gradient', () => ({
 jest.mock('expo-image-picker', () => ({
   requestMediaLibraryPermissionsAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
+}));
+
+jest.mock('expo-image-manipulator', () => ({
+  manipulateAsync: jest.fn(),
+  SaveFormat: { JPEG: 'jpeg' },
 }));
 
 
@@ -327,6 +333,11 @@ describe('BuildLogStep1Screen', () => {
         granted: true,
       });
       
+      // Mock ImageManipulator
+      ImageManipulator.manipulateAsync.mockResolvedValue({
+        uri: 'file://processed/cropped-image.jpg',
+      });
+      
       // Mock successful image upload
       apiClient.post.mockResolvedValue({
         data: { urls: ['https://storage.googleapis.com/bucket/test-image.webp'] },
@@ -340,6 +351,8 @@ describe('BuildLogStep1Screen', () => {
           canceled: false,
           assets: [{
             uri: 'file://local/image.jpg',
+            width: 1600,
+            height: 1200,
           }],
         });
 
@@ -395,7 +408,7 @@ describe('BuildLogStep1Screen', () => {
       it('should handle upload failure', async () => {
         ImagePicker.launchImageLibraryAsync.mockResolvedValue({
           canceled: false,
-          assets: [{ uri: 'file://local/image.jpg' }],
+          assets: [{ uri: 'file://local/image.jpg', width: 1600, height: 1200 }],
         });
 
         apiClient.post.mockRejectedValue({
@@ -415,6 +428,30 @@ describe('BuildLogStep1Screen', () => {
         await waitFor(() => {
           expect(mockShowToast).toHaveBeenCalledWith(
             'Upload failed: Upload failed: Invalid aspect ratio',
+            'error'
+          );
+        });
+      });
+
+      it('should handle missing image dimensions', async () => {
+        ImagePicker.launchImageLibraryAsync.mockResolvedValue({
+          canceled: false,
+          assets: [{ uri: 'file://local/image.jpg' }], // Missing width/height
+        });
+
+        const { getByTestId } = render(
+          <BuildLogStep1Screen navigation={mockNavigation} route={mockRoute} />
+        );
+
+        const addPhotoButton = getByTestId('add-photo-button');
+        
+        await act(async () => {
+          fireEvent.press(addPhotoButton);
+        });
+
+        await waitFor(() => {
+          expect(mockShowToast).toHaveBeenCalledWith(
+            'Upload failed: Could not read valid image dimensions',
             'error'
           );
         });
@@ -457,7 +494,7 @@ describe('BuildLogStep1Screen', () => {
       it('should show upload progress', async () => {
         ImagePicker.launchImageLibraryAsync.mockResolvedValue({
           canceled: false,
-          assets: [{ uri: 'file://local/image.jpg' }],
+          assets: [{ uri: 'file://local/image.jpg', width: 1600, height: 1200 }],
         });
 
         // Make upload take some time
@@ -556,7 +593,7 @@ describe('BuildLogStep1Screen', () => {
 
         ImagePicker.launchImageLibraryAsync.mockResolvedValue({
           canceled: false,
-          assets: [{ uri: 'file://local/new-image.jpg' }],
+          assets: [{ uri: 'file://local/new-image.jpg', width: 1600, height: 1200 }],
         });
 
         const { getByTestId } = render(

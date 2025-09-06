@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Linking, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Linking, TouchableOpacity, Keyboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -7,10 +7,7 @@ import AuthScreen from '../../components/Auth/AuthScreen';
 import AuthTextInput from '../../components/Auth/AuthTextInput';
 import AuthButton from '../../components/Auth/AuthButton';
 import AuthSwitchButton from '../../components/Auth/AuthSwitchButton';
-import { Keyboard } from 'react-native';
 import { colors, typography, spacing, borderRadius } from '../../constants/theme';
-
-const { height: screenHeight } = Dimensions.get('window');
 
 const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -83,86 +80,81 @@ const RegisterScreen = ({ navigation }) => {
   );
 
   return (
-    <View style={styles.screenContainer}>
-      <AuthScreen title="Create Account">
-        <View style={styles.emailContainer}>
-          <EmailLabel />
-          <TextInput
-            testID="email-input"
-            style={[styles.emailInput, isLoading && styles.disabledInput]}
-            placeholder="Enter your email"
-            placeholderTextColor={colors.textTertiary}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            editable={!isLoading}
-            maxLength={254}
-          />
-        </View>
-        <View style={styles.passwordContainer}>
-          <View style={styles.passwordLabelContainer}>
-            <Text style={styles.passwordLabel}>Password</Text>
-            <TouchableOpacity
-              testID="password-toggle-button"
-              style={[styles.eyeButton, { opacity: isLoading ? 0.5 : 1 }]}
-              onPress={() => setShowPassword(!showPassword)}
-              disabled={isLoading}
-            >
-              <Ionicons 
-                name={showPassword ? 'eye' : 'eye-off'} 
-                size={16} 
-                color={colors.textSecondary} 
-              />
-            </TouchableOpacity>
-          </View>
-          <TextInput
-            testID="password-input"
-            style={[styles.passwordInput, isLoading && styles.disabledInput]}
-            placeholder="Enter your password"
-            placeholderTextColor={colors.textTertiary}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            keyboardType="default"
-            editable={!isLoading}
-            maxLength={128}
-          />
-        </View>
-        <AuthButton 
-          title="Register" 
-          onPress={handleRegister} 
-          loading={isLoading}
-          disabled={isLoading}
-        />
-        <Text style={styles.termsText}>
-          By signing up, you agree to our{' '}
-          <Text style={styles.linkText} onPress={openTermsOfService}>Terms of Service</Text> and{' '}
-          <Text style={styles.linkText} onPress={openPrivacyPolicy}>Privacy Policy</Text>.
-        </Text>
-      </AuthScreen>
-      <View style={styles.switchButtonContainer}>
+    <AuthScreen 
+      title="Create Account"
+      bottomContent={
         <AuthSwitchButton
           title="Already have an account? Login"
           onPress={() => navigation.navigate('Login')}
           disabled={isLoading}
         />
+      }
+    >
+      <View style={styles.emailContainer}>
+        <EmailLabel />
+        <TextInput
+          testID="email-input"
+          style={[styles.emailInput, isLoading && styles.disabledInput]}
+          placeholder="Enter your email"
+          placeholderTextColor={colors.textTertiary}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          editable={!isLoading}
+          maxLength={254}
+        />
       </View>
-    </View>
+      <View style={styles.passwordContainer}>
+        <View style={styles.passwordLabelContainer}>
+          <Text style={styles.passwordLabel}>Password</Text>
+          <TouchableOpacity
+            testID="password-toggle-button"
+            style={[styles.eyeButton, { opacity: isLoading ? 0.5 : 1 }]}
+            onPress={() => setShowPassword(!showPassword)}
+            disabled={isLoading}
+          >
+            <Ionicons 
+              name={showPassword ? 'eye' : 'eye-off'} 
+              size={16} 
+              color={colors.textSecondary} 
+            />
+          </TouchableOpacity>
+        </View>
+        <TextInput
+          testID="password-input"
+          style={[
+            styles.passwordInput, 
+            !showPassword && styles.securePasswordInput,
+            isLoading && styles.disabledInput
+          ]}
+          placeholder="Enter your password"
+          placeholderTextColor={colors.textTertiary}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          keyboardType="default"
+          editable={!isLoading}
+          maxLength={128}
+        />
+      </View>
+      <AuthButton 
+        title="Register" 
+        onPress={handleRegister} 
+        loading={isLoading}
+        disabled={isLoading}
+      />
+      <Text style={styles.termsText}>
+        By signing up, you agree to our{' '}
+        <Text style={styles.linkText} onPress={openTermsOfService}>Terms of Service</Text> and{' '}
+        <Text style={styles.linkText} onPress={openPrivacyPolicy}>Privacy Policy</Text>.
+      </Text>
+    </AuthScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  screenContainer: {
-    flex: 1,
-  },
-  switchButtonContainer: {
-    position: 'absolute',
-    bottom: screenHeight * 0.27,
-    left: spacing.lg,
-    right: spacing.lg,
-  },
   emailContainer: {
     marginBottom: spacing.md,
   },
@@ -201,7 +193,7 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     textAlign: 'center',
     marginTop: spacing.sm,
-    marginBottom: spacing.md,
+    marginBottom: spacing.xl,
     opacity: 0.8,
   },
   linkText: {
@@ -229,6 +221,9 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  securePasswordInput: {
+    fontFamily: 'System',
   },
   eyeButton: {
     padding: 0,

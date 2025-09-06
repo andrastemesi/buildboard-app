@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text, View, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import BuildLogListScreen from '../screens/BuildLog/BuildLogListScreen';
 import BuildLogDetailScreen from '../screens/BuildLog/BuildLogDetailScreen';
@@ -339,6 +340,7 @@ function TabIcon({ focused, iconName, label }) {
 
 export default function AppNavigator() {
   const { isAuthenticated, loading } = useAuth();
+  const insets = useSafeAreaInsets();
 
   if (loading) {
     return (
@@ -357,9 +359,9 @@ export default function AppNavigator() {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          paddingBottom: 10,
+          paddingBottom: Math.max(insets.bottom, 10),
           paddingTop: 6,
-          height: 70,
+          height: 60 + Math.max(insets.bottom - 10, 0),
         },
         tabBarLabelStyle: {
           display: 'none',

@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "description": "Keebuilder - The ultimate companion app for mechanical keyboard enthusiasts",
     "primaryColor": "#000000",
@@ -53,7 +53,8 @@
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-system-ui"
     ]
   }
 }
